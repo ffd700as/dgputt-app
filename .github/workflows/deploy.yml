@@ -1,0 +1,337 @@
+name: Deploy
+
+# Test builds: every push to develop, or "Run workflow" from any branch.
+#   → TestFlight (prod scheme, plus dev with the deploy:dev label or input)
+#   → Play internal + Wear internal
+# Production: every push to main (a merged release PR), after approval in the
+#   "production" environment.
+#   → App Store Connect (TestFlight, submit in the console)
+#   → Play production + Wear production as drafts (roll out in the console)
+#   → tag v<version>, GitHub Release, PR main → develop
+#
+# Never triggered by pull requests, so forks never get the secrets.
+# See docs/RELEASE.md.
+
+on:
+  push:
+    branches: [develop, main]
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
+      - "functions/**"
+      - "rules-tests/**"
+      - "scripts/**"
+      - "database.rules.json"
+      - "firestore.rules"
+      - "storage.rules"
+      - ".github/ISSUE_TEMPLATE/**"
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "test = TestFlight + Play internal. production only runs on main."
+        type: choice
+        options: [test, production]
+        default: test
+      platforms:
+        description: "Which apps to build"
+        type: choice
+        options: [both, ios, android]
+        default: both
+      scheme:
+        description: "iOS scheme (dev is iOS only)"
+        type: choice
+        options: [prod, dev, both]
+        default: prod
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  # The newest push to develop wins; a production run is never cancelled.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: "3.44.4"
+
+jobs:
+  prepare:
+    name: Plan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      build: ${{ steps.plan.outputs.build }}
+      environment: ${{ steps.plan.outputs.environment }}
+      run_ios: ${{ steps.plan.outputs.run_ios }}
+      run_android: ${{ steps.plan.outputs.run_android }}
+      ios_schemes: ${{ steps.plan.outputs.ios_schemes }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          SHA: ${{ github.sha }}
+          INPUT_TARGET: ${{ inputs.target }}
+          INPUT_PLATFORMS: ${{ inputs.platforms }}
+          INPUT_SCHEME: ${{ inputs.scheme }}
+          BUILD_OFFSET: ${{ vars.BUILD_OFFSET || '400' }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          set -euo pipefail
+
+          # Target: production on main, test everywhere else.
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            target="$INPUT_TARGET"
+          elif [ "$REF" = "refs/heads/main" ]; then
+            target="production"
+          else
+            target="test"
+          fi
+          if [ "$target" = "production" ] && [ "$REF" != "refs/heads/main" ]; then
+            echo "::error::Production builds only run from main."
+            exit 1
+          fi
+
+          # Version: pubspec.yaml is the source, the latest v* tag is what is live.
+          pubspec=$(sed -n 's/^version:[[:space:]]*\([0-9]*\.[0-9]*\.[0-9]*\).*/\1/p' pubspec.yaml)
+          latest=$(git tag -l 'v*' | sed 's/^v//' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+          latest=${latest:-0.0.0}
+          newer=$(printf '%s\n%s\n' "$pubspec" "$latest" | sort -V | tail -1)
+
+          if [ "$target" = "production" ]; then
+            if [ "$pubspec" = "$latest" ] || [ "$newer" != "$pubspec" ]; then
+              echo "::error::pubspec.yaml has $pubspec, but v$latest is already released. Bump the version in pubspec.yaml on develop."
+              exit 1
+            fi
+            version="$pubspec"
+          elif [ "$pubspec" != "$latest" ] && [ "$newer" = "$pubspec" ]; then
+            version="$pubspec"
+          else
+            IFS=. read -r major minor patch <<< "$latest"
+            version="$major.$minor.$((patch + 1))"
+            echo "::warning::pubspec.yaml ($pubspec) is not newer than v$latest; this test build uses $version. Bump pubspec.yaml on develop."
+          fi
+
+          build=$((BUILD_OFFSET + RUN_NUMBER))
+
+          # Platforms and iOS schemes.
+          platforms="both"
+          scheme="prod"
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            platforms="$INPUT_PLATFORMS"
+            scheme="$INPUT_SCHEME"
+          elif [ "$target" = "test" ]; then
+            # A merged PR labelled deploy:dev also builds the iOS dev app.
+            labels=$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/pulls" --jq '.[].labels[].name' 2>/dev/null || true)
+            if echo "$labels" | grep -qx 'deploy:dev'; then scheme="both"; fi
+          fi
+          case "$scheme" in
+            both) schemes='["prod","dev"]' ;;
+            dev) schemes='["dev"]' ;;
+            *) schemes='["prod"]' ;;
+          esac
+          run_ios=false; run_android=false
+          [ "$platforms" != "android" ] && run_ios=true
+          [ "$platforms" != "ios" ] && run_android=true
+          # Play has no dev app; a dev-only run builds iOS only.
+          [ "$scheme" = "dev" ] && run_android=false
+
+          {
+            echo "version=$version"
+            echo "build=$build"
+            echo "environment=$( [ "$target" = "production" ] && echo production || echo testing )"
+            echo "run_ios=$run_ios"
+            echo "run_android=$run_android"
+            echo "ios_schemes=$schemes"
+          } >> "$GITHUB_OUTPUT"
+
+          {
+            echo "### Deploy plan"
+            echo "| | |"
+            echo "|---|---|"
+            echo "| Target | $target |"
+            echo "| Version | $version (pubspec $pubspec, latest release v$latest) |"
+            echo "| Build | $build (Wear $((build + 900000))) |"
+            echo "| iOS | $run_ios $schemes |"
+            echo "| Android + Wear | $run_android |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  ios:
+    name: iOS (${{ matrix.scheme }})
+    needs: prepare
+    if: needs.prepare.outputs.run_ios == 'true'
+    runs-on: macos-15
+    timeout-minutes: 90
+    environment: ${{ needs.prepare.outputs.environment }}
+    strategy:
+      fail-fast: false
+      matrix:
+        scheme: ${{ fromJSON(needs.prepare.outputs.ios_schemes) }}
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      BUILD: ${{ needs.prepare.outputs.build }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: ${{ vars.XCODE_VERSION || 'latest-stable' }}
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+          working-directory: ios
+
+      - name: Write secrets.dart
+        env:
+          GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
+        run: |
+          cat > lib/config/secrets.dart <<EOF
+          class Secrets {
+            static const String googlePlacesApiKey = '$GOOGLE_MAPS_API_KEY';
+            static const String googleMapsApiKey = '$GOOGLE_MAPS_API_KEY';
+          }
+          EOF
+
+      - name: Set version in pubspec.yaml
+        run: |
+          sed -i '' "s/^version:.*/version: $VERSION+$BUILD/" pubspec.yaml
+
+      - run: flutter pub get
+
+      - name: Build and upload to TestFlight
+        working-directory: ios
+        env:
+          APP_STORE_CONNECT_API_KEY_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_KEY_ID }}
+          APP_STORE_CONNECT_API_KEY_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY_KEY }}
+          MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
+          MATCH_GIT_BASIC_AUTHORIZATION: ${{ secrets.MATCH_GIT_BASIC_AUTHORIZATION }}
+          KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
+        run: bundle exec fastlane ${{ matrix.scheme }} version:"$VERSION" build_number:"$BUILD"
+
+  android:
+    name: Android + Wear
+    needs: prepare
+    if: needs.prepare.outputs.run_android == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: ${{ needs.prepare.outputs.environment }}
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      BUILD: ${{ needs.prepare.outputs.build }}
+      LANE: ${{ needs.prepare.outputs.environment == 'production' && 'prod' || 'internal' }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+          working-directory: android
+
+      - name: Write secrets and signing config
+        env:
+          GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          cat > lib/config/secrets.dart <<EOF
+          class Secrets {
+            static const String googlePlacesApiKey = '$GOOGLE_MAPS_API_KEY';
+            static const String googleMapsApiKey = '$GOOGLE_MAPS_API_KEY';
+          }
+          EOF
+
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload-keystore.jks"
+          cat > android/key.properties <<EOF
+          storeFile=$RUNNER_TEMP/upload-keystore.jks
+          storePassword=$ANDROID_KEYSTORE_PASSWORD
+          keyAlias=$ANDROID_KEY_ALIAS
+          keyPassword=$ANDROID_KEY_PASSWORD
+          EOF
+
+          printf '%s' "$PLAY_SERVICE_ACCOUNT_JSON" > "$RUNNER_TEMP/play-service-account.json"
+          echo "PLAY_JSON_KEY_FILE=$RUNNER_TEMP/play-service-account.json" >> "$GITHUB_ENV"
+
+          {
+            echo "sdk.dir=$ANDROID_HOME"
+            echo "googleMapsApiKey=$GOOGLE_MAPS_API_KEY"
+          } > android/local.properties
+
+      - run: flutter pub get
+
+      - name: Build and upload to Google Play
+        working-directory: android
+        env:
+          WEAR_INTERNAL_TRACK: ${{ vars.WEAR_INTERNAL_TRACK }}
+          WEAR_PROD_TRACK: ${{ vars.WEAR_PROD_TRACK }}
+        run: bundle exec fastlane "$LANE" version:"$VERSION" build_number:"$BUILD"
+
+  finalize:
+    name: Tag and release
+    needs: [prepare, ios, android]
+    if: >-
+      always() &&
+      needs.prepare.outputs.environment == 'production' &&
+      !contains(needs.*.result, 'failure') &&
+      !contains(needs.*.result, 'cancelled')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Tag and create GitHub Release
+        run: |
+          git tag "v$VERSION" "$GITHUB_SHA"
+          git push origin "v$VERSION"
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "v$VERSION" --generate-notes
+
+      - name: Open PR main → develop
+        run: |
+          gh pr create --base develop --head main \
+            --title "Back-merge v$VERSION into develop" \
+            --body "Brings anything merged straight into main (hotfixes) back to develop." \
+            || echo "::notice::No back-merge PR needed (develop already has main)."
+
+      - name: Next steps
+        run: |
+          {
+            echo "### v$VERSION is uploaded"
+            echo "- App Store Connect: create version $VERSION, pick the build, add What's New, submit for review."
+            echo "- Play Console: open the production drafts (phone and Wear), add release notes, roll out."
+          } >> "$GITHUB_STEP_SUMMARY"
