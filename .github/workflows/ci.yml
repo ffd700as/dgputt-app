@@ -32,15 +32,16 @@ jobs:
           channel: stable
           flutter-version: "3.44.4"
           cache: true
+      # Analysis and tests only need the file to exist; pull requests from
+      # forks get no secrets, so the key may be empty.
       - name: Generate secrets
         env:
-          GOOGLE_PLACES_API_KEY: ${{ secrets.GOOGLE_PLACES_API_KEY }}
           GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
         run: |
-          cat > lib/config/secrets.dart <<'EOF'
+          cat > lib/config/secrets.dart <<EOF
           class Secrets {
-            static const String googlePlacesApiKey = '${{ secrets.GOOGLE_PLACES_API_KEY }}';
-            static const String googleMapsApiKey = '${{ secrets.GOOGLE_MAPS_API_KEY }}';
+            static const String googlePlacesApiKey = '$GOOGLE_MAPS_API_KEY';
+            static const String googleMapsApiKey = '$GOOGLE_MAPS_API_KEY';
           }
           EOF
       - run: flutter pub get
@@ -57,16 +58,33 @@ jobs:
           channel: stable
           flutter-version: "3.44.4"
           cache: true
+      # Analysis and tests only need the file to exist; pull requests from
+      # forks get no secrets, so the key may be empty.
       - name: Generate secrets
         env:
-          GOOGLE_PLACES_API_KEY: ${{ secrets.GOOGLE_PLACES_API_KEY }}
           GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
         run: |
-          cat > lib/config/secrets.dart <<'EOF'
+          cat > lib/config/secrets.dart <<EOF
           class Secrets {
-            static const String googlePlacesApiKey = '${{ secrets.GOOGLE_PLACES_API_KEY }}';
-            static const String googleMapsApiKey = '${{ secrets.GOOGLE_MAPS_API_KEY }}';
+            static const String googlePlacesApiKey = '$GOOGLE_MAPS_API_KEY';
+            static const String googleMapsApiKey = '$GOOGLE_MAPS_API_KEY';
           }
           EOF
       - run: flutter pub get
       - run: flutter test
+
+  rules:
+    name: Firebase rules
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci --prefix rules-tests
+      - run: npx --yes firebase-tools@latest emulators:exec --only database,firestore,storage --project demo-dgputt "npm --prefix rules-tests test"

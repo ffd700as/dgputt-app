@@ -4,6 +4,17 @@
 
 set -e
 
+# Releases now run on GitHub Actions (.github/workflows/deploy.yml, see
+# docs/RELEASE.md). Build numbers come from the workflow; a local release would
+# reuse old ones and be rejected by the stores. Kept only as an emergency
+# fallback: run with RELEASE_SH_LEGACY=1 and set a build number above the
+# latest one in the stores first.
+if [ "${RELEASE_SH_LEGACY:-}" != "1" ]; then
+    echo "Releases run on GitHub Actions now - see docs/RELEASE.md."
+    echo "Emergency fallback only: RELEASE_SH_LEGACY=1 ./scripts/release.sh ..."
+    exit 1
+fi
+
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'

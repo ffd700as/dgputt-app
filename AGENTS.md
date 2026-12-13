@@ -214,11 +214,10 @@ firebase emulators:exec --only database,firestore,storage --project demo-dgputt 
 firebase deploy --only database,firestore:rules,storage --project dev
 firebase deploy --only functions:<name> --project dev
 
-# iOS to TestFlight
-cd ios && bundle exec fastlane dev
-
-# Android production build
+# Android production build (local check only)
 flutter build appbundle --flavor prod --target lib/main_prod.dart --no-tree-shake-icons
+
+# Releases and TestFlight/Play uploads run on GitHub Actions - see docs/RELEASE.md
 ```
 
 ---
