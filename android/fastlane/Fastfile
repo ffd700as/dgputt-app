@@ -1,0 +1,147 @@
+require "shellwords"
+
+default_platform(:android)
+
+FLUTTER_ROOT = File.expand_path("../..", __dir__)
+AAB_PATH = File.join(FLUTTER_ROOT, "build/app/outputs/bundle/prodRelease/app-prod-release.aab")
+# Wear OS companion AAB. Since August 2023 Google Play requires Wear OS releases
+# to be published on a DEDICATED Wear OS track, managed separately from the phone
+# app - it cannot ride in the same release as the phone AAB. So the phone AAB and
+# the Wear AAB are uploaded in two separate upload_to_play_store calls, to two
+# different tracks, in the same fastlane run.
+#
+# Create the Wear OS tracks in Play Console → Advanced settings → Form factors →
+# Wear OS, then set their exact API track names via these env vars (find the name
+# in the track's Console URL; the production Wear track is usually "wear:production").
+WEAR_ROOT = File.join(FLUTTER_ROOT, "wear")
+WEAR_AAB_PATH = File.join(WEAR_ROOT, "app/build/outputs/bundle/prodRelease/app-prod-release.aab")
+WEAR_INTERNAL_TRACK = ENV["WEAR_INTERNAL_TRACK"] || "wear:internal"
+WEAR_PROD_TRACK = ENV["WEAR_PROD_TRACK"] || "wear:production"
+PUBSPEC_PATH = File.join(FLUTTER_ROOT, "pubspec.yaml")
+
+# Bumps the version in pubspec.yaml, mirroring increment_version_number on iOS.
+# bump_type: "patch" (x.x.Y), "minor" (x.Y.0), "major" (Y.0.0) or "none".
+# The build number (versionCode) is always incremented - Google Play rejects
+# uploads that reuse a versionCode.
+def bump_pubspec_version(bump_type)
+  content = File.read(PUBSPEC_PATH)
+  match = content.match(/^version:\s*(\d+)\.(\d+)\.(\d+)\+(\d+)\s*$/)
+  UI.user_error!("Could not parse 'version: x.y.z+build' from pubspec.yaml") unless match
+  major, minor, patch, build = match.captures.map(&:to_i)
+
+  case bump_type
+  when "major" then major += 1; minor = 0; patch = 0
+  when "minor" then minor += 1; patch = 0
+  when "patch" then patch += 1
+  when "none"  # keep version name, only bump build number
+  else UI.user_error!("Unknown bump type '#{bump_type}' - use major, minor, patch or none")
+  end
+  build += 1
+
+  new_version = "#{major}.#{minor}.#{patch}+#{build}"
+  File.write(PUBSPEC_PATH, content.sub(/^version:\s*.*$/, "version: #{new_version}"))
+  UI.success("Bumped pubspec.yaml to #{new_version}")
+end
+
+# Builds the prod AAB and validates it, mirroring scripts/release.sh.
+# A complete bundle must contain both libflutter.so and libapp.so -
+# Flutter 3.44 could silently drop libapp.so (flutter/flutter#186810).
+def build_and_validate_aab
+  sh("cd #{FLUTTER_ROOT.shellescape} && flutter build appbundle --flavor prod --target lib/main_prod.dart --no-tree-shake-icons")
+  UI.user_error!("AAB not found at #{AAB_PATH} - build failed?") unless File.exist?(AAB_PATH)
+  %w[libflutter.so libapp.so].each do |lib|
+    unless system("unzip -l #{AAB_PATH.shellescape} | grep -q base/lib/arm64-v8a/#{lib}")
+      UI.user_error!("#{lib} missing from .aab - broken bundle, aborting (flutter/flutter#186810)")
+    end
+  end
+end
+
+# Builds the Wear OS companion AAB (version synced from pubspec.yaml, signed with
+# the shared upload key). Uses JDK 21 explicitly since the wear/ project is a
+# standalone Gradle build independent of Flutter's toolchain. wear/local.properties
+# is gitignored and nothing generates it, so the SDK path is passed in instead -
+# reusing the one Flutter writes into android/local.properties.
+def build_wear_aab
+  java_home = `/usr/libexec/java_home -v 21`.strip
+  sdk = ENV["ANDROID_HOME"] || ENV["ANDROID_SDK_ROOT"]
+  if sdk.to_s.empty?
+    local_props = File.join(FLUTTER_ROOT, "android/local.properties")
+    sdk = File.read(local_props)[/^sdk\.dir=(.+)$/, 1] if File.exist?(local_props)
+  end
+  sdk = File.expand_path("~/Library/Android/sdk") if sdk.to_s.empty?
+  UI.user_error!("Android SDK not found - set ANDROID_HOME or sdk.dir in android/local.properties") unless Dir.exist?(sdk)
+  sh("cd #{WEAR_ROOT.shellescape} && JAVA_HOME=#{java_home.shellescape} ANDROID_HOME=#{sdk.shellescape} ./gradlew :app:bundleProdRelease")
+  UI.user_error!("Wear AAB not found at #{WEAR_AAB_PATH} - build failed?") unless File.exist?(WEAR_AAB_PATH)
+end
+
+# Uploads the Wear AAB to its dedicated Wear OS track. Skips (without failing the
+# phone release, which has already uploaded) if the track name isn't configured.
+def upload_wear(track, release_status)
+  if track.nil? || track.empty?
+    UI.important("Wear OS track not configured - skipping Wear upload.")
+    UI.important("Create a Wear OS track in Play Console and set WEAR_INTERNAL_TRACK / WEAR_PROD_TRACK.")
+    return
+  end
+  return UI.important("No Wear AAB at #{WEAR_AAB_PATH} - skipping Wear upload.") unless File.exist?(WEAR_AAB_PATH)
+
+  upload_to_play_store(
+    track: track,
+    aab: WEAR_AAB_PATH,
+    skip_upload_metadata: true,
+    skip_upload_images: true,
+    skip_upload_screenshots: true,
+    skip_upload_changelogs: true,
+    release_status: release_status
+  )
+  UI.success("Uploaded Wear OS AAB to track '#{track}'.")
+end
+
+platform :android do
+  desc "Build and upload the phone AAB (internal track) + Wear AAB (Wear OS track)"
+  lane :internal do |options|
+    unless options[:skip_build]
+      bump_pubspec_version(options[:bump] || "patch")
+      build_and_validate_aab
+      build_wear_aab
+    end
+
+    # Phone app → mobile internal testing track.
+    upload_to_play_store(
+      track: "internal",
+      aab: AAB_PATH,
+      skip_upload_metadata: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true,
+      skip_upload_changelogs: true,
+      release_status: "completed"
+    )
+
+    # Wear OS app → dedicated Wear OS track (required since Aug 2023).
+    upload_wear(options[:wear_track] || WEAR_INTERNAL_TRACK, "completed")
+  end
+
+  desc "Build and upload the phone AAB (production draft) + Wear AAB (Wear OS production draft)"
+  lane :prod do |options|
+    unless options[:skip_build]
+      bump_pubspec_version(options[:bump] || "patch")
+      build_and_validate_aab
+      build_wear_aab
+    end
+
+    # Phone app → production track (draft).
+    upload_to_play_store(
+      track: "production",
+      aab: AAB_PATH,
+      skip_upload_metadata: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true,
+      skip_upload_changelogs: true,
+      release_status: "draft"
+    )
+
+    # Wear OS app → dedicated Wear OS production track (draft).
+    upload_wear(options[:wear_track] || WEAR_PROD_TRACK, "draft")
+
+    UI.success("Draft releases created - add release notes and roll out in Play Console (phone + Wear tracks).")
+  end
+end

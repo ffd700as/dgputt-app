@@ -1,0 +1,46 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // Storage rules cannot read the Realtime Database. League admins are
+    // mirrored to Firestore leagueAdmins/{leagueId} by the mirrorLeagueAdmins
+    // function, and app admins are documents in Firestore admins/{uid}.
+    function isAppAdmin() {
+      return firestore.exists(/databases/(default)/documents/admins/$(request.auth.uid));
+    }
+
+    function leagueAdminsPath(leagueId) {
+      return /databases/(default)/documents/leagueAdmins/$(leagueId);
+    }
+
+    function isLeagueAdmin(leagueId) {
+      return request.auth.uid in firestore.get(leagueAdminsPath(leagueId)).data.uids;
+    }
+
+    // A league that is not mirrored yet: the logo is uploaded right after the
+    // league is created, before the function has run.
+    // Ids like __single_events__ are placeholders, not leagues, and cannot
+    // be mirrored (Firestore does not allow such ids).
+    function isNewLeague(leagueId) {
+      return !leagueId.matches('__.*__')
+        && !firestore.exists(leagueAdminsPath(leagueId));
+    }
+
+    function canManageLogo(leagueId) {
+      return request.auth != null
+        && (isAppAdmin() || isNewLeague(leagueId) || isLeagueAdmin(leagueId));
+    }
+
+    // League logos: signed-in users read. Only league admins (and app
+    // admins) upload or delete; uploads must be images under 5 MB.
+    match /leagues/{leagueId}/{fileName=**} {
+      allow read: if request.auth != null;
+      allow delete: if canManageLogo(leagueId);
+      allow create, update: if canManageLogo(leagueId)
+        && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+
+    // Everything else is closed.
+  }
+}

@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [main]
+
+jobs:
+  format:
+    name: Format
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.44.4"
+          cache: true
+      - run: flutter pub get
+      - run: dart format --set-exit-if-changed lib/ test/
+
+  analyze:
+    name: Analyze
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.44.4"
+          cache: true
+      - name: Generate secrets
+        env:
+          GOOGLE_PLACES_API_KEY: ${{ secrets.GOOGLE_PLACES_API_KEY }}
+          GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
+        run: |
+          cat > lib/config/secrets.dart <<'EOF'
+          class Secrets {
+            static const String googlePlacesApiKey = '${{ secrets.GOOGLE_PLACES_API_KEY }}';
+            static const String googleMapsApiKey = '${{ secrets.GOOGLE_MAPS_API_KEY }}';
+          }
+          EOF
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos
+
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.44.4"
+          cache: true
+      - name: Generate secrets
+        env:
+          GOOGLE_PLACES_API_KEY: ${{ secrets.GOOGLE_PLACES_API_KEY }}
+          GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
+        run: |
+          cat > lib/config/secrets.dart <<'EOF'
+          class Secrets {
+            static const String googlePlacesApiKey = '${{ secrets.GOOGLE_PLACES_API_KEY }}';
+            static const String googleMapsApiKey = '${{ secrets.GOOGLE_MAPS_API_KEY }}';
+          }
+          EOF
+      - run: flutter pub get
+      - run: flutter test

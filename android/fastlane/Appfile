@@ -1,0 +1,2 @@
+json_key_file(ENV["PLAY_JSON_KEY_FILE"] || File.expand_path("~/development/keystores/dgputt-play-service-account.json"))
+package_name("com.erlendjohnsen.dgputt")

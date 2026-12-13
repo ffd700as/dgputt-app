@@ -1,0 +1,23 @@
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+        jcenter()  // if you still need it
+    }
+}
+
+rootProject.buildDir = '../build'
+
+// NOTE: These two blocks must stay separate. Combining them into one block
+// triggers a Flutter 3.44 bug where libapp.so is silently dropped from the
+// app bundle (flutter/flutter#186810), crashing the app on startup.
+subprojects {
+    project.buildDir = "${rootProject.buildDir}/${project.name}"
+}
+subprojects {
+    project.evaluationDependsOn(':app')
+}
+
+tasks.register("clean", Delete) {
+    delete rootProject.buildDir
+}

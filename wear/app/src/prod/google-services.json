@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "170234921873",
+    "firebase_url": "https://dgputt-e5c4f.firebaseio.com",
+    "project_id": "dgputt-e5c4f",
+    "storage_bucket": "dgputt-e5c4f.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:170234921873:android:bf156c2fc87efb6b359030",
+        "android_client_info": {
+          "package_name": "com.erlendjohnsen.dgputt"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "170234921873-m2oer13m9oh7qq5b8sjqql6b1ua8cmra.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCGzc1y6kG84Cmms3NjyMbDF51992BlMG8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "170234921873-m2oer13m9oh7qq5b8sjqql6b1ua8cmra.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "170234921873-gli5qkqi7aamsif0dvtbb7mu3cf8i9a5.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.erlendjohnsen.dgputt.RunnerTests"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

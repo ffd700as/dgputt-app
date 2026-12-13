@@ -1,0 +1,78 @@
+import 'package:dgputt/screens/compete/compete_home.dart';
+import 'package:dgputt/screens/more/more_view.dart';
+import 'package:dgputt/screens/progress/progress_root.dart';
+import 'package:dgputt/screens/putt/putt_view.dart';
+import 'package:dgputt/screens/round/round_root.dart';
+import 'package:dgputt/services/data/monthly_recap_trigger.dart';
+import 'package:dgputt/services/league/league_event_card_trigger.dart';
+import 'package:dgputt/theme/size_config.dart';
+import 'package:flutter/material.dart';
+
+class Home extends StatefulWidget {
+  final int btmNavBarIndex;
+  const Home({super.key, required this.btmNavBarIndex});
+
+  @override
+  State<Home> createState() => _HomeState();
+}
+
+class _HomeState extends State<Home> {
+  late int btmNavBarIndex;
+
+  void changeBtmNavBarIndex(int index) {
+    setState(() {
+      btmNavBarIndex = index;
+    });
+  }
+
+  @override
+  void initState() {
+    btmNavBarIndex = widget.btmNavBarIndex;
+
+    super.initState();
+    // First screen the app settles on, so it's where the month-turn recap is
+    // due. The trigger no-ops once this month's recap has been handled.
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      await const MonthlyRecapTrigger().showIfDue(context);
+      // Queued behind the recap rather than raced with it, so two dialogs can
+      // never fight over the same frame on the one morning both are due.
+      if (!mounted) return;
+      await const LeagueEventCardTrigger().showIfDue(context);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    List<Widget> selectedView = <Widget>[
+      const ProgressRoot(),
+      const CompeteHome(),
+      const PuttView(),
+      const RoundRoot(),
+      const MoreView(),
+    ];
+
+    SizeConfig().init(context);
+    return Scaffold(
+      body: selectedView.elementAt(btmNavBarIndex),
+      bottomNavigationBar: BottomNavigationBar(
+        type: BottomNavigationBarType.fixed,
+        currentIndex: btmNavBarIndex,
+        onTap: changeBtmNavBarIndex,
+        items: const [
+          BottomNavigationBarItem(
+            icon: Icon(Icons.bar_chart_sharp),
+            label: 'Progress',
+          ),
+          BottomNavigationBarItem(icon: Icon(Icons.groups), label: 'Compete'),
+          BottomNavigationBarItem(icon: Icon(Icons.circle), label: 'Practice'),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.crop_7_5_rounded),
+            label: 'Round',
+          ),
+          BottomNavigationBarItem(icon: Icon(Icons.more_horiz), label: 'More'),
+        ],
+      ),
+    );
+  }
+}

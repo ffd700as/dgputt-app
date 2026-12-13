@@ -1,0 +1,169 @@
+name: dgputt
+description: The best way to practice putting in disc golf.
+
+publish_to: "none"
+
+version: 5.10.0+325
+
+environment:
+  sdk: ">=3.9.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # The following adds the Cupertino Icons font to your application.
+  # Use with the CupertinoIcons class for iOS style icons.
+  cupertino_icons: ^1.0.5
+
+  # Providers
+  provider: ^6.0.5
+
+  # For subscriptions
+  purchases_flutter: ^9.12.3
+
+  # Firebase
+  # Xcode 16.2 supports Swift Package tools 6.0. These versions resolve
+  # Firebase iOS SDK 12.14.0 (tools 6.0), rather than 12.15.0 (tools 6.1).
+  cloud_firestore: 6.5.0
+  firebase_analytics: 12.4.2
+  firebase_auth: 6.5.2
+  firebase_core: 4.10.0
+  firebase_core_platform_interface: 7.0.1
+  firebase_crashlytics: 5.2.3
+  firebase_database: 12.4.2
+  firebase_messaging: 16.3.0
+  firebase_storage: 13.4.2
+
+  # Push Notifications
+  flutter_local_notifications: ^20.1.0
+
+  # API get request
+  http: ^1.6.0
+
+  # Device GPS for "Use Current Location"
+  geolocator: ^12.0.0
+
+  # Map for picking an event location by hand. Needs the Maps SDK for
+  # iOS/Android enabled on the same Google Cloud project as the Places key;
+  # see Secrets.googleMapsApiKey for how the key reaches the native side.
+  google_maps_flutter: ^2.18.1
+
+  # To keep the screen on
+  wakelock_plus: ^1.2.10
+
+  # Vector/matrix types for the Measure AR tool. Both AR backends are
+  # native views (ios/Runner/Measure, android/.../measure/).
+  vector_math: ^2.2.0
+
+  # For charts
+  # Bump Syncfusion charts to a build that includes dispose guards for Flutter 3.32+
+  syncfusion_flutter_charts: ^30.2.5
+  fl_chart: ^0.64.0
+
+  # Other
+  shared_preferences: ^2.0.15
+  internet_connection_checker_plus: ^2.9.1+2
+  url_launcher: ^6.1.5
+  intl: ^0.20.2
+  flutter_native_splash: ^2.4.7
+  in_app_review: ^2.0.4
+  quick_actions: ^1.0.1
+  numberpicker: ^2.1.1
+  pdf: ^3.8.4
+  path_provider: ^2.1.6
+  data_table_2: ^2.7.2
+  cloud_firestore_web: ^5.1.2
+  flutter_simple_treeview: ^3.0.2
+  lottie: ^3.1.0
+  cloud_functions: 6.3.2
+  like_button: ^2.0.5
+  implicitly_animated_reorderable_list_2: ^0.6.0
+  add_2_calendar: ^3.0.1
+  image_picker: ^1.1.2
+  image: ^4.3.0
+  screenshot: ^3.0.0
+  share_plus: ^13.1.0
+  open_file: ^3.5.10
+  package_info_plus: ^10.1.0
+  flutter_colorpicker: ^1.0.3
+  google_fonts: ^6.2.1
+  uuid: ^4.5.3
+  flutter_svg: ^2.0.17
+  font_awesome_flutter: ^11.0.0
+
+  firebase_auth_web: ^6.1.2
+  firebase_core_web: 3.8.0
+  flutter_web_plugins:
+    sdk: flutter
+  watch_connectivity: ^0.2.8
+  appinio_social_share: ^0.3.2
+  gal: ^2.3.3
+  audioplayers: ^6.1.0
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_launcher_icons: ^0.14.2
+  flutter_lints: ^4.0.0
+  analyzer: ^5.13.0
+
+dependency_overrides:
+  geolocator_android: 4.3.3
+  objective_c: ^9.4.1
+  # Pulled in by internet_connection_checker_plus (^7.0.0). Every release
+  # from 7.1.0 on reads NWPath.isUltraConstrained to report satellite
+  # links. The runtime #available(iOS 26) guard around it does not help:
+  # the symbol is absent from the iOS 18.2 SDK, so the iOS build fails to
+  # compile on Xcode 16.2. 7.0.0 is the last release without it.
+  # Drop this pin once the build machines are on Xcode 26.
+  connectivity_plus: 7.0.0
+
+# Android keeps the yellow launch screen with the logo. iOS has its own plain
+# #212121 launch screen (hand-edited LaunchScreen.storyboard) that hands over
+# to the animated splash (lib/components/splash/dgputt_splash.dart), so iOS is
+# left out here to keep a regenerate from overwriting it.
+flutter_native_splash:
+  color: "#FFD700"
+  image: assets/images/dgp_only_logo.png
+  fullscreen: true
+  android: true
+  ios: false
+
+# For information on the generic Dart part of this file, see the
+# following page: https://dart.dev/tools/pub/pubspec
+
+# The following section is specific to Flutter.
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/dgp_logo.png
+    - assets/images/dgp_text.png
+    - assets/images/dgp_only_logo.png
+    - assets/images/share_background.jpg
+    - assets/images/recap_background.jpg
+    - assets/images/better_putter.png
+    - assets/images/dgputt_colors.png
+    - assets/images/goals.png
+    - assets/images/science.png
+    - assets/images/vd_logo.png
+    - assets/images/stormkast.png
+    - assets/images/basket.png
+    - assets/images/sam.png
+    - assets/images/chris.png
+    - assets/images/taylor.png
+    - assets/icons/
+    - assets/sounds/
+    - assets/images/kastkultur.png
+    - assets/lottie/LottieCheck.json
+  fonts:
+    - family: Roboto
+      fonts:
+        - asset: assets/fonts/Roboto-Bold.ttf
+        - asset: assets/fonts/Roboto-Regular.ttf
+        - asset: assets/fonts/Roboto-Thin.ttf
+    - family: NotoSansJP
+      fonts:
+        - asset: assets/fonts/NotoSansJP-VariableFont_wght.ttf
+    - family: NotoColorEmoji
+      fonts:
+        - asset: assets/fonts/NotoColorEmoji-Regular.ttf

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
+  <!-- Sword 1: tip upper-left, pommel lower-right -->
+  <g transform="rotate(-45,12,12)">
+    <path d="M12,1 C11.3,4 10.9,10 10.8,17.5 L13.2,17.5 C13.1,10 12.7,4 12,1 Z"/>
+    <polygon points="7.2,18.25 8.1,17.6 15.9,17.6 16.8,18.25 15.9,18.9 8.1,18.9"/>
+    <polygon points="11.1,18.9 12.9,18.9 12.6,22 11.4,22"/>
+    <circle cx="12" cy="22.5" r="1.4"/>
+  </g>
+  <!-- Sword 2: tip upper-right, pommel lower-left -->
+  <g transform="rotate(45,12,12)">
+    <path d="M12,1 C11.3,4 10.9,10 10.8,17.5 L13.2,17.5 C13.1,10 12.7,4 12,1 Z"/>
+    <polygon points="7.2,18.25 8.1,17.6 15.9,17.6 16.8,18.25 15.9,18.9 8.1,18.9"/>
+    <polygon points="11.1,18.9 12.9,18.9 12.6,22 11.4,22"/>
+    <circle cx="12" cy="22.5" r="1.4"/>
+  </g>
+</svg>

@@ -1,0 +1,172 @@
+default_platform(:ios)
+
+platform :ios do
+  setup_ci if ENV["CI"]
+  # Define an App Store Connect API key helper method for convenience
+  # ASC_P8_FILE (a .p8 file) takes precedence over the key
+  # content in .env. Use it to run a single lane with another key, e.g. an
+  # Admin key for renew_certs, without editing .env.
+  def api_key
+    key_path = ENV["ASC_P8_FILE"]
+    if key_path && !key_path.empty?
+      # Otherwise app_store_connect_api_key picks up the key content from the
+      # environment and prefers it over key_filepath.
+      ENV.delete("APP_STORE_CONNECT_API_KEY_KEY")
+      app_store_connect_api_key(
+        key_id: ENV["APP_STORE_CONNECT_API_KEY_KEY_ID"],
+        issuer_id: ENV["APP_STORE_CONNECT_API_KEY_ISSUER_ID"],
+        key_filepath: File.expand_path(key_path)
+      )
+    else
+      app_store_connect_api_key(
+        key_id: ENV["APP_STORE_CONNECT_API_KEY_KEY_ID"],
+        issuer_id: ENV["APP_STORE_CONNECT_API_KEY_ISSUER_ID"],
+        key_content: ENV["APP_STORE_CONNECT_API_KEY_KEY"]
+      )
+    end
+  end
+
+  # This helper method handles all the steps for building and uploading
+  # the app to TestFlight. It allows customization via parameters.
+  # Pass watch_app_identifier to also sign and embed a companion watch app,
+  # and widget_app_identifier for the watch app's widget extension.
+  # Pass version_number to pin an exact version (used to re-sync iOS and Android
+  # onto a shared version); it takes precedence over bump_type.
+  def build_and_upload_to_testflight(app_identifier:, scheme:, bump_type: nil, version_number: nil, api_key:, watch_app_identifier: nil, widget_app_identifier: nil)
+    puts "🚀 Starting build_and_upload_to_testflight for '#{scheme}' scheme!"
+
+    # All identifiers that need a provisioning profile
+    # (main app + optional watch app + optional widget extension)
+    identifiers = [app_identifier, watch_app_identifier, widget_app_identifier].compact
+
+    # Sync code signing for all identifiers, so we're always ready.
+    puts "🔑 Syncing code signing and certificates"
+    sync_code_signing(
+      api_key: api_key,
+      type: "appstore",
+      app_identifier: identifiers,
+      readonly: true,
+      keychain_password: ENV["KEYCHAIN_PASSWORD"]
+    )
+
+    # Set the exact version when given, otherwise bump by bump_type.
+    if version_number || bump_type
+      if version_number
+        puts "📌 Setting version number to #{version_number}"
+        increment_version_number(version_number: version_number)
+      else
+        puts "📈 Incrementing version number (#{bump_type})"
+        increment_version_number(bump_type: bump_type)
+      end
+
+      # agvtool rewrites plist files, dropping extra keys.
+      # Restore WKBackgroundModes to the watch app plist.
+      watch_plist = "Config/WatchApp-Info.plist"
+      if File.exist?(watch_plist)
+        existing = `/usr/libexec/PlistBuddy -c "Print :WKBackgroundModes" "#{watch_plist}" 2>&1`
+        if existing.include?("Does Not Exist")
+          sh("/usr/libexec/PlistBuddy -c 'Add :WKBackgroundModes array' '#{watch_plist}'")
+          sh("/usr/libexec/PlistBuddy -c 'Add :WKBackgroundModes:0 string self-care' '#{watch_plist}'")
+          puts "✅ Restored WKBackgroundModes to watch app plist"
+        end
+      end
+
+      # Same for the widget extension plist: restore NSExtension.
+      widget_plist = "Config/WatchWidget-Info.plist"
+      if File.exist?(widget_plist)
+        existing = `/usr/libexec/PlistBuddy -c "Print :NSExtension" "#{widget_plist}" 2>&1`
+        if existing.include?("Does Not Exist")
+          sh("/usr/libexec/PlistBuddy -c 'Add :NSExtension dict' '#{widget_plist}'")
+          sh("/usr/libexec/PlistBuddy -c 'Add :NSExtension:NSExtensionPointIdentifier string com.apple.widgetkit-extension' '#{widget_plist}'")
+          puts "✅ Restored NSExtension to widget plist"
+        end
+      end
+    else
+      puts "📦 No version bump requested. Using current version."
+    end
+
+    # Map each identifier to its match App Store profile
+    profiles = identifiers.to_h { |id| [id, "match AppStore #{id}"] }
+
+    # Ensure Flutter Swift Package Manager config is up-to-date
+    puts "🔧 Regenerating Flutter build config..."
+    sh("cd #{ENV['PWD']}/.. && flutter build ios --config-only --no-tree-shake-icons --flavor #{scheme} --target lib/main_#{scheme}.dart")
+
+    # Build the app
+    puts "🛠 Building the app..."
+    build_app(
+      workspace: "Runner.xcworkspace",
+      scheme: scheme,
+      export_options: {
+        method: "app-store",
+        provisioningProfiles: profiles
+      }
+    )
+
+    # Upload the newly built app to TestFlight.
+    puts "☁️ Uploading to TestFlight..."
+    upload_to_testflight(
+      api_key: api_key,
+      app_identifier: app_identifier
+    )
+
+    puts "✅ Successfully built and uploaded #{scheme} to TestFlight! 🎉"
+  end
+
+  desc "Renew App Store certificate and profiles in the match repo (yearly, or when the certificate is no longer valid)"
+  # Runs once per app (prod, then dev): requests with all six bundle IDs at once
+  # fail against the App Store Connect API. The certificate is shared, so the
+  # second run reuses the one created by the first.
+  lane :renew_certs do
+    groups = [
+      ["com.erlendjohnsen.dgputt",
+       "com.erlendjohnsen.dgputt.watchkitapp",
+       "com.erlendjohnsen.dgputt.watchkitapp.widgets"],
+      ["com.erlendjohnsen.dgputt.dev",
+       "com.erlendjohnsen.dgputt.dev.watchkitapp",
+       "com.erlendjohnsen.dgputt.dev.watchkitapp.widgets"]
+    ]
+    key = api_key
+    groups.each do |ids|
+      sync_code_signing(
+        api_key: key,
+        type: "appstore",
+        readonly: false,
+        renew_expired_certs: true,
+        app_identifier: ids,
+        keychain_password: ENV["KEYCHAIN_PASSWORD"]
+      )
+    end
+  end
+
+  desc "Build and upload the dev version of dgputt to TestFlight"
+  lane :dev do
+    puts "💻 Running the 'dev' lane..."
+    build_and_upload_to_testflight(
+      api_key: api_key,
+      app_identifier: "com.erlendjohnsen.dgputt.dev",
+      watch_app_identifier: "com.erlendjohnsen.dgputt.dev.watchkitapp",
+      widget_app_identifier: "com.erlendjohnsen.dgputt.dev.watchkitapp.widgets",
+      scheme: "dev",
+      bump_type: "patch" # Uncomment this if you want to bump version (patch, minor, major)
+    )
+    puts "🎊 'dev' lane completed! 🚀"
+  end
+
+  desc "Build and upload the prod version of dgputt to TestFlight"
+  # Pass version:X.Y.Z to pin the version (release.sh does this for prod releases
+  # so iOS and Android land on the same one); without it, patch-bumps as before.
+  lane :prod do |options|
+    puts "🏗  Running the 'prod' lane..."
+    build_and_upload_to_testflight(
+      api_key: api_key,
+      app_identifier: "com.erlendjohnsen.dgputt",
+      watch_app_identifier: "com.erlendjohnsen.dgputt.watchkitapp",
+      widget_app_identifier: "com.erlendjohnsen.dgputt.watchkitapp.widgets",
+      scheme: "prod",
+      version_number: options[:version],
+      bump_type: "patch" # (patch x.x.Y, minor (x.Y.0), major (Y.0.0))
+    )
+    puts "🎉 'prod' lane completed! 🚀"
+  end
+end

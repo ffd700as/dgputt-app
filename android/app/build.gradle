@@ -1,0 +1,118 @@
+// android/app/build.gradle
+
+plugins {
+    id "com.android.application"
+    id "org.jetbrains.kotlin.android"
+    id "dev.flutter.flutter-gradle-plugin"
+    id "com.google.gms.google-services"   // optional
+    id "com.google.firebase.crashlytics"  // optional
+}
+
+// now you can load your local.properties so you can read
+// flutter.versionCode / flutter.versionName in defaultConfig:
+def localProperties = new Properties()
+def localPropertiesFile = rootProject.file('local.properties')
+if (localPropertiesFile.exists()) {
+    localPropertiesFile.withReader('UTF-8') { reader ->
+        localProperties.load(reader)
+    }
+}
+def flutterVersionCode = localProperties.getProperty('flutter.versionCode') ?: '1'
+def flutterVersionName = localProperties.getProperty('flutter.versionName') ?: '1.0'
+
+// Google Maps SDK key for the event location picker. The Android Maps SDK
+// reads it from the manifest, so unlike iOS it cannot come from the gitignored
+// Dart secrets file - it lives in the (also gitignored) local.properties.
+// Without it the map renders blank; the rest of the app is unaffected.
+def googleMapsApiKey = localProperties.getProperty('googleMapsApiKey') ?: ''
+if (googleMapsApiKey.isEmpty()) {
+    logger.warn("googleMapsApiKey missing from android/local.properties - the event location map will render blank.")
+}
+
+// keystore props for signing:
+def keystoreProperties = new Properties()
+def keystorePropertiesFile = rootProject.file('key.properties')
+if (keystorePropertiesFile.exists()) {
+    keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
+}
+
+android {
+    namespace "com.erlendjohnsen.dgputt"
+    compileSdkVersion 36
+    ndkVersion = flutter.ndkVersion
+
+    compileOptions {
+        coreLibraryDesugaringEnabled true
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+    }
+
+    kotlin {
+        jvmToolchain(21)
+    }
+
+    defaultConfig {
+        applicationId "com.erlendjohnsen.dgputt"
+        minSdkVersion flutter.minSdkVersion
+        targetSdkVersion 36
+        multiDexEnabled true
+        versionCode flutterVersionCode.toInteger()
+        versionName flutterVersionName
+        manifestPlaceholders += [googleMapsApiKey: googleMapsApiKey]
+    }
+
+    signingConfigs {
+        release {
+            if (keystoreProperties['storeFile']) {
+                keyAlias keystoreProperties['keyAlias']
+                keyPassword keystoreProperties['keyPassword']
+                storeFile file(keystoreProperties['storeFile'])
+                storePassword keystoreProperties['storePassword']
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig signingConfigs.release
+
+            // enable R8/minification:
+            minifyEnabled     true
+            shrinkResources   true
+
+            // point at the default Android rules plus your own file:
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'),
+                        'proguard-rules.pro'
+        }
+    }
+
+    flavorDimensions "default"
+    productFlavors {
+        prod {
+            resValue "string", "app_name", "dgputt"
+        }
+        dev {
+            resValue "string", "app_name", "dgputt-dev"
+            applicationIdSuffix ".dev"
+        }
+    }
+}
+
+flutter {
+    source '../..'
+}
+
+dependencies {
+    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'
+    implementation "androidx.multidex:multidex:2.0.1"
+    // Required for edge-to-edge support on Android 15+
+    implementation "androidx.core:core-ktx:1.13.1"
+    // Provide the okhttp2 classes gRPC-OkHttp expects at runtime:
+    implementation "com.squareup.okhttp:okhttp:2.7.5"
+    // (Optional but sometimes required alongside)
+    implementation "com.squareup.okhttp:okhttp-urlconnection:2.7.5"
+    // Fix 16 KB page size compatibility crash in androidx.datastore
+    implementation "androidx.datastore:datastore-preferences:1.1.7"
+    // AR Measure tool (see kotlin/com/erlendjohnsen/dgputt/measure/)
+    implementation "com.google.ar:core:1.54.0"
+}

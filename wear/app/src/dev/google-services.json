@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "124610436169",
+    "firebase_url": "https://dgputt-dev-default-rtdb.firebaseio.com",
+    "project_id": "dgputt-dev",
+    "storage_bucket": "dgputt-dev.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:124610436169:android:ef3ba13ea1d866acd0b398",
+        "android_client_info": {
+          "package_name": "com.erlendjohnsen.dgputt.dev"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBbudDXw4Btgkm2G2WljZ13HMdELccjews"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

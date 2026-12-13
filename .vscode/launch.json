@@ -1,0 +1,47 @@
+{
+  // Use IntelliSense to learn about possible attributes.
+  // Hover to view descriptions of existing attributes.
+  // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "dgputt dev",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main_dev.dart",
+      "toolArgs": ["--flavor", "dev"]
+    },
+    {
+      "name": "dgputt prod",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main_prod.dart",
+      "toolArgs": ["--flavor", "prod"]
+    },
+    {
+      "name": "dgputt dev - iPhone 16 Pro",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main_dev.dart",
+      "deviceId": "6F0FFFD5-6C95-4933-8665-CCE87F1907FD",
+      "toolArgs": ["--flavor", "dev"]
+    },
+    {
+      "name": "dgputt dev - iPhone 14 Pro",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main_dev.dart",
+      "deviceId": "8058F0D4-B505-42A9-A06D-A3749603490E",
+      "toolArgs": ["--flavor", "dev"]
+    }
+  ],
+  "compounds": [
+    {
+      "name": "Both Simulators (dev)",
+      "configurations": [
+        "dgputt dev - iPhone 16 Pro",
+        "dgputt dev - iPhone 14 Pro"
+      ]
+    }
+  ]
+}

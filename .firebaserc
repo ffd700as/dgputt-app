@@ -1,0 +1,9 @@
+{
+  "projects": {
+    "default": "dgputt-dev",
+    "dev": "dgputt-dev",
+    "prod": "dgputt-e5c4f"
+  },
+  "targets": {},
+  "etags": {}
+}

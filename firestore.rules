@@ -1,0 +1,101 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAuthed() {
+      return request.auth != null;
+    }
+
+    function isSelf(uid) {
+      return isAuthed() && request.auth.uid == uid;
+    }
+
+    // Admins are listed as documents in /admins/{uid}, created by hand in the
+    // console. Firestore rules cannot read isAdmin from the Realtime Database.
+    function isAdmin() {
+      return isAuthed()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    match /admins/{uid} {
+      allow get: if isSelf(uid);
+      allow list, write: if false;
+    }
+
+    // Courses and layouts are written by Cloud Functions only.
+    match /courses/{courseId} {
+      allow read: if true;
+      allow write: if false;
+    }
+    match /courseLayouts/{layoutId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // Push tokens: each user only sees and changes their own.
+    match /users/{uid} {
+      allow read, write: if isSelf(uid);
+      match /fcm_tokens/{token} {
+        allow read, write: if isSelf(uid);
+      }
+    }
+    match /fcm_tokens/{token} {
+      allow get: if isAuthed()
+        && (resource.data.userId == request.auth.uid || resource.data.userId == null);
+      allow create, update: if isAuthed()
+        && (request.resource.data.userId == request.auth.uid
+            || request.resource.data.userId == null);
+      allow delete: if isAuthed()
+        && (resource.data.userId == request.auth.uid || resource.data.userId == null);
+    }
+
+    // Shop link click counters: anyone signed in may count, only admins read.
+    match /ShopClicks/{doc} {
+      allow read: if isAdmin();
+      allow create: if isAuthed() && request.resource.data.keys().hasOnly(['clicks']);
+      allow update: if isAuthed()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['clicks']);
+    }
+
+    // Account deletion requests: users file their own, admins handle them.
+    match /DeleteRequests/{uid} {
+      allow create, update: if isSelf(uid) || isAdmin();
+      allow read, delete: if isAdmin();
+    }
+
+    // Station formats.
+    match /_leaguestations/globalTags/items/{id} {
+      allow read: if isAuthed();
+      allow write: if isAdmin();
+    }
+    match /_leaguestations/globalTemplates/items/{id} {
+      allow read: if isAuthed();
+      allow write: if isAdmin();
+    }
+    match /_leaguestations/users/{uid}/{templateId} {
+      allow read, write: if isSelf(uid);
+    }
+
+    // Read by the station format service when checking for scores.
+    match /_leagues/{leagueId}/events/{eventId}/_players/{playerId} {
+      allow read: if isAuthed();
+      allow write: if false;
+    }
+
+    // Older per-user score totals.
+    match /Putts/{uid}/{document=**} {
+      allow read, write: if isSelf(uid);
+    }
+    match /Putts/{uid} {
+      allow read, write: if isSelf(uid);
+    }
+
+    // League admins mirrored from the Realtime Database by the
+    // mirrorLeagueAdmins function. Read by storage.rules only.
+    match /leagueAdmins/{leagueId} {
+      allow read, write: if false;
+    }
+
+    // Everything else is closed.
+  }
+}

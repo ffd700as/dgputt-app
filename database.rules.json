@@ -1,0 +1,246 @@
+{
+  "rules": {
+    "_appConfig": {
+      ".read": true,
+      ".write": false
+    },
+    "_users": {
+      ".read": "auth != null",
+      ".indexOn": [
+        "created",
+        "displayName",
+        "email"
+      ],
+      "$uid": {
+        ".write": "auth.uid === $uid",
+        "favouriteLeagues": {
+          "$leagueId": {
+            ".write": "auth.uid === $uid || (!data.exists() && (root.child('_leagues').child($leagueId).child('admins').child('0').val() === auth.uid || root.child('_leagues').child($leagueId).child('admins').child('1').val() === auth.uid || root.child('_leagues').child($leagueId).child('admins').child('2').val() === auth.uid || root.child('_leagues').child($leagueId).child('admins').child('3').val() === auth.uid || root.child('_leagues').child($leagueId).child('admins').child('4').val() === auth.uid || root.child('_leagues').child($leagueId).child('admins').child('5').val() === auth.uid || root.child('_leagues').child($leagueId).child('admins').child('6').val() === auth.uid || root.child('_leagues').child($leagueId).child('admins').child('7').val() === auth.uid || root.child('_leagues').child($leagueId).child('admins').child('8').val() === auth.uid || root.child('_leagues').child($leagueId).child('admins').child('9').val() === auth.uid))"
+          }
+        },
+        ".validate": "!newData.hasChild('isAdmin') || newData.child('isAdmin').val() === false || newData.child('isAdmin').val() === data.child('isAdmin').val() || root.child('_users').child(auth.uid).child('isAdmin').val() === true",
+        "isAdmin": {
+          ".validate": "newData.val() === data.val() || (!data.exists() && newData.val() === false) || root.child('_users').child(auth.uid).child('isAdmin').val() === true"
+        },
+        "isTester": {
+          ".validate": "newData.val() === data.val() || (!data.exists() && newData.val() === false) || root.child('_users').child(auth.uid).child('isAdmin').val() === true"
+        }
+      }
+    },
+    "_usersPrivate": {
+      ".read": "auth != null && root.child('_users').child(auth.uid).child('isAdmin').val() === true",
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || root.child('_users').child(auth.uid).child('isAdmin').val() === true)",
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    },
+    "_displayNames": {
+      "$name": {
+        ".read": "auth != null",
+        ".write": "auth != null && (!data.exists() || data.val() === auth.uid) && (!newData.exists() || newData.val() === auth.uid)"
+      }
+    },
+    "_rounds": {
+      "$uid": {
+        ".read": "auth != null",
+        ".write": "auth.uid === $uid"
+      }
+    },
+    "_aimPutts": {
+      "$uid": {
+        ".read": "auth.uid === $uid",
+        ".indexOn": [
+          "roundId",
+          "date"
+        ],
+        "$puttId": {
+          ".write": "auth.uid === $uid && !data.exists()"
+        }
+      }
+    },
+    "_dgputt2": {
+      ".read": "auth != null",
+      "_rounds": {
+        "$roundId": {
+          ".write": "auth != null && !data.exists()"
+        },
+        ".indexOn": [
+          "dateTime",
+          "dateTimeUtc"
+        ]
+      },
+      "$uid": {
+        ".indexOn": [
+          "game"
+        ],
+        "$roundId": {
+          ".write": "auth != null && (!data.exists() || (auth.uid === $uid && !data.child('isDeleted').exists() && newData.child('isDeleted').val() === true))"
+        }
+      }
+    },
+    "_userNotificationSettings": {
+      "$userId": {
+        ".read": "auth.uid === $userId",
+        ".write": "auth.uid === $userId"
+      }
+    },
+    "_leagueFavorites": {
+      "$leagueId": {
+        ".read": "auth != null",
+        "$userId": {
+          ".write": "auth.uid === $userId || (!data.exists() && (root.child('_leagues').child($leagueId).child('admins').child('0').val() === auth.uid || root.child('_leagues').child($leagueId).child('admins').child('1').val() === auth.uid || root.child('_leagues').child($leagueId).child('admins').child('2').val() === auth.uid || root.child('_leagues').child($leagueId).child('admins').child('3').val() === auth.uid || root.child('_leagues').child($leagueId).child('admins').child('4').val() === auth.uid || root.child('_leagues').child($leagueId).child('admins').child('5').val() === auth.uid || root.child('_leagues').child($leagueId).child('admins').child('6').val() === auth.uid || root.child('_leagues').child($leagueId).child('admins').child('7').val() === auth.uid || root.child('_leagues').child($leagueId).child('admins').child('8').val() === auth.uid || root.child('_leagues').child($leagueId).child('admins').child('9').val() === auth.uid))"
+        }
+      }
+    },
+    "_singleEventFavorites": {
+      ".read": "auth != null",
+      "$eventId": {
+        "$userId": {
+          ".write": "auth.uid === $userId"
+        }
+      }
+    },
+    "_leagues": {
+      ".read": "auth != null",
+      "$leagueId": {
+        ".write": "auth != null && ((data.child('admins').child('0').val() === auth.uid || data.child('admins').child('1').val() === auth.uid || data.child('admins').child('2').val() === auth.uid || data.child('admins').child('3').val() === auth.uid || data.child('admins').child('4').val() === auth.uid || data.child('admins').child('5').val() === auth.uid || data.child('admins').child('6').val() === auth.uid || data.child('admins').child('7').val() === auth.uid || data.child('admins').child('8').val() === auth.uid || data.child('admins').child('9').val() === auth.uid || data.child('admins').child('10').val() === auth.uid || data.child('admins').child('11').val() === auth.uid || data.child('admins').child('12').val() === auth.uid || data.child('admins').child('13').val() === auth.uid || data.child('admins').child('14').val() === auth.uid || data.child('admins').child('15').val() === auth.uid || data.child('admins').child('16').val() === auth.uid || data.child('admins').child('17').val() === auth.uid || data.child('admins').child('18').val() === auth.uid || data.child('admins').child('19').val() === auth.uid) || (!data.exists() && (newData.child('admins').child('0').val() === auth.uid || newData.child('admins').child('1').val() === auth.uid || newData.child('admins').child('2').val() === auth.uid || newData.child('admins').child('3').val() === auth.uid || newData.child('admins').child('4').val() === auth.uid || newData.child('admins').child('5').val() === auth.uid || newData.child('admins').child('6').val() === auth.uid || newData.child('admins').child('7').val() === auth.uid || newData.child('admins').child('8').val() === auth.uid || newData.child('admins').child('9').val() === auth.uid || newData.child('admins').child('10').val() === auth.uid || newData.child('admins').child('11').val() === auth.uid || newData.child('admins').child('12').val() === auth.uid || newData.child('admins').child('13').val() === auth.uid || newData.child('admins').child('14').val() === auth.uid || newData.child('admins').child('15').val() === auth.uid || newData.child('admins').child('16').val() === auth.uid || newData.child('admins').child('17').val() === auth.uid || newData.child('admins').child('18').val() === auth.uid || newData.child('admins').child('19').val() === auth.uid)) || root.child('_users').child(auth.uid).child('isAdmin').val() === true)",
+        "events": {
+          "$eventId": {
+            "_players": {
+              ".write": "auth != null && newData.exists() && data.child(auth.uid).exists()",
+              "$uid": {
+                ".write": "auth.uid === $uid"
+              }
+            },
+            "$field": {
+              ".write": "auth != null && data.parent().exists() && newData.parent().exists() && data.parent().child('_players').child(auth.uid).exists() && $field !== 'id' && $field !== 'title' && $field !== 'description' && $field !== 'date' && $field !== 'endDate' && $field !== 'location' && $field !== 'locationData' && $field !== 'admins' && $field !== 'pin' && $field !== 'usePin' && $field !== 'registration' && $field !== 'limit' && $field !== 'checkIn' && $field !== 'checkInMode' && $field !== 'format' && $field !== 'type' && $field !== 'playerMode' && $field !== 'pairingMode' && $field !== 'formatConfig' && $field !== 'roundFormats' && $field !== 'rounds' && $field !== 'finished' && $field !== 'divisions' && $field !== 'divisionsEnabled' && $field !== 'seasonId' && $field !== 'ratingEnabled' && $field !== 'countsInAllFormats' && $field !== 'allowDraws' && $field !== 'allowsGrouping' && $field !== 'winByTwo' && $field !== 'pointsToWin' && $field !== 'maxSets' && $field !== 'maxSetsEnabled' && $field !== 'minGroupSize' && $field !== 'maxGroupSize' && $field !== 'stormPuttPutts' && $field !== 'baskets' && $field !== 'dstIndex' && $field !== 'doublesPairingMode' && $field !== 'seedingEnabled' && $field !== 'bracket' && ($field !== 'currentRound' || ((!data.exists() || data.val() === 0) && newData.val() === 1)) && ($field !== 'started' || newData.val() === true)"
+            }
+          }
+        }
+      }
+    },
+    "_pinSecrets": {
+      "leagues": {
+        "$leagueId": {
+          ".read": "auth != null && (root.child('_leagues').child($leagueId).child('admins').child('0').val() === auth.uid || root.child('_leagues').child($leagueId).child('admins').child('1').val() === auth.uid || root.child('_leagues').child($leagueId).child('admins').child('2').val() === auth.uid || root.child('_leagues').child($leagueId).child('admins').child('3').val() === auth.uid || root.child('_leagues').child($leagueId).child('admins').child('4').val() === auth.uid || root.child('_leagues').child($leagueId).child('admins').child('5').val() === auth.uid || root.child('_leagues').child($leagueId).child('admins').child('6').val() === auth.uid || root.child('_leagues').child($leagueId).child('admins').child('7').val() === auth.uid || root.child('_leagues').child($leagueId).child('admins').child('8').val() === auth.uid || root.child('_leagues').child($leagueId).child('admins').child('9').val() === auth.uid || root.child('_leagues').child($leagueId).child('admins').child('10').val() === auth.uid || root.child('_leagues').child($leagueId).child('admins').child('11').val() === auth.uid || root.child('_leagues').child($leagueId).child('admins').child('12').val() === auth.uid || root.child('_leagues').child($leagueId).child('admins').child('13').val() === auth.uid || root.child('_leagues').child($leagueId).child('admins').child('14').val() === auth.uid || root.child('_leagues').child($leagueId).child('admins').child('15').val() === auth.uid || root.child('_leagues').child($leagueId).child('admins').child('16').val() === auth.uid || root.child('_leagues').child($leagueId).child('admins').child('17').val() === auth.uid || root.child('_leagues').child($leagueId).child('admins').child('18').val() === auth.uid || root.child('_leagues').child($leagueId).child('admins').child('19').val() === auth.uid || root.child('_users').child(auth.uid).child('isAdmin').val() === true)",
+          ".write": "auth != null && (root.child('_leagues').child($leagueId).child('admins').child('0').val() === auth.uid || root.child('_leagues').child($leagueId).child('admins').child('1').val() === auth.uid || root.child('_leagues').child($leagueId).child('admins').child('2').val() === auth.uid || root.child('_leagues').child($leagueId).child('admins').child('3').val() === auth.uid || root.child('_leagues').child($leagueId).child('admins').child('4').val() === auth.uid || root.child('_leagues').child($leagueId).child('admins').child('5').val() === auth.uid || root.child('_leagues').child($leagueId).child('admins').child('6').val() === auth.uid || root.child('_leagues').child($leagueId).child('admins').child('7').val() === auth.uid || root.child('_leagues').child($leagueId).child('admins').child('8').val() === auth.uid || root.child('_leagues').child($leagueId).child('admins').child('9').val() === auth.uid || root.child('_leagues').child($leagueId).child('admins').child('10').val() === auth.uid || root.child('_leagues').child($leagueId).child('admins').child('11').val() === auth.uid || root.child('_leagues').child($leagueId).child('admins').child('12').val() === auth.uid || root.child('_leagues').child($leagueId).child('admins').child('13').val() === auth.uid || root.child('_leagues').child($leagueId).child('admins').child('14').val() === auth.uid || root.child('_leagues').child($leagueId).child('admins').child('15').val() === auth.uid || root.child('_leagues').child($leagueId).child('admins').child('16').val() === auth.uid || root.child('_leagues').child($leagueId).child('admins').child('17').val() === auth.uid || root.child('_leagues').child($leagueId).child('admins').child('18').val() === auth.uid || root.child('_leagues').child($leagueId).child('admins').child('19').val() === auth.uid || root.child('_users').child(auth.uid).child('isAdmin').val() === true)",
+          ".validate": "newData.isString() && newData.val().length <= 12"
+        }
+      },
+      "single_events": {
+        "$eventId": {
+          ".read": "auth != null && (root.child('_single_events').child($eventId).child('admins').child('0').val() === auth.uid || root.child('_single_events').child($eventId).child('admins').child('1').val() === auth.uid || root.child('_single_events').child($eventId).child('admins').child('2').val() === auth.uid || root.child('_single_events').child($eventId).child('admins').child('3').val() === auth.uid || root.child('_single_events').child($eventId).child('admins').child('4').val() === auth.uid || root.child('_single_events').child($eventId).child('admins').child('5').val() === auth.uid || root.child('_single_events').child($eventId).child('admins').child('6').val() === auth.uid || root.child('_single_events').child($eventId).child('admins').child('7').val() === auth.uid || root.child('_single_events').child($eventId).child('admins').child('8').val() === auth.uid || root.child('_single_events').child($eventId).child('admins').child('9').val() === auth.uid || root.child('_single_events').child($eventId).child('admins').child('10').val() === auth.uid || root.child('_single_events').child($eventId).child('admins').child('11').val() === auth.uid || root.child('_single_events').child($eventId).child('admins').child('12').val() === auth.uid || root.child('_single_events').child($eventId).child('admins').child('13').val() === auth.uid || root.child('_single_events').child($eventId).child('admins').child('14').val() === auth.uid || root.child('_single_events').child($eventId).child('admins').child('15').val() === auth.uid || root.child('_single_events').child($eventId).child('admins').child('16').val() === auth.uid || root.child('_single_events').child($eventId).child('admins').child('17').val() === auth.uid || root.child('_single_events').child($eventId).child('admins').child('18').val() === auth.uid || root.child('_single_events').child($eventId).child('admins').child('19').val() === auth.uid || root.child('_users').child(auth.uid).child('isAdmin').val() === true)",
+          ".write": "auth != null && (root.child('_single_events').child($eventId).child('admins').child('0').val() === auth.uid || root.child('_single_events').child($eventId).child('admins').child('1').val() === auth.uid || root.child('_single_events').child($eventId).child('admins').child('2').val() === auth.uid || root.child('_single_events').child($eventId).child('admins').child('3').val() === auth.uid || root.child('_single_events').child($eventId).child('admins').child('4').val() === auth.uid || root.child('_single_events').child($eventId).child('admins').child('5').val() === auth.uid || root.child('_single_events').child($eventId).child('admins').child('6').val() === auth.uid || root.child('_single_events').child($eventId).child('admins').child('7').val() === auth.uid || root.child('_single_events').child($eventId).child('admins').child('8').val() === auth.uid || root.child('_single_events').child($eventId).child('admins').child('9').val() === auth.uid || root.child('_single_events').child($eventId).child('admins').child('10').val() === auth.uid || root.child('_single_events').child($eventId).child('admins').child('11').val() === auth.uid || root.child('_single_events').child($eventId).child('admins').child('12').val() === auth.uid || root.child('_single_events').child($eventId).child('admins').child('13').val() === auth.uid || root.child('_single_events').child($eventId).child('admins').child('14').val() === auth.uid || root.child('_single_events').child($eventId).child('admins').child('15').val() === auth.uid || root.child('_single_events').child($eventId).child('admins').child('16').val() === auth.uid || root.child('_single_events').child($eventId).child('admins').child('17').val() === auth.uid || root.child('_single_events').child($eventId).child('admins').child('18').val() === auth.uid || root.child('_single_events').child($eventId).child('admins').child('19').val() === auth.uid || root.child('_users').child(auth.uid).child('isAdmin').val() === true)",
+          ".validate": "newData.isString() && newData.val().length <= 12"
+        }
+      }
+    },
+    "_leaguesData": {
+      ".read": "auth != null",
+      "$leagueId": {
+        ".write": "auth != null"
+      }
+    },
+    "_leagueEventsData": {
+      "$leagueId": {
+        ".read": "auth != null",
+        ".write": "auth != null",
+        ".indexOn": [
+          "date"
+        ]
+      }
+    },
+    "_single_events": {
+      ".read": "auth != null",
+      "$eventId": {
+        ".write": "auth != null && ((data.child('admins').child('0').val() === auth.uid || data.child('admins').child('1').val() === auth.uid || data.child('admins').child('2').val() === auth.uid || data.child('admins').child('3').val() === auth.uid || data.child('admins').child('4').val() === auth.uid || data.child('admins').child('5').val() === auth.uid || data.child('admins').child('6').val() === auth.uid || data.child('admins').child('7').val() === auth.uid || data.child('admins').child('8').val() === auth.uid || data.child('admins').child('9').val() === auth.uid || data.child('admins').child('10').val() === auth.uid || data.child('admins').child('11').val() === auth.uid || data.child('admins').child('12').val() === auth.uid || data.child('admins').child('13').val() === auth.uid || data.child('admins').child('14').val() === auth.uid || data.child('admins').child('15').val() === auth.uid || data.child('admins').child('16').val() === auth.uid || data.child('admins').child('17').val() === auth.uid || data.child('admins').child('18').val() === auth.uid || data.child('admins').child('19').val() === auth.uid) || (!data.exists() && (newData.child('admins').child('0').val() === auth.uid || newData.child('admins').child('1').val() === auth.uid || newData.child('admins').child('2').val() === auth.uid || newData.child('admins').child('3').val() === auth.uid || newData.child('admins').child('4').val() === auth.uid || newData.child('admins').child('5').val() === auth.uid || newData.child('admins').child('6').val() === auth.uid || newData.child('admins').child('7').val() === auth.uid || newData.child('admins').child('8').val() === auth.uid || newData.child('admins').child('9').val() === auth.uid || newData.child('admins').child('10').val() === auth.uid || newData.child('admins').child('11').val() === auth.uid || newData.child('admins').child('12').val() === auth.uid || newData.child('admins').child('13').val() === auth.uid || newData.child('admins').child('14').val() === auth.uid || newData.child('admins').child('15').val() === auth.uid || newData.child('admins').child('16').val() === auth.uid || newData.child('admins').child('17').val() === auth.uid || newData.child('admins').child('18').val() === auth.uid || newData.child('admins').child('19').val() === auth.uid)) || root.child('_users').child(auth.uid).child('isAdmin').val() === true)",
+        "_players": {
+          ".write": "auth != null && newData.exists() && data.child(auth.uid).exists()",
+          "$uid": {
+            ".write": "auth.uid === $uid"
+          }
+        },
+        "$field": {
+          ".write": "auth != null && data.parent().exists() && newData.parent().exists() && data.parent().child('_players').child(auth.uid).exists() && $field !== 'id' && $field !== 'title' && $field !== 'description' && $field !== 'date' && $field !== 'endDate' && $field !== 'location' && $field !== 'locationData' && $field !== 'admins' && $field !== 'pin' && $field !== 'usePin' && $field !== 'registration' && $field !== 'limit' && $field !== 'checkIn' && $field !== 'checkInMode' && $field !== 'format' && $field !== 'type' && $field !== 'playerMode' && $field !== 'pairingMode' && $field !== 'formatConfig' && $field !== 'roundFormats' && $field !== 'rounds' && $field !== 'finished' && $field !== 'divisions' && $field !== 'divisionsEnabled' && $field !== 'seasonId' && $field !== 'ratingEnabled' && $field !== 'countsInAllFormats' && $field !== 'allowDraws' && $field !== 'allowsGrouping' && $field !== 'winByTwo' && $field !== 'pointsToWin' && $field !== 'maxSets' && $field !== 'maxSetsEnabled' && $field !== 'minGroupSize' && $field !== 'maxGroupSize' && $field !== 'stormPuttPutts' && $field !== 'baskets' && $field !== 'dstIndex' && $field !== 'doublesPairingMode' && $field !== 'seedingEnabled' && $field !== 'bracket' && $field !== 'isFeatured' && $field !== 'archived' && $field !== 'createdBy' && ($field !== 'currentRound' || ((!data.exists() || data.val() === 0) && newData.val() === 1)) && ($field !== 'started' || newData.val() === true)"
+        }
+      }
+    },
+    "_singleEventsData": {
+      ".read": "auth != null",
+      ".indexOn": [
+        "archived"
+      ],
+      "$eventId": {
+        ".write": "auth != null"
+      }
+    },
+    "_competeMatches": {
+      ".read": "auth != null",
+      "$section": {
+        "$id": {
+          ".write": "auth != null"
+        }
+      },
+      "byUser": {
+        "$uid": {
+          ".write": "auth != null",
+          ".indexOn": [
+            "updatedAt"
+          ]
+        }
+      },
+      "matchesData": {
+        "$uid": {
+          ".write": "auth != null",
+          "$opponentUid": {
+            ".indexOn": [
+              "updatedAt"
+            ]
+          }
+        }
+      },
+      "ratings": {
+        ".indexOn": [
+          "rating",
+          "lastRatedAt"
+        ],
+        "$uid": {
+          ".write": "auth != null"
+        }
+      }
+    },
+    "_matchChallenges": {
+      ".read": "auth != null",
+      "$challengeId": {
+        ".write": "auth != null && (data.child('challengerUid').val() === auth.uid || data.child('opponentUid').val() === auth.uid || (!data.exists() && newData.child('challengerUid').val() === auth.uid))"
+      }
+    },
+    "_totalStats": {
+      ".read": "auth != null",
+      "user": {
+        "$uid": {
+          ".write": "auth.uid === $uid"
+        }
+      },
+      "global": {
+        ".write": "root.child('_users').child(auth.uid).child('isAdmin').val() === true"
+      }
+    },
+    "_head2head": {
+      ".read": "auth != null",
+      ".write": "root.child('_users').child(auth.uid).child('isAdmin').val() === true"
+    },
+    "_news": {
+      ".read": "auth != null",
+      ".write": "root.child('_users').child(auth.uid).child('isAdmin').val() === true"
+    },
+    "_courses": {
+      ".read": "auth != null",
+      ".write": "root.child('_users').child(auth.uid).child('isAdmin').val() === true"
+    },
+    "jylyscores": {
+      ".read": "auth != null",
+      ".write": "root.child('_users').child(auth.uid).child('isAdmin').val() === true"
+    }
+  }
+}

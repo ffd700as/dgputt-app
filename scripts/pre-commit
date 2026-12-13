@@ -1,0 +1,31 @@
+#!/bin/sh
+# Pre-commit hook: format check + static analysis on staged Dart files.
+# Install: cp scripts/pre-commit .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit
+# Or run: ./scripts/install-hooks.sh
+
+# Get staged .dart files (text mode, just to detect presence)
+STAGED_DART=$(git diff --cached --name-only --diff-filter=ACM -- '*.dart' || true)
+
+if [ -z "$STAGED_DART" ]; then
+  exit 0
+fi
+
+echo "🔍 Checking formatting..."
+if ! git diff --cached --name-only --diff-filter=ACM -z -- '*.dart' \
+  | xargs -0 dart format --set-exit-if-changed > /dev/null 2>&1; then
+  echo "❌ Formatting issues found. Run: dart format lib/ test/"
+  echo ""
+  git diff --cached --name-only --diff-filter=ACM -z -- '*.dart' \
+    | xargs -0 dart format --set-exit-if-changed
+  exit 1
+fi
+
+echo "🔍 Running analysis..."
+if ! flutter analyze --no-fatal-infos > /dev/null 2>&1; then
+  echo "❌ Analysis issues found. Run: flutter analyze"
+  echo ""
+  flutter analyze --no-fatal-infos
+  exit 1
+fi
+
+echo "✅ Pre-commit checks passed"

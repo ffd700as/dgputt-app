@@ -1,0 +1,83 @@
+name: Bug
+description: Report a defect or regression
+title: "[Bug]: "
+labels: ["type:bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What is broken?
+    validations:
+      required: true
+
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      options:
+        - "1"
+        - "2"
+        - "3"
+      default: 1
+    validations:
+      required: true
+
+  - type: dropdown
+    id: size
+    attributes:
+      label: Size
+      options:
+        - S
+        - M
+        - L
+      default: 0
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - UI
+        - Providers
+        - Firebase
+        - Functions
+        - Notifications
+        - CI/CD
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. ...
+        2. ...
+        3. ...
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+
+  - type: input
+    id: app_version
+    attributes:
+      label: App version/build
+      placeholder: e.g. 2.4.0 (123)
+
+  - type: input
+    id: environment
+    attributes:
+      label: Device/OS
+      placeholder: e.g. iPhone 15, iOS 18.3
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Optional logs, links, or screenshots.

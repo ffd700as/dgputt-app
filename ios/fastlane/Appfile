@@ -1,0 +1,8 @@
+app_identifier("com.erlendjohnsen.dgputt") # The bundle identifier of your app
+apple_id(ENV["FASTLANE_APPLE_ID"]) if ENV["FASTLANE_APPLE_ID"] # Apple ID, from ios/fastlane/.env (not needed with an App Store Connect API key)
+
+itc_team_id("122251774") # App Store Connect Team ID
+team_id("2RJHK34V78") # Developer Portal Team ID
+
+# For more information about the Appfile, see:
+#     https://docs.fastlane.tools/advanced/#appfile
