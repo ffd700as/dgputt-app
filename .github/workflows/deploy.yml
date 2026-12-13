@@ -178,6 +178,10 @@ jobs:
     env:
       VERSION: ${{ needs.prepare.outputs.version }}
       BUILD: ${{ needs.prepare.outputs.build }}
+      # The first xcodebuild -showBuildSettings on a fresh runner resolves all
+      # Swift packages and takes far longer than fastlane's default 3 s.
+      FASTLANE_XCODEBUILD_SETTINGS_TIMEOUT: "180"
+      FASTLANE_XCODEBUILD_SETTINGS_RETRIES: "3"
     steps:
       - uses: actions/checkout@v6
 
