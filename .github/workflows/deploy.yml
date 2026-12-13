@@ -226,7 +226,8 @@ jobs:
           APP_STORE_CONNECT_API_KEY_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY_KEY }}
           MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
           MATCH_GIT_BASIC_AUTHORIZATION: ${{ secrets.MATCH_GIT_BASIC_AUTHORIZATION }}
-          KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
+          # No KEYCHAIN_PASSWORD here: setup_ci creates a keychain with an empty
+          # password, and any other value makes codesign wait for a prompt.
         run: bundle exec fastlane ${{ matrix.scheme }} version:"$VERSION" build_number:"$BUILD"
 
   android:
