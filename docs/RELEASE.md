@@ -60,7 +60,6 @@ Branch from `main` (`hotfix/...`), bump the patch version in `pubspec.yaml`, PR 
 | `APP_STORE_CONNECT_API_KEY_KEY` | Contents of the `.p8` file |
 | `MATCH_PASSWORD` | Passphrase of the match repo |
 | `MATCH_GIT_BASIC_AUTHORIZATION` | `base64("<user>:<token>")`, token with read access to `FFD700AS/ios-deploy-stuff` |
-| `KEYCHAIN_PASSWORD` | Any random string (temporary keychain on the runner) |
 | `ANDROID_KEYSTORE_BASE64` | `base64 -i upload-keystore.jks` |
 | `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | From `android/key.properties` |
 | `PLAY_SERVICE_ACCOUNT_JSON` | Contents of the Play service account JSON |
