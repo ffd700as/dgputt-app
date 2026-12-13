@@ -168,7 +168,8 @@ jobs:
     name: iOS (${{ matrix.scheme }})
     needs: prepare
     if: needs.prepare.outputs.run_ios == 'true'
-    runs-on: macos-15
+    # macOS 26 has Xcode 26 with the watchOS 26.4+ SDK the watch app targets.
+    runs-on: macos-26
     timeout-minutes: 90
     environment: ${{ needs.prepare.outputs.environment }}
     strategy:
@@ -229,6 +230,16 @@ jobs:
           # No KEYCHAIN_PASSWORD here: setup_ci creates a keychain with an empty
           # password, and any other value makes codesign wait for a prompt.
         run: bundle exec fastlane ${{ matrix.scheme }} version:"$VERSION" build_number:"$BUILD"
+
+      # fastlane only prints the last lines of an xcodebuild error; the full
+      # log is kept as an artifact on the run.
+      - name: Upload build log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-${{ matrix.scheme }}-build-log
+          path: ~/Library/Logs/gym/
+          if-no-files-found: ignore
 
   android:
     name: Android + Wear
