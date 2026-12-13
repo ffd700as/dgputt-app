@@ -826,7 +826,7 @@
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
-				FLUTTER_TARGET = /Users/erlendjohnsen/development/git/dgputt/lib/main_prod.dart;
+				FLUTTER_TARGET = "${PROJECT_DIR}/../lib/main_prod.dart";
 				GCC_C_LANGUAGE_STANDARD = gnu99;
 				GCC_NO_COMMON_BLOCKS = YES;
 				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
@@ -896,7 +896,7 @@
 				DEVELOPMENT_TEAM = "";
 				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = 2RJHK34V78;
 				ENABLE_BITCODE = NO;
-				FLUTTER_TARGET = /Users/erlendjohnsen/development/git/dgputt/lib/main_prod.dart;
+				FLUTTER_TARGET = "${PROJECT_DIR}/../lib/main_prod.dart";
 				INFOPLIST_FILE = Runner/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = dgputt;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.sports";
@@ -1754,7 +1754,7 @@
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
-				FLUTTER_TARGET = /Users/erlendjohnsen/development/git/dgputt/lib/main_dev.dart;
+				FLUTTER_TARGET = "${PROJECT_DIR}/../lib/main_dev.dart";
 				GCC_C_LANGUAGE_STANDARD = gnu99;
 				GCC_NO_COMMON_BLOCKS = YES;
 				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
@@ -1787,7 +1787,7 @@
 				DEVELOPMENT_TEAM = "";
 				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = 2RJHK34V78;
 				ENABLE_BITCODE = NO;
-				FLUTTER_TARGET = /Users/erlendjohnsen/development/git/dgputt/lib/main_dev.dart;
+				FLUTTER_TARGET = "${PROJECT_DIR}/../lib/main_dev.dart";
 				INFOPLIST_FILE = Runner/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = dgputt;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.sports";
