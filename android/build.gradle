@@ -2,7 +2,6 @@ allprojects {
     repositories {
         google()
         mavenCentral()
-        jcenter()  // if you still need it
     }
 }
 
@@ -13,6 +12,16 @@ rootProject.buildDir = '../build'
 // app bundle (flutter/flutter#186810), crashing the app on startup.
 subprojects {
     project.buildDir = "${rootProject.buildDir}/${project.name}"
+}
+// shortcut: appinio_social_share 0.3.x targets API 31, remove when its Android module targets API 34+.
+subprojects { project ->
+    if (project.name == 'appinio_social_share') {
+        project.pluginManager.withPlugin('com.android.library') {
+            project.extensions.getByName('androidComponents').finalizeDsl { androidDsl ->
+                androidDsl.compileSdk = 36
+            }
+        }
+    }
 }
 subprojects {
     project.evaluationDependsOn(':app')
