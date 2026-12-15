@@ -425,7 +425,7 @@ class StandaloneMatchFinalizer {
       );
 
       await db.update(updates);
-      return loadResolvedRaw(fallbackRaw: await loadMatchRaw());
+      return await loadResolvedRaw(fallbackRaw: await loadMatchRaw());
     } catch (error) {
       await _markFinalizationFailed(
         error: error.toString(),
