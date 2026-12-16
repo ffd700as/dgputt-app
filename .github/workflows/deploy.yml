@@ -25,6 +25,10 @@ on:
       - "firestore.rules"
       - "storage.rules"
       - ".github/ISSUE_TEMPLATE/**"
+      # A push that only changes pubspec.yaml is a version bump before a
+      # release. Skip it: the code was built on develop already, and main
+      # builds it for production.
+      - "pubspec.yaml"
   workflow_dispatch:
     inputs:
       target:
