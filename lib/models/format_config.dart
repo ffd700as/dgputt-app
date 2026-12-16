@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 
 /// A function that turns a distanceIndex into a UI label, e.g. "5 m" or "16 ft".
@@ -80,9 +81,8 @@ class StationDef {
     final int putts = (_coerceInt(json['putts']) ?? 2).clamp(1, maxPutts);
     final int? distanceIndex = _coerceInt(json['distanceIndex']);
     final String? labelOverride = _coerceString(json['labelOverride'])?.trim();
-    final String? customDistance = _coerceString(
-      json['customDistance'],
-    )?.trim();
+    final String? customDistance = _coerceString(json['customDistance'])
+        ?.trim();
     final int weightRaw = _coerceInt(json['weight']) ?? 1;
     final int weight = weightRaw < 0 ? 0 : weightRaw;
     final List<String> tags =

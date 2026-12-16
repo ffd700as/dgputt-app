@@ -41,9 +41,8 @@ class SoundEffectsService {
   Future<void> _ensureSession() => _session ??= () async {
     try {
       await AudioPlayer.global.setAudioContext(
-        AudioContextConfig(
-          focus: AudioContextConfigFocus.mixWithOthers,
-        ).build(),
+        AudioContextConfig(focus: AudioContextConfigFocus.mixWithOthers)
+            .build(),
       );
     } catch (e) {
       debugPrint('[SoundEffects] audio session not set: $e');

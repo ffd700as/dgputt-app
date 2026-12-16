@@ -53,27 +53,24 @@ void main() {
       expect(result.newRatingB, 1490);
     });
 
-    test(
-      'new player beating established player gains a lot, opponent loses little',
-      () {
-        final result = PlayerRatingEngine.computeRatingUpdate(
-          ratingA: 1500,
-          ratingB: 1700,
-          ratedMatchesPlayedA: 6,
-          ratedMatchesPlayedB: 80,
-          outcomeForA: MatchOutcome.win,
-          putts: 40,
-          avgDistanceMeters: 7.0,
-        );
+    test('new player beating established player gains a lot, opponent loses little', () {
+      final result = PlayerRatingEngine.computeRatingUpdate(
+        ratingA: 1500,
+        ratingB: 1700,
+        ratedMatchesPlayedA: 6,
+        ratedMatchesPlayedB: 80,
+        outcomeForA: MatchOutcome.win,
+        putts: 40,
+        avgDistanceMeters: 7.0,
+      );
 
-        expect(result.confidenceA, closeTo(0.4, 0.0001));
-        expect(result.confidenceB, 1.0);
-        expect(result.roundedDeltaA, 15);
-        expect(result.roundedDeltaB, -6);
-        expect(result.newRatingA, 1515);
-        expect(result.newRatingB, 1694);
-      },
-    );
+      expect(result.confidenceA, closeTo(0.4, 0.0001));
+      expect(result.confidenceB, 1.0);
+      expect(result.roundedDeltaA, 15);
+      expect(result.roundedDeltaB, -6);
+      expect(result.newRatingA, 1515);
+      expect(result.newRatingB, 1694);
+    });
 
     test(
       'established player beating new player gains little, opponent loses more',

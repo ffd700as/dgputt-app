@@ -59,7 +59,8 @@ android/fastlane/report.xml
 # Android artifacts
 /android/.cxx/
 /android/.gradle/
-/android/gradle/
+/android/gradle/*
+!/android/gradle/wrapper/
 /android/local.properties
 /android/*.iml
 

@@ -44,15 +44,13 @@ class NewUsersProvider extends ChangeNotifier {
             dbEvent.snapshot.value as Map<dynamic, dynamic>;
         List<String> userIds = usersData.keys.cast<String>().toList();
 
-        lastWeeksNewUsers[0][DateFormat(
-              'dd.MMM',
-            ).format(DateTime.parse(date.toIso8601String()))] =
+        lastWeeksNewUsers[0][DateFormat('dd.MMM')
+                .format(DateTime.parse(date.toIso8601String()))] =
             userIds;
       } else {
         // Handle the case where there are no users (e.g., set an empty list or perform some other action)
-        lastWeeksNewUsers[0][DateFormat(
-              'dd.MMM',
-            ).format(DateTime.parse(date.toIso8601String()))] =
+        lastWeeksNewUsers[0][DateFormat('dd.MMM')
+                .format(DateTime.parse(date.toIso8601String()))] =
             <String>[];
       }
     }

@@ -165,11 +165,9 @@ void main() {
             if (pair.contains(0)) pair.firstWhere((s) => s != 0),
         };
         expect(onBye.length, b.byeCount, reason: 'n=$n');
-        expect(
-          onBye,
-          <int>{for (int s = 1; s <= b.byeCount; s++) s},
-          reason: 'n=$n gave a bye to someone outside the top ${b.byeCount}',
-        );
+        expect(onBye, <int>{
+          for (int s = 1; s <= b.byeCount; s++) s,
+        }, reason: 'n=$n gave a bye to someone outside the top ${b.byeCount}');
       }
     });
 

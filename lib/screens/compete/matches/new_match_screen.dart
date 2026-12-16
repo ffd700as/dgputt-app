@@ -822,8 +822,7 @@ class _NewMatchScreenState extends State<NewMatchScreen> {
     };
     if (screen == null) return;
 
-    Navigator.of(
-      context,
-    ).pushReplacement(MaterialPageRoute(builder: (_) => screen));
+    Navigator.of(context)
+        .pushReplacement(MaterialPageRoute(builder: (_) => screen));
   }
 }

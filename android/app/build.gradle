@@ -37,6 +37,11 @@ if (keystorePropertiesFile.exists()) {
 }
 
 android {
+    buildFeatures {
+        buildConfig true
+        resValues true
+    }
+
     namespace "com.erlendjohnsen.dgputt"
     compileSdkVersion 36
     ndkVersion = flutter.ndkVersion
@@ -74,7 +79,9 @@ android {
 
     buildTypes {
         release {
-            signingConfig signingConfigs.release
+            if (keystoreProperties['storeFile']) {
+                signingConfig signingConfigs.release
+            }
 
             // enable R8/minification:
             minifyEnabled     true

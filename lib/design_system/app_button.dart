@@ -451,9 +451,10 @@ class _AppButtonContent extends StatelessWidget {
       children.add(const SizedBox(width: 8));
     }
 
-    final textScale = MediaQuery.textScalerOf(
-      context,
-    ).scale(1).clamp(1.0, 1.3).toDouble();
+    final textScale = MediaQuery.textScalerOf(context)
+        .scale(1)
+        .clamp(1.0, 1.3)
+        .toDouble();
 
     children.add(
       Text(

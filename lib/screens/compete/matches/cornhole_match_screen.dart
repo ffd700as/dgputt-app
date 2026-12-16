@@ -123,9 +123,8 @@ class _CornholeMatchScreenState extends State<CornholeMatchScreen> {
           match: match,
           roundIndex: 0,
           standaloneMode: true,
-          standaloneMatchRef: CompeteMatchService.matchesRef(
-            _db,
-          ).child(matchId),
+          standaloneMatchRef: CompeteMatchService.matchesRef(_db)
+              .child(matchId),
           standaloneDistanceIndex: _player1DistanceIndex,
           standalonePointsToWin: _pointsToWin,
           standaloneHandicap: widget.guestSetup.isHandicap,

@@ -234,9 +234,8 @@ void main() {
 
     test('an untitled single event falls back to the game', () {
       expect(
-        buildLeagueEventShareData(
-          card(isSingleEvent: true, eventTitle: '  '),
-        ).title,
+        buildLeagueEventShareData(card(isSingleEvent: true, eventTitle: '  '))
+            .title,
         'StormPutt Event',
       );
     });

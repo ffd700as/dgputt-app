@@ -1,7 +1,9 @@
 import 'package:dgputt/models/valid_rounds_share.dart';
 import 'package:dgputt/models/points_system.dart';
 import 'package:dgputt/components/points_system_picker.dart';
+
 import 'dart:io';
+
 import 'package:dgputt/components/full_width_toggle_buttons.dart';
 import 'package:dgputt/components/info_header.dart';
 import 'package:dgputt/components/error_snackbar.dart';
@@ -16,8 +18,10 @@ import 'package:dgputt/screens/league/views/league/components/edit_league/compon
 import 'package:dgputt/services/countries/countries.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import 'components/edit_league_logo_picker.dart';
 import 'components/transfer_events_sheet.dart';
+
 import 'package:dgputt/design_system/horizontal_gap.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/design_system/app_text.dart';
@@ -268,8 +272,7 @@ class _EditLeagueFormState extends State<EditLeagueForm> {
             // TITLE
             const InfoHeader(
               text: 'Title',
-              dialogContent:
-                  'The title of the League.\nThis is visible to everyone.\nPlease keep it appropriate.',
+              dialogContent: 'The title of the League.\nThis is visible to everyone.\nPlease keep it appropriate.',
             ),
             const VerticalGap.tiny(),
             TextFormField(
@@ -287,8 +290,7 @@ class _EditLeagueFormState extends State<EditLeagueForm> {
             // PIN
             const InfoHeader(
               text: 'PIN',
-              dialogContent:
-                  '4-digit code used when players register for events.\nTurn off PIN if you don\'t want to use it.',
+              dialogContent: '4-digit code used when players register for events.\nTurn off PIN if you don\'t want to use it.',
             ),
             const VerticalGap.tiny(),
             TextFormField(
@@ -315,8 +317,7 @@ class _EditLeagueFormState extends State<EditLeagueForm> {
             // USE PIN CHECKBOX
             const InfoHeader(
               text: 'Require PIN for events',
-              dialogContent:
-                  'If enabled, players must enter this 4-digit code to join any event in the league.',
+              dialogContent: 'If enabled, players must enter this 4-digit code to join any event in the league.',
             ),
             const VerticalGap.tiny(),
             // A Material rather than a decorated Container: the tile paints
@@ -340,8 +341,7 @@ class _EditLeagueFormState extends State<EditLeagueForm> {
             // VALID ROUNDS
             const InfoHeader(
               text: 'Rounds counting in the total',
-              dialogContent:
-                  'How many of the rounds played in the league count in a player\'s total. Each player\'s best rounds are added up.\nWith 2/3 and 12 rounds played, the best 8 count. The number grows as more events finish.',
+              dialogContent: 'How many of the rounds played in the league count in a player\'s total. Each player\'s best rounds are added up.\nWith 2/3 and 12 rounds played, the best 8 count. The number grows as more events finish.',
             ),
             const VerticalGap.tiny(),
             FullWidthToggleButtons<ValidRoundsShare>(
@@ -363,8 +363,7 @@ class _EditLeagueFormState extends State<EditLeagueForm> {
             // Seasons
             const InfoHeader(
               text: 'Seasons',
-              dialogContent:
-                  'Enable seasons to group events. Add seasons (max 16 chars) and pick the active one.',
+              dialogContent: 'Enable seasons to group events. Add seasons (max 16 chars) and pick the active one.',
             ),
             const VerticalGap.tiny(),
             // A Material rather than a decorated Container, so the tile's ink
@@ -530,8 +529,7 @@ class _EditLeagueFormState extends State<EditLeagueForm> {
             // CONTACT EMAIL
             const InfoHeader(
               text: 'Contact Email',
-              dialogContent:
-                  'A contact email for players to get in touch with you regarding the league.',
+              dialogContent: 'A contact email for players to get in touch with you regarding the league.',
             ),
             const VerticalGap.tiny(),
             TextFormField(
@@ -560,8 +558,7 @@ class _EditLeagueFormState extends State<EditLeagueForm> {
             // LOCATION
             const InfoHeader(
               text: 'Location',
-              dialogContent:
-                  'Where is your league based? Select a country or leave blank.',
+              dialogContent: 'Where is your league based? Select a country or leave blank.',
             ),
             const VerticalGap.tiny(),
             DropdownButtonFormField<String>(
@@ -585,8 +582,7 @@ class _EditLeagueFormState extends State<EditLeagueForm> {
             // LOGO - Replace with LeagueLogoPicker
             const InfoHeader(
               text: 'Logo',
-              dialogContent:
-                  'Upload a logo for your league.\nThis will be displayed on the league page.',
+              dialogContent: 'Upload a logo for your league.\nThis will be displayed on the league page.',
             ),
             const VerticalGap.tiny(),
             LeagueLogoPicker(
@@ -604,65 +600,54 @@ class _EditLeagueFormState extends State<EditLeagueForm> {
               width: double.infinity,
               child: AppButton.primary(
                 label: 'Save Changes',
-                onPressed:
-                    (() async {
-                          if (_formKey.currentState?.validate() ?? false) {
-                            showLoadingDialog(
-                              context: context,
-                              title: 'Saving Changes',
-                              spinnerColor: context.appColors.success,
-                            );
-                            await leagueProvider.updateLeagueFields(
-                              title: leagueTitleController.text,
-                              pin: pinController.text,
-                              usePin: usePin,
-                              validRoundsShare: validRoundsShare,
-                              pointsSystem: pointsSystem,
-                              contactEmail: contactController.text,
-                              location: selectedCountry,
-                              seasonsEnabled: seasonsEnabled,
-                              seasons: seasonsEnabled ? seasons : [],
-                              activeSeasonId: seasonsEnabled
-                                  ? activeSeasonId
-                                  : null,
-                              seasonMode: seasonsEnabled
-                                  ? seasonMode
-                                  : SeasonMode.manual,
-                            );
-                            if (_pickedImageFile != null) {
-                              try {
-                                if (context.mounted) {
-                                  await context
-                                      .read<LeaguesProvider>()
-                                      .uploadLeagueLogo(
-                                        league.id!,
-                                        _pickedImageFile!,
-                                      );
-                                }
-                              } catch (e) {
-                                debugPrint(
-                                  'Error uploading new league logo: $e',
-                                );
-                              }
-                            }
-                            await leagueProvider.refreshLeagueData(false);
-                            if (context.mounted) {
-                              await context
-                                  .read<LeaguesProvider>()
-                                  .initLeagues();
-                            }
-                            if (context.mounted) {
-                              Navigator.of(context).pop();
-                              Navigator.of(context).pop();
-                              showSuccessSnackbar(
-                                'League Updated',
-                                'Your league was successfully updated',
-                                context,
-                              );
-                            }
-                          }
-                        })
-                        as void Function()?,
+                onPressed: (() async {
+                  if (_formKey.currentState?.validate() ?? false) {
+                    showLoadingDialog(
+                      context: context,
+                      title: 'Saving Changes',
+                      spinnerColor: context.appColors.success,
+                    );
+                    await leagueProvider.updateLeagueFields(
+                      title: leagueTitleController.text,
+                      pin: pinController.text,
+                      usePin: usePin,
+                      validRoundsShare: validRoundsShare,
+                      pointsSystem: pointsSystem,
+                      contactEmail: contactController.text,
+                      location: selectedCountry,
+                      seasonsEnabled: seasonsEnabled,
+                      seasons: seasonsEnabled ? seasons : [],
+                      activeSeasonId: seasonsEnabled ? activeSeasonId : null,
+                      seasonMode: seasonsEnabled
+                          ? seasonMode
+                          : SeasonMode.manual,
+                    );
+                    if (_pickedImageFile != null) {
+                      try {
+                        if (context.mounted) {
+                          await context
+                              .read<LeaguesProvider>()
+                              .uploadLeagueLogo(league.id!, _pickedImageFile!);
+                        }
+                      } catch (e) {
+                        debugPrint('Error uploading new league logo: $e');
+                      }
+                    }
+                    await leagueProvider.refreshLeagueData(false);
+                    if (context.mounted) {
+                      await context.read<LeaguesProvider>().initLeagues();
+                    }
+                    if (context.mounted) {
+                      Navigator.of(context).pop();
+                      Navigator.of(context).pop();
+                      showSuccessSnackbar(
+                        'League Updated',
+                        'Your league was successfully updated',
+                        context,
+                      );
+                    }
+                  }
+                }) as void Function()?,
                 icon: Icons.check,
                 isLoading: false,
               ),

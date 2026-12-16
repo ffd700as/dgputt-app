@@ -397,9 +397,8 @@ class ScorecardUI extends StatelessWidget {
                             shape: BoxShape.circle,
                             color: p.hit
                                 ? context.appColors.successMutedStrong
-                                : _stormputtAccent(
-                                    context,
-                                  ).withValues(alpha: 0.4),
+                                : _stormputtAccent(context)
+                                      .withValues(alpha: 0.4),
                           ),
                         ),
                       )
@@ -757,19 +756,17 @@ class ScorecardUI extends StatelessWidget {
                                 child: Text(
                                   putts[i].hit ? 'Hit' : 'Miss',
                                   style: putts[i].hit
-                                      ? Theme.of(
-                                          ctx,
-                                        ).appText.bodySmall.copyWith(
-                                          fontWeight: FontWeight.bold,
-                                          color: Theme.of(
-                                            ctx,
-                                          ).appColors.onSecondary,
-                                        )
-                                      : Theme.of(
-                                          ctx,
-                                        ).appText.bodySmall.copyWith(
-                                          fontWeight: FontWeight.bold,
-                                        ),
+                                      ? Theme.of(ctx).appText.bodySmall
+                                            .copyWith(
+                                              fontWeight: FontWeight.bold,
+                                              color: Theme.of(ctx)
+                                                  .appColors
+                                                  .onSecondary,
+                                            )
+                                      : Theme.of(ctx).appText.bodySmall
+                                            .copyWith(
+                                              fontWeight: FontWeight.bold,
+                                            ),
                                 ),
                               ),
                             ],

@@ -1,123 +1,85 @@
-# Release Process
+# Releases
 
-All releases are managed through a single script. Run it from the **project root** (`dgputt/`).
+Builds and uploads run on GitHub Actions (`.github/workflows/deploy.yml`). Anyone with write access can ship a test build; production builds need approval from an admin. No local keys are needed.
 
-```bash
-./scripts/release.sh [tf|prod|android]
-```
+## Overview
 
-For quick test builds outside the release flow, see [Manual fastlane lanes](#manual-fastlane-lanes) below.
+| When | What happens |
+| ---- | ------------ |
+| Push to `develop` (a merged PR) | iOS → TestFlight (prod scheme), Android → Play internal, Wear → Wear internal |
+| PR labelled `deploy:dev` merged to `develop` | Also the iOS dev app (`com.erlendjohnsen.dgputt.dev`) → TestFlight |
+| *Actions → Deploy → Run workflow* | Test build from any branch. Choose platforms (both/ios/android) and iOS scheme (prod/dev/both). |
+| Push to `main` (a merged release PR) | Waits for approval, then iOS → App Store Connect, Android and Wear → production drafts, tag `v<version>`, GitHub Release, PR `main → develop` |
 
-## Release Types
+Changes to docs, Cloud Functions, rules and scripts do not trigger a build.
 
-### `tf` - TestFlight (iOS only)
+## Versions and build numbers
 
-Ships an iOS build to TestFlight for testing. Does **not** build Android.
+- **Version** (`x.y.z`) comes from `pubspec.yaml` and is set by a person.
+- **Build number** is `BUILD_OFFSET + run number` of the workflow, the same for iOS and Android. Wear uses build + 900000. CI never commits version numbers.
+- **Test builds** use the pubspec version if it is newer than the latest `v*` tag, otherwise the next patch (with a warning in the run summary).
+- **Production** requires the pubspec version to be newer than the latest `v*` tag, otherwise the run stops before building.
 
-```bash
-./scripts/release.sh tf
-```
+Bump `pubspec.yaml` on `develop` as soon as the next version is decided (for example right after a release), so testers get the right version name.
 
-**What it does:**
+## Releasing a version
 
-1. Prompts for fastlane lane (`prod` or `dev`)
-2. Runs `cd ios && bundle exec fastlane <lane>` (builds & uploads to TestFlight)
-3. Syncs `pubspec.yaml` version with the new iOS version
-4. Commits and creates a tag: `tf-<version>-b<build>` (e.g. `tf-5.5.10-b236`)
-5. Pushes `develop` branch and tags to origin
+1. On `develop`, make sure `pubspec.yaml` has the new version (for example `5.11.0+1`; the `+build` part is ignored).
+2. Open a PR `develop → main` titled `Release 5.11.0` and merge it.
+3. In *Actions → Deploy*, approve the run waiting for the **production** environment.
+4. When it is green:
+   - **App Store Connect:** create version 5.11.0, pick the build, add *What's New*, submit for review.
+   - **Play Console:** open the production drafts (phone and Wear), add release notes, roll out.
+5. Merge the PR `main → develop` the workflow opened (if any).
 
-### `prod` - Production (iOS + Android)
+## Hotfix
 
-Full production release for both platforms.
+Branch from `main` (`hotfix/...`), bump the patch version in `pubspec.yaml`, PR to `main`, approve the deploy. The back-merge PR brings the fix to `develop`.
 
-```bash
-./scripts/release.sh prod
-```
+## One-time setup (admins)
 
-**What it does:**
+**Repository settings**
+- *Settings → Actions → General → Workflow permissions*: allow GitHub Actions to create pull requests (for the back-merge PR).
+- *Settings → Environments*:
+  - `testing`: no protection rules.
+  - `production`: required reviewers (the admins), deployment branches: `main` only.
 
-1. Runs `cd ios && bundle exec fastlane prod` (builds & uploads iOS to App Store Connect)
-2. Syncs `pubspec.yaml` and builds the Android app bundle
-3. Uploads the `.aab` to Google Play as a **draft release on the production track** (`cd android && bundle exec fastlane prod skip_build:true`)
-4. Commits and creates a tag: `v<version>` (e.g. `v5.5.10`)
-5. Pushes `develop` branch and tags to origin
-6. Merges `develop` into `main` and pushes
+**Variables** (*Settings → Secrets and variables → Actions → Variables*)
 
-After completion, finish the release in each store console:
+| Name | Value |
+| ---- | ----- |
+| `BUILD_OFFSET` | Start of the build numbers, above the last build in the stores (default `400`). Raise it if the repo is ever recreated. |
+| `WEAR_INTERNAL_TRACK` / `WEAR_PROD_TRACK` | Wear OS track names in Play (defaults `wear:internal` / `wear:production`) |
+| `XCODE_VERSION` | Optional, pins Xcode on the runner |
 
-- **App Store Connect**: create the new version, write "What's new", pick the build, submit
-- **Play Console → Production**: open the draft release, write release notes, **Review & roll out**
+**Secrets** (*Settings → Secrets and variables → Actions → Secrets*)
 
-### `android` - Android only
+| Name | Content |
+| ---- | ------- |
+| `APP_STORE_CONNECT_API_KEY_KEY_ID`, `APP_STORE_CONNECT_API_KEY_ISSUER_ID` | App Store Connect API key (role App Manager) |
+| `APP_STORE_CONNECT_API_KEY_KEY` | Contents of the `.p8` file |
+| `MATCH_PASSWORD` | Passphrase of the match repo |
+| `MATCH_GIT_BASIC_AUTHORIZATION` | `base64("<user>:<token>")`, token with read access to `FFD700AS/ios-deploy-stuff` |
+| `ANDROID_KEYSTORE_BASE64` | `base64 -i upload-keystore.jks` |
+| `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | From `android/key.properties` |
+| `PLAY_SERVICE_ACCOUNT_JSON` | Contents of the Play service account JSON |
+| `GOOGLE_MAPS_API_KEY` | Maps key (also used by `ci.yml`) |
 
-Use this when iOS was already released via `tf` or `prod` and you only need the Android build.
+## Local builds (fallback)
 
-```bash
-./scripts/release.sh android
-```
-
-**What it does:**
-
-1. Bumps `pubspec.yaml` build number (with optional version override)
-2. Runs `flutter build appbundle --flavor prod --target lib/main_prod.dart --no-tree-shake-icons`
-3. Uploads the `.aab` to Google Play as a **draft release on the production track**
-4. Commits and creates a tag: `v<version>`
-5. Pushes `develop` branch and tags to origin
-6. Merges `develop` into `main` and pushes
-
-As with `prod`: open the draft in Play Console → Production, write release notes and roll out.
-
-## Manual fastlane lanes
-
-For test builds outside the release script. All lanes build, bump the version and upload in one command.
-
-### iOS → TestFlight
+The fastlane lanes still work locally with the keys from `ios/fastlane/.env`, `android/key.properties` and the Play JSON. Pass the version and a build number above the latest one in the stores:
 
 ```bash
-cd ios
-bundle exec fastlane prod   # com.erlendjohnsen.dgputt (incl. watch app)
-bundle exec fastlane dev    # com.erlendjohnsen.dgputt.dev
+cd ios && bundle exec fastlane prod version:5.11.0 build_number:999
+cd android && bundle exec fastlane internal version:5.11.0 build_number:999
 ```
 
-Both lanes bump the **patch** version in `Info.plist` (`increment_version_number`) before building. Change `bump_type` in `ios/fastlane/Fastfile` for minor/major.
+`scripts/release.sh` is retired and only runs with `RELEASE_SH_LEGACY=1`.
 
-### Android → Google Play internal testing
+## Certificates
+
+The iOS distribution certificate expires **2027-12-11**. Renew it locally with an Admin API key:
 
 ```bash
-cd android
-bundle exec fastlane internal
+cd ios && APP_STORE_CONNECT_API_KEY_KEY_ID=... ASC_P8_FILE=~/path/AuthKey.p8 bundle exec fastlane renew_certs
 ```
-
-Builds the prod flavor, validates the bundle (libflutter.so/libapp.so, flutter/flutter#186810), uploads to the **internal testing** track and publishes immediately to the tester list. The build shows up in Play Store on enrolled test devices within minutes.
-
-Version bumping mirrors iOS: by default the lane bumps the **patch** version in `pubspec.yaml` and always increments the build number (Google Play rejects reused versionCodes). Override with:
-
-```bash
-bundle exec fastlane internal bump:minor   # x.Y.0
-bundle exec fastlane internal bump:major   # Y.0.0
-bundle exec fastlane internal bump:none    # keep version, only bump build number
-```
-
-The same options work for `bundle exec fastlane prod` (production draft). When invoked from `release.sh` (`skip_build:true`), bumping and building are skipped - the script owns versioning there.
-
-Note: the bump edits `pubspec.yaml` but does not commit - commit it (or let the next `release.sh` run pick it up).
-
-## Prerequisites
-
-- Must be on the `develop` branch (release script only)
-- No uncommitted changes (warns if there are any)
-- iOS fastlane setup: `cd ios && bundle install` (one-time)
-- Android fastlane setup: `cd android && bundle install` (one-time)
-- Android signing configured in `android/key.properties`
-- Google Play service account key at `~/development/keystores/dgputt-play-service-account.json` (override with `PLAY_JSON_KEY_FILE`); validate with:
-  ```bash
-  cd android && bundle exec fastlane run validate_play_store_json_key json_key:~/development/keystores/dgputt-play-service-account.json
-  ```
-
-## Tag Format
-
-| Release type | Tag format              | Example          |
-| ------------ | ----------------------- | ---------------- |
-| TestFlight   | `tf-<version>-b<build>` | `tf-5.5.10-b236` |
-| Production   | `v<version>`            | `v5.5.10`        |
-| Android-only | `v<version>`            | `v5.5.10`        |

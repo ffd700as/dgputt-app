@@ -40,12 +40,11 @@ class AllRoundsCard extends StatelessWidget {
           title: AppText.body(round['title'], fontWeight: FontWeight.bold),
           subtitle: AppText.bodySmall(
             loc.endsWith('US')
-                ? DateFormat(
-                    'E MMM d, ',
-                  ).add_jm().format(DateTime.parse(round['date']))
-                : DateFormat(
-                    'dd.MMM HH:mm',
-                  ).format(DateTime.parse(round['date'])),
+                ? DateFormat('E MMM d, ')
+                      .add_jm()
+                      .format(DateTime.parse(round['date']))
+                : DateFormat('dd.MMM HH:mm')
+                      .format(DateTime.parse(round['date'])),
           ),
           trailing: SizedBox(
             width: 100,

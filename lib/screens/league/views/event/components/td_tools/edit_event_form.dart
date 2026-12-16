@@ -1,4 +1,5 @@
 import 'package:dgputt/services/league/season_service.dart';
+
 import 'dart:convert';
 
 import 'package:dgputt/components/check_in_mode_picker.dart';
@@ -1371,8 +1372,7 @@ class _EditEventFormState extends State<EditEventForm> {
             children: [
               const InfoHeader(
                 text: 'Event Title*',
-                dialogContent:
-                    'Pick an Event Name followed by a number, for example: DreamLeague 1',
+                dialogContent: 'Pick an Event Name followed by a number, for example: DreamLeague 1',
               ),
               const VerticalGap.tiny(),
               TextFormField(
@@ -1512,8 +1512,7 @@ class _EditEventFormState extends State<EditEventForm> {
                 const VerticalGap.small(),
                 const InfoHeader(
                   text: 'Season',
-                  dialogContent:
-                      'Assign this event to a season. Defaults to the active season.',
+                  dialogContent: 'Assign this event to a season. Defaults to the active season.',
                 ),
                 const VerticalGap.tiny(),
                 DropdownButtonFormField<String>(
@@ -1564,8 +1563,7 @@ class _EditEventFormState extends State<EditEventForm> {
               const VerticalGap.small(),
               const InfoHeader(
                 text: 'Divisions (optional)',
-                dialogContent:
-                    'Enable and create divisions. Singles: players pick a division while registering. Doubles: set team divisions in the team name menu or Teams setup.',
+                dialogContent: 'Enable and create divisions. Singles: players pick a division while registering. Doubles: set team divisions in the team name menu or Teams setup.',
               ),
               const VerticalGap.tiny(),
               _buildDivisionsEditor(),
@@ -1702,8 +1700,7 @@ class _EditEventFormState extends State<EditEventForm> {
               if (value.eventFormat == EventFormat.stormputt) ...[
                 const InfoHeader(
                   text: 'StormPutt Putts',
-                  dialogContent:
-                      'Choose 18 or 36 putts. This is locked once any score is saved.',
+                  dialogContent: 'Choose 18 or 36 putts. This is locked once any score is saved.',
                 ),
                 const VerticalGap.tiny(),
                 Builder(
@@ -1881,8 +1878,7 @@ class _EditEventFormState extends State<EditEventForm> {
               ],
               const InfoHeader(
                 text: 'Putting rating',
-                dialogContent:
-                    'When enabled, finishing the event updates the rating of every player who played.',
+                dialogContent: 'When enabled, finishing the event updates the rating of every player who played.',
               ),
               const VerticalGap.tiny(),
               // A Material rather than a decorated Container: the switch
@@ -1967,8 +1963,7 @@ class _EditEventFormState extends State<EditEventForm> {
                 const VerticalGap.small(),
                 const InfoHeader(
                   text: 'Maximum sets (optional)',
-                  dialogContent:
-                      'Limit how many sets are normally played. If tied at the limit, play continues until there is a winner.',
+                  dialogContent: 'Limit how many sets are normally played. If tied at the limit, play continues until there is a winner.',
                 ),
                 const VerticalGap.tiny(),
                 // A Material rather than a decorated Container: the switch
@@ -2126,8 +2121,7 @@ class _EditEventFormState extends State<EditEventForm> {
               ],
               const InfoHeader(
                 text: 'Max Players (optional)',
-                dialogContent:
-                    'Maximum number of players in the event. Leave empty if there should be no limit.',
+                dialogContent: 'Maximum number of players in the event. Leave empty if there should be no limit.',
               ),
               const VerticalGap.tiny(),
               TextFormField(
@@ -2172,8 +2166,7 @@ class _EditEventFormState extends State<EditEventForm> {
                 const VerticalGap.small(),
                 const InfoHeader(
                   text: 'Require PIN',
-                  dialogContent:
-                      'If enabled, players must enter a 4-digit code to register for this event.',
+                  dialogContent: 'If enabled, players must enter a 4-digit code to register for this event.',
                 ),
                 const VerticalGap.tiny(),
                 Material(
@@ -2220,8 +2213,7 @@ class _EditEventFormState extends State<EditEventForm> {
                 const VerticalGap.small(),
                 const InfoHeader(
                   text: 'Event Admins',
-                  dialogContent:
-                      'Admins have access to TD Tools for this event. Changes are saved immediately.',
+                  dialogContent: 'Admins have access to TD Tools for this event. Changes are saved immediately.',
                 ),
                 const VerticalGap.tiny(),
                 Consumer<ActiveLeagueProvider>(

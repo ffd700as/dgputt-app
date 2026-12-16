@@ -39,8 +39,7 @@ class PointsSystemPicker extends StatelessWidget {
         if (showHeader) ...[
           const InfoHeader(
             text: 'Points system',
-            dialogContent:
-                'How events turn into standings points.\nStandard gives 25, 18, 15, 12, 10, 8, 6, 4, 2 and 1 points to the top ten, like Formula 1.\nThe minimum is the least anyone gets for finishing an event. Custom lets you set the points yourself.',
+            dialogContent: 'How events turn into standings points.\nStandard gives 25, 18, 15, 12, 10, 8, 6, 4, 2 and 1 points to the top ten, like Formula 1.\nThe minimum is the least anyone gets for finishing an event. Custom lets you set the points yourself.',
           ),
           const VerticalGap.tiny(),
         ],

@@ -292,16 +292,14 @@ class _ProgressViewState extends State<ProgressView> {
                     width: double.infinity,
                     child: AppButton.primary(
                       label: 'Save & Return to Progress',
-                      onPressed:
-                          (() {
-                                final provider = Provider.of<ProgressProvider>(
-                                  context,
-                                  listen: false,
-                                );
-                                provider.fetchProgressData();
-                                Navigator.of(context).pop();
-                              })
-                              as void Function()?,
+                      onPressed: (() {
+                        final provider = Provider.of<ProgressProvider>(
+                          context,
+                          listen: false,
+                        );
+                        provider.fetchProgressData();
+                        Navigator.of(context).pop();
+                      }) as void Function()?,
                       icon: Icons.save,
                       isLoading: false,
                     ),

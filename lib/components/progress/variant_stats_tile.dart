@@ -150,9 +150,8 @@ class _VariantStatsTileState extends State<VariantStatsTile> {
   Widget build(BuildContext context) {
     // Read all providers at the top
     final totalUserData = Provider.of<ProgressProvider>(context).totalUserData;
-    final selectedPeriod = Provider.of<ProgressGamesProvider>(
-      context,
-    ).selectedPeriod;
+    final selectedPeriod = Provider.of<ProgressGamesProvider>(context)
+        .selectedPeriod;
     final dst = Provider.of<SettingsProvider>(context).dst;
 
     // Build labelsMap for all variants present in statsList using helper

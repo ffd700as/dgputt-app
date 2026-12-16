@@ -484,8 +484,7 @@ class _RoundsState extends State<MyStats> {
                                           ],
                                         ),
                                         SizedBox(
-                                          width:
-                                              100, // SizeConfig.screenWidth * 0.25,
+                                          width: 100, // SizeConfig.screenWidth * 0.25,
                                           child: Column(
                                             mainAxisAlignment:
                                                 MainAxisAlignment.center,

@@ -1,4 +1,33 @@
+require "shellwords"
+
 default_platform(:ios)
+
+# Repo root (the Flutter project), independent of where fastlane is started.
+FLUTTER_ROOT = File.expand_path("../..", __dir__)
+
+# agvtool rewrites plist files and drops keys it does not know. Puts back the
+# ones the watch app and its widget need.
+def restore_watch_plists
+  watch_plist = "Config/WatchApp-Info.plist"
+  if File.exist?(watch_plist)
+    existing = `/usr/libexec/PlistBuddy -c "Print :WKBackgroundModes" "#{watch_plist}" 2>&1`
+    if existing.include?("Does Not Exist")
+      sh("/usr/libexec/PlistBuddy -c 'Add :WKBackgroundModes array' '#{watch_plist}'")
+      sh("/usr/libexec/PlistBuddy -c 'Add :WKBackgroundModes:0 string self-care' '#{watch_plist}'")
+      puts "✅ Restored WKBackgroundModes to watch app plist"
+    end
+  end
+
+  widget_plist = "Config/WatchWidget-Info.plist"
+  if File.exist?(widget_plist)
+    existing = `/usr/libexec/PlistBuddy -c "Print :NSExtension" "#{widget_plist}" 2>&1`
+    if existing.include?("Does Not Exist")
+      sh("/usr/libexec/PlistBuddy -c 'Add :NSExtension dict' '#{widget_plist}'")
+      sh("/usr/libexec/PlistBuddy -c 'Add :NSExtension:NSExtensionPointIdentifier string com.apple.widgetkit-extension' '#{widget_plist}'")
+      puts "✅ Restored NSExtension to widget plist"
+    end
+  end
+end
 
 platform :ios do
   setup_ci if ENV["CI"]
@@ -32,7 +61,10 @@ platform :ios do
   # and widget_app_identifier for the watch app's widget extension.
   # Pass version_number to pin an exact version (used to re-sync iOS and Android
   # onto a shared version); it takes precedence over bump_type.
-  def build_and_upload_to_testflight(app_identifier:, scheme:, bump_type: nil, version_number: nil, api_key:, watch_app_identifier: nil, widget_app_identifier: nil)
+  # Pass build_number to set CFBundleVersion (GitHub Actions does, so every
+  # upload gets a new, increasing build number); without it the build number
+  # in the project is used as it is.
+  def build_and_upload_to_testflight(app_identifier:, scheme:, bump_type: nil, version_number: nil, build_number: nil, api_key:, watch_app_identifier: nil, widget_app_identifier: nil)
     puts "🚀 Starting build_and_upload_to_testflight for '#{scheme}' scheme!"
 
     # All identifiers that need a provisioning profile
@@ -59,30 +91,15 @@ platform :ios do
         increment_version_number(bump_type: bump_type)
       end
 
-      # agvtool rewrites plist files, dropping extra keys.
-      # Restore WKBackgroundModes to the watch app plist.
-      watch_plist = "Config/WatchApp-Info.plist"
-      if File.exist?(watch_plist)
-        existing = `/usr/libexec/PlistBuddy -c "Print :WKBackgroundModes" "#{watch_plist}" 2>&1`
-        if existing.include?("Does Not Exist")
-          sh("/usr/libexec/PlistBuddy -c 'Add :WKBackgroundModes array' '#{watch_plist}'")
-          sh("/usr/libexec/PlistBuddy -c 'Add :WKBackgroundModes:0 string self-care' '#{watch_plist}'")
-          puts "✅ Restored WKBackgroundModes to watch app plist"
-        end
-      end
-
-      # Same for the widget extension plist: restore NSExtension.
-      widget_plist = "Config/WatchWidget-Info.plist"
-      if File.exist?(widget_plist)
-        existing = `/usr/libexec/PlistBuddy -c "Print :NSExtension" "#{widget_plist}" 2>&1`
-        if existing.include?("Does Not Exist")
-          sh("/usr/libexec/PlistBuddy -c 'Add :NSExtension dict' '#{widget_plist}'")
-          sh("/usr/libexec/PlistBuddy -c 'Add :NSExtension:NSExtensionPointIdentifier string com.apple.widgetkit-extension' '#{widget_plist}'")
-          puts "✅ Restored NSExtension to widget plist"
-        end
-      end
+      restore_watch_plists
     else
       puts "📦 No version bump requested. Using current version."
+    end
+
+    if build_number
+      puts "🔢 Setting build number to #{build_number}"
+      increment_build_number(build_number: build_number.to_s)
+      restore_watch_plists
     end
 
     # Map each identifier to its match App Store profile
@@ -90,7 +107,7 @@ platform :ios do
 
     # Ensure Flutter Swift Package Manager config is up-to-date
     puts "🔧 Regenerating Flutter build config..."
-    sh("cd #{ENV['PWD']}/.. && flutter build ios --config-only --no-tree-shake-icons --flavor #{scheme} --target lib/main_#{scheme}.dart")
+    sh("cd #{FLUTTER_ROOT.shellescape} && flutter build ios --config-only --no-tree-shake-icons --flavor #{scheme} --target lib/main_#{scheme}.dart")
 
     # Build the app
     puts "🛠 Building the app..."
@@ -107,7 +124,10 @@ platform :ios do
     puts "☁️ Uploading to TestFlight..."
     upload_to_testflight(
       api_key: api_key,
-      app_identifier: app_identifier
+      app_identifier: app_identifier,
+      # On GitHub Actions, don't pay for macOS minutes while Apple processes
+      # the build; it shows up in TestFlight by itself.
+      skip_waiting_for_build_processing: ENV["CI"] ? true : false
     )
 
     puts "✅ Successfully built and uploaded #{scheme} to TestFlight! 🎉"
@@ -140,7 +160,9 @@ platform :ios do
   end
 
   desc "Build and upload the dev version of dgputt to TestFlight"
-  lane :dev do
+  # GitHub Actions passes version:X.Y.Z and build_number:N. Run locally
+  # without them, it patch-bumps as before.
+  lane :dev do |options|
     puts "💻 Running the 'dev' lane..."
     build_and_upload_to_testflight(
       api_key: api_key,
@@ -148,14 +170,16 @@ platform :ios do
       watch_app_identifier: "com.erlendjohnsen.dgputt.dev.watchkitapp",
       widget_app_identifier: "com.erlendjohnsen.dgputt.dev.watchkitapp.widgets",
       scheme: "dev",
+      version_number: options[:version],
+      build_number: options[:build_number],
       bump_type: "patch" # Uncomment this if you want to bump version (patch, minor, major)
     )
     puts "🎊 'dev' lane completed! 🚀"
   end
 
   desc "Build and upload the prod version of dgputt to TestFlight"
-  # Pass version:X.Y.Z to pin the version (release.sh does this for prod releases
-  # so iOS and Android land on the same one); without it, patch-bumps as before.
+  # GitHub Actions passes version:X.Y.Z and build_number:N so iOS and Android
+  # land on the same version and build. Without them, it patch-bumps as before.
   lane :prod do |options|
     puts "🏗  Running the 'prod' lane..."
     build_and_upload_to_testflight(
@@ -165,6 +189,7 @@ platform :ios do
       widget_app_identifier: "com.erlendjohnsen.dgputt.watchkitapp.widgets",
       scheme: "prod",
       version_number: options[:version],
+      build_number: options[:build_number],
       bump_type: "patch" # (patch x.x.Y, minor (x.Y.0), major (Y.0.0))
     )
     puts "🎉 'prod' lane completed! 🚀"

@@ -4,6 +4,7 @@ import 'package:dgputt/models/hit_putt_data.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/design_system/horizontal_gap.dart';
+
 // import 'dart:math';
 
 class PuttsHitsComparisonGraph extends StatefulWidget {
@@ -189,8 +190,7 @@ class PuttsHitsComparisonGraphState extends State<PuttsHitsComparisonGraph> {
           index: _isGraphView ? 0 : 1,
           children: [
             TickerMode(
-              enabled:
-                  false, // disable animations to avoid mutating disposed render objects
+              enabled: false, // disable animations to avoid mutating disposed render objects
               child: SfCartesianChart(
                 key: const ValueKey<String>('ph-chart'),
                 enableAxisAnimation: false,

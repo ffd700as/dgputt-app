@@ -16,7 +16,9 @@ import 'package:dgputt/providers/round/round_type_provider.dart';
 import 'package:dgputt/providers/aim_point_provider.dart';
 import 'package:dgputt/components/bottomsheet_scrollcontrolled.dart';
 import 'package:dgputt/components/info_header.dart';
+
 import 'dart:async';
+
 import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
@@ -287,8 +289,7 @@ void showStartRoundBottomSheet(
                 // "Course" or "Baskets" mode
                 const InfoHeader(
                   text: 'Course',
-                  dialogContent:
-                      'Select a course from the list or easily create a new one.',
+                  dialogContent: 'Select a course from the list or easily create a new one.',
                   mainAxisAlignment: MainAxisAlignment.start,
                 ),
 
@@ -392,78 +393,67 @@ void showStartRoundBottomSheet(
                       width: context.appView.logicalWidth * 0.8,
                       child: AppButton.primary(
                         label: 'Start Round',
-                        onPressed:
-                            (() async {
-                                  if (selectedCourseId == null) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text(
-                                          'Please select a course first',
-                                        ),
-                                      ),
-                                    );
-                                    return;
-                                  }
-                                  if (selectedLayout == null) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text('Please select a layout'),
-                                      ),
-                                    );
-                                    return;
-                                  }
-                                  final round = Round(
-                                    id: '',
-                                    uid: currentUser.uid,
-                                    courseId: selectedCourseId!,
-                                    layoutId: selectedLayout!.id,
-                                    holeParsSnapshot: {
-                                      for (var e
-                                          in selectedLayout!.holes.entries)
-                                        e.key: e.value.par,
-                                    },
-                                    totalParSnapshot: selectedLayout!.parTotal,
-                                    holeCountSnapshot:
-                                        selectedLayout!.holeCount,
-                                    type: selectedRoundType,
-                                    customTypeId:
-                                        selectedRoundType == RoundType.custom
-                                        ? selectedCustomTypeId
-                                        : null,
-                                    startTime: dateTime,
-                                  );
-                                  roundProvider
-                                      .startRound(
-                                        round,
-                                        startBasket,
-                                        aimPoint: aimProvider.aimPoint,
-                                      )
-                                      .then((_) {
-                                        if (!context.mounted) return;
-                                        if (roundProvider.errorMessage !=
-                                            null) {
-                                          ScaffoldMessenger.of(
-                                            context,
-                                          ).showSnackBar(
-                                            SnackBar(
-                                              content: Text(
-                                                roundProvider.errorMessage!,
-                                              ),
-                                            ),
-                                          );
-                                        }
-                                      });
-                                  Navigator.of(context).pop();
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (_) => RoundPageViewScreen(
-                                        startBasket: startBasket,
+                        onPressed: (() async {
+                          if (selectedCourseId == null) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Please select a course first'),
+                              ),
+                            );
+                            return;
+                          }
+                          if (selectedLayout == null) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Please select a layout'),
+                              ),
+                            );
+                            return;
+                          }
+                          final round = Round(
+                            id: '',
+                            uid: currentUser.uid,
+                            courseId: selectedCourseId!,
+                            layoutId: selectedLayout!.id,
+                            holeParsSnapshot: {
+                              for (var e in selectedLayout!.holes.entries)
+                                e.key: e.value.par,
+                            },
+                            totalParSnapshot: selectedLayout!.parTotal,
+                            holeCountSnapshot: selectedLayout!.holeCount,
+                            type: selectedRoundType,
+                            customTypeId: selectedRoundType == RoundType.custom
+                                ? selectedCustomTypeId
+                                : null,
+                            startTime: dateTime,
+                          );
+                          roundProvider
+                              .startRound(
+                                round,
+                                startBasket,
+                                aimPoint: aimProvider.aimPoint,
+                              )
+                              .then((_) {
+                                if (!context.mounted) return;
+                                if (roundProvider.errorMessage != null) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        roundProvider.errorMessage!,
                                       ),
                                     ),
                                   );
-                                })
-                                as void Function()?,
+                                }
+                              });
+                          Navigator.of(context).pop();
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  RoundPageViewScreen(startBasket: startBasket),
+                            ),
+                          );
+                        }) as void Function()?,
                         icon: Icons.play_arrow,
                         isLoading: false,
                       ),

@@ -140,15 +140,16 @@ class LeagueTransferService {
           .ref('_leagues')
           .child(targetLeagueId);
 
-      final List<DataSnapshot> reads =
-          await Future.wait<DataSnapshot>(<Future<DataSnapshot>>[
-            source.child('events').get(),
-            _db.ref('_leagueEventsData').child(sourceLeagueId).get(),
-            source.child('seasons').get(),
-            target.child('title').get(),
-            target.child('seasons').get(),
-            target.child('seasonMode').get(),
-          ]);
+      final List<DataSnapshot> reads = await Future.wait<DataSnapshot>(
+        <Future<DataSnapshot>>[
+          source.child('events').get(),
+          _db.ref('_leagueEventsData').child(sourceLeagueId).get(),
+          source.child('seasons').get(),
+          target.child('title').get(),
+          target.child('seasons').get(),
+          target.child('seasonMode').get(),
+        ],
+      );
 
       if (!reads[3].exists) {
         return const LeagueTransferResult(
@@ -164,9 +165,8 @@ class LeagueTransferService {
         reads[1].value,
       );
       final List<LeagueSeason> sourceSeasons =
-          LeagueInstance.fromJson(<String, dynamic>{
-            'seasons': reads[2].value,
-          }).seasons ??
+          LeagueInstance.fromJson(<String, dynamic>{'seasons': reads[2].value})
+              .seasons ??
           const <LeagueSeason>[];
       final LeagueInstance targetLeague = LeagueInstance.fromJson(
         <String, dynamic>{

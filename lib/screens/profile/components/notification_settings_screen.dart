@@ -87,8 +87,7 @@ class _NotificationSettingsState extends State<NotificationSettings> {
               _NotificationToggleTile(
                 icon: Icons.replay,
                 title: 'New rounds',
-                description:
-                    'When a new round starts in a flex event I\'m registered for',
+                description: 'When a new round starts in a flex event I\'m registered for',
                 enabled: settings.newRoundsInEvents,
                 onToggle: provider.toggleNewRoundsInEvents,
               ),

@@ -156,8 +156,7 @@ class _CornholeState extends State<Cornhole> with GameSessionMixin<Cornhole> {
           0.09,
           0.08,
         ],
-        story:
-            'A weekend warrior who sneaks in rounds after work and lives for the occasional ace.',
+        story: 'A weekend warrior who sneaks in rounds after work and lives for the occasional ace.',
         color: colors.success,
         textColor: colors.onSuccess,
       ),
@@ -181,8 +180,7 @@ class _CornholeState extends State<Cornhole> with GameSessionMixin<Cornhole> {
           0.2,
           0.15,
         ],
-        story:
-            'Known for his calm pre-putt routine and laser-like focus at local league battles.',
+        story: 'Known for his calm pre-putt routine and laser-like focus at local league battles.',
         color: colors.primary,
         textColor: colors.onPrimary,
       ),
@@ -206,8 +204,7 @@ class _CornholeState extends State<Cornhole> with GameSessionMixin<Cornhole> {
           0.30,
           0.26,
         ],
-        story:
-            'A rising pro on the European circuit, fearless inside the circle and deadly from distance.',
+        story: 'A rising pro on the European circuit, fearless inside the circle and deadly from distance.',
         color: colors.error,
         textColor: colors.onError,
       ),
@@ -608,9 +605,8 @@ class _CornholeState extends State<Cornhole> with GameSessionMixin<Cornhole> {
     } catch (e) {
       // Surface the error but still allow exit to avoid trapping the user behind the overlay
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Save failed: $e')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Save failed: $e')));
       }
     } finally {
       if (mounted) {

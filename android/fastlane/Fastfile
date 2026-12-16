@@ -43,6 +43,25 @@ def bump_pubspec_version(bump_type)
   UI.success("Bumped pubspec.yaml to #{new_version}")
 end
 
+# Writes an exact version and build number to pubspec.yaml (GitHub Actions
+# passes both, so iOS, Android and Wear get the same numbers).
+def set_pubspec_version(version, build_number)
+  UI.user_error!("version must look like x.y.z, got '#{version}'") unless version.to_s =~ /\A\d+\.\d+\.\d+\z/
+  UI.user_error!("build_number must be a whole number, got '#{build_number}'") unless build_number.to_s =~ /\A\d+\z/
+  content = File.read(PUBSPEC_PATH)
+  File.write(PUBSPEC_PATH, content.sub(/^version:\s*.*$/, "version: #{version}+#{build_number}"))
+  UI.success("Set pubspec.yaml to #{version}+#{build_number}")
+end
+
+# Version from the lane options when given (GitHub Actions), otherwise a bump.
+def apply_version(options)
+  if options[:version] && options[:build_number]
+    set_pubspec_version(options[:version], options[:build_number])
+  else
+    bump_pubspec_version(options[:bump] || "patch")
+  end
+end
+
 # Builds the prod AAB and validates it, mirroring scripts/release.sh.
 # A complete bundle must contain both libflutter.so and libapp.so -
 # Flutter 3.44 could silently drop libapp.so (flutter/flutter#186810).
@@ -62,7 +81,10 @@ end
 # is gitignored and nothing generates it, so the SDK path is passed in instead -
 # reusing the one Flutter writes into android/local.properties.
 def build_wear_aab
-  java_home = `/usr/libexec/java_home -v 21`.strip
+  # JDK 21: on a Mac ask java_home for it, elsewhere (GitHub Actions on Linux)
+  # use JAVA_HOME, which the workflow points at JDK 21.
+  java_home = File.exist?("/usr/libexec/java_home") ? `/usr/libexec/java_home -v 21`.strip : ENV["JAVA_HOME"].to_s
+  UI.user_error!("JDK 21 not found - install it or set JAVA_HOME") if java_home.empty?
   sdk = ENV["ANDROID_HOME"] || ENV["ANDROID_SDK_ROOT"]
   if sdk.to_s.empty?
     local_props = File.join(FLUTTER_ROOT, "android/local.properties")
@@ -98,9 +120,11 @@ end
 
 platform :android do
   desc "Build and upload the phone AAB (internal track) + Wear AAB (Wear OS track)"
+  # GitHub Actions passes version:X.Y.Z and build_number:N. Run locally
+  # without them, it patch-bumps pubspec.yaml as before.
   lane :internal do |options|
     unless options[:skip_build]
-      bump_pubspec_version(options[:bump] || "patch")
+      apply_version(options)
       build_and_validate_aab
       build_wear_aab
     end
@@ -123,7 +147,7 @@ platform :android do
   desc "Build and upload the phone AAB (production draft) + Wear AAB (Wear OS production draft)"
   lane :prod do |options|
     unless options[:skip_build]
-      bump_pubspec_version(options[:bump] || "patch")
+      apply_version(options)
       build_and_validate_aab
       build_wear_aab
     end

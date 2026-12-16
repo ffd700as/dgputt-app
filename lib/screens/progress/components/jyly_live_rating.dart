@@ -27,9 +27,9 @@ class JylyLiveRating extends StatelessWidget {
     });
 
     rounds.sort(
-      (a, b) => DateTime.parse(
-        b['dateTime'],
-      ).compareTo(DateTime.parse(a['dateTime'])),
+      (a, b) =>
+          DateTime.parse(b['dateTime'])
+              .compareTo(DateTime.parse(a['dateTime'])),
     );
 
     return rounds;
@@ -188,9 +188,8 @@ class JylyRatingRoundsTable extends StatelessWidget {
               } else {
                 color = context.appColors.surface;
               }
-              String formattedDate = DateFormat(
-                'yyyy-MM-dd\nkk:mm',
-              ).format(DateTime.parse(rounds[index]['dateTime']));
+              String formattedDate = DateFormat('yyyy-MM-dd\nkk:mm')
+                  .format(DateTime.parse(rounds[index]['dateTime']));
 
               // Calculate the difference between the score and the average
               double difference = score - average;

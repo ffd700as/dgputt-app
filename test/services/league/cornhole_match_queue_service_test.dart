@@ -59,16 +59,18 @@ void main() {
 
     test('in progress on top, finished at the bottom, freed basket moves the '
         'next match up', () {
-      final CornholeMatchQueue q =
-          CornholeMatchQueueService.build(<CornholeMatch>[
-            m(1, 'a', 'b', s1: 11, s2: 4, finished: true),
-            m(2, 'c', 'd', started: true),
-            m(3, 'e', 'f', started: true),
-            m(4, 'g', 'h', started: true),
-            m(5, 'i', 'j', started: true),
-            m(6, 'k', 'l'),
-            m(7, 'n', 'o'),
-          ], baskets: 4);
+      final CornholeMatchQueue q = CornholeMatchQueueService.build(
+        <CornholeMatch>[
+          m(1, 'a', 'b', s1: 11, s2: 4, finished: true),
+          m(2, 'c', 'd', started: true),
+          m(3, 'e', 'f', started: true),
+          m(4, 'g', 'h', started: true),
+          m(5, 'i', 'j', started: true),
+          m(6, 'k', 'l'),
+          m(7, 'n', 'o'),
+        ],
+        baskets: 4,
+      );
       expect(q.inProgress.map((e) => e.number), <int>[2, 3, 4, 5]);
       expect(q.ready, isEmpty);
       expect(q.waiting.map((e) => e.number), <int>[6, 7]);
@@ -76,13 +78,15 @@ void main() {
     });
 
     test('a finished match frees its basket for the next one', () {
-      final CornholeMatchQueue q =
-          CornholeMatchQueueService.build(<CornholeMatch>[
-            m(1, 'a', 'b', s1: 11, s2: 4, finished: true),
-            m(2, 'c', 'd', started: true),
-            m(3, 'e', 'f'),
-            m(4, 'g', 'h'),
-          ], baskets: 2);
+      final CornholeMatchQueue q = CornholeMatchQueueService.build(
+        <CornholeMatch>[
+          m(1, 'a', 'b', s1: 11, s2: 4, finished: true),
+          m(2, 'c', 'd', started: true),
+          m(3, 'e', 'f'),
+          m(4, 'g', 'h'),
+        ],
+        baskets: 2,
+      );
       expect(q.onBaskets.map((e) => e.number), <int>[2, 3]);
       expect(q.waiting.map((e) => e.number), <int>[4]);
     });

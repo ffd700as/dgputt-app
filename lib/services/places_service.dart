@@ -124,12 +124,10 @@ Future<EventLocation> reverseGeocode(double lat, double lng) async {
           'point_of_interest',
           'street_address',
         };
-        final best =
-            results.firstWhere((r) {
-                  final types = (r['types'] as List? ?? []).cast<String>();
-                  return types.any(preciseTypes.contains);
-                }, orElse: () => results.first)
-                as Map<String, dynamic>;
+        final best = results.firstWhere((r) {
+          final types = (r['types'] as List? ?? []).cast<String>();
+          return types.any(preciseTypes.contains);
+        }, orElse: () => results.first) as Map<String, dynamic>;
         final formattedAddress = best['formatted_address'] as String? ?? '';
         if (formattedAddress.isNotEmpty) {
           return EventLocation(

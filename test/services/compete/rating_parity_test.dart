@@ -12,9 +12,9 @@ import 'package:flutter_test/flutter_test.dart';
 /// test/fixtures/rating_vectors.json holds inputs and the JS results; it is
 /// written by `node functions/helpers/rating/generateVectors.js`.
 void main() {
-  final Map<String, dynamic> vectors =
-      jsonDecode(File('test/fixtures/rating_vectors.json').readAsStringSync())
-          as Map<String, dynamic>;
+  final Map<String, dynamic> vectors = jsonDecode(
+    File('test/fixtures/rating_vectors.json').readAsStringSync(),
+  ) as Map<String, dynamic>;
 
   MatchOutcome outcome(String value) =>
       MatchOutcome.values.firstWhere((o) => o.name == value);

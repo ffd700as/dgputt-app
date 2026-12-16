@@ -36,27 +36,27 @@ void main() {
     });
 
     test('the range guide explains all three verdict colours', () {
-      final bodies = SummaryGuide.entriesFor(
-        SummaryGuideKind.range,
-      ).map((e) => '${e.title} ${e.body}').join(' ');
+      final bodies = SummaryGuide.entriesFor(SummaryGuideKind.range)
+          .map((e) => '${e.title} ${e.body}')
+          .join(' ');
       for (final colour in ['Green', 'Blue', 'Orange', 'Yellow']) {
         expect(bodies, contains(colour));
       }
     });
 
     test('cornhole explains the odds bar and the form symbols', () {
-      final bodies = SummaryGuide.entriesFor(
-        SummaryGuideKind.cornhole,
-      ).map((e) => '${e.title} ${e.body}').join(' ');
+      final bodies = SummaryGuide.entriesFor(SummaryGuideKind.cornhole)
+          .map((e) => '${e.title} ${e.body}')
+          .join(' ');
       expect(bodies, contains('odds'));
       expect(bodies, contains('flame'));
       expect(bodies, contains('snowflake'));
     });
 
     test('aim explains accuracy, precision and the hit map', () {
-      final bodies = SummaryGuide.entriesFor(
-        SummaryGuideKind.aim,
-      ).map((e) => '${e.title} ${e.body}').join(' ');
+      final bodies = SummaryGuide.entriesFor(SummaryGuideKind.aim)
+          .map((e) => '${e.title} ${e.body}')
+          .join(' ');
       expect(bodies, contains('Accuracy'));
       expect(bodies, contains('precision'));
       expect(bodies, contains('Green dots'));

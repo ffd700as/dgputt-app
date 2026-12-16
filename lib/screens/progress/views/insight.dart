@@ -105,9 +105,9 @@ class InsightState extends State<Insight> with AutomaticKeepAliveClientMixin {
       });
     }
     rounds.sort(
-      (a, b) => DateTime.parse(
-        b['dateTime'],
-      ).compareTo(DateTime.parse(a['dateTime'])),
+      (a, b) =>
+          DateTime.parse(b['dateTime'])
+              .compareTo(DateTime.parse(a['dateTime'])),
     );
 
     return rounds;

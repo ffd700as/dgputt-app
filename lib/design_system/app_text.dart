@@ -136,9 +136,10 @@ class AppText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scaleFactor = MediaQuery.textScalerOf(
-      context,
-    ).scale(1).clamp(1.0, 1.3).toDouble();
+    final scaleFactor = MediaQuery.textScalerOf(context)
+        .scale(1)
+        .clamp(1.0, 1.3)
+        .toDouble();
 
     final theme = context.appText;
     TextStyle baseStyle;
