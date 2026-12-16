@@ -3,7 +3,7 @@ description: The best way to practice putting in disc golf.
 
 publish_to: "none"
 
-version: 5.10.0+325
+version: 5.11.0+325
 
 environment:
   sdk: ^3.14.0
