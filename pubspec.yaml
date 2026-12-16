@@ -23,18 +23,17 @@ dependencies:
   # For subscriptions
   purchases_flutter: ^9.12.3
 
-  # Firebase
-  # Xcode 16.2 supports Swift Package tools 6.0. These versions resolve
-  # Firebase iOS SDK 12.14.0 (tools 6.0), rather than 12.15.0 (tools 6.1).
-  cloud_firestore: 6.5.0
-  firebase_analytics: 12.4.2
-  firebase_auth: 6.5.2
-  firebase_core: 4.10.0
-  firebase_core_platform_interface: 7.0.1
-  firebase_crashlytics: 5.2.3
-  firebase_database: 12.4.2
-  firebase_messaging: 16.3.0
-  firebase_storage: 13.4.2
+  # FlutterFire BoM 4.20.1 includes the Firestore security fix in Firebase iOS
+  # SDK 12.19.3 (Swift Package Manager requires Swift 6.1 or later).
+  cloud_firestore: 6.10.1
+  firebase_analytics: 12.6.1
+  firebase_auth: 6.7.1
+  firebase_core: 4.15.1
+  firebase_core_platform_interface: 8.1.1
+  firebase_crashlytics: 5.4.1
+  firebase_database: 12.6.1
+  firebase_messaging: 16.7.1
+  firebase_storage: 13.6.1
 
   # Push Notifications
   flutter_local_notifications: ^20.1.0
@@ -74,10 +73,10 @@ dependencies:
   pdf: ^3.8.4
   path_provider: ^2.1.6
   data_table_2: ^2.7.2
-  cloud_firestore_web: ^5.1.2
+  cloud_firestore_web: 5.7.3
   flutter_simple_treeview: ^3.0.2
   lottie: ^3.1.0
-  cloud_functions: 6.3.2
+  cloud_functions: 6.5.1
   like_button: ^2.0.5
   implicitly_animated_reorderable_list_2: ^0.6.0
   add_2_calendar: ^3.1.1
@@ -93,8 +92,8 @@ dependencies:
   flutter_svg: ^2.0.17
   font_awesome_flutter: ^11.0.0
 
-  firebase_auth_web: ^6.1.2
-  firebase_core_web: 3.8.0
+  firebase_auth_web: 6.3.0
+  firebase_core_web: 3.12.0
   flutter_web_plugins:
     sdk: flutter
   watch_connectivity: ^0.2.8
