@@ -406,12 +406,10 @@ class _TagSettingsState extends State<TagSettings> {
                   const VerticalGap.medium(),
                   AppButton.primary(
                     label: 'Create Tag',
-                    onPressed:
-                        (() {
-                              _addTagToDatabase();
-                              setState(() {});
-                            })
-                            as void Function()?,
+                    onPressed: (() {
+                      _addTagToDatabase();
+                      setState(() {});
+                    }) as void Function()?,
                     icon: Icons.save,
                     isLoading: false,
                   ),

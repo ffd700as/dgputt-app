@@ -96,9 +96,10 @@ class MonthlyRecapService {
     final baselinePutts = _windowSum(totalUserData, month, 'puttsPerDst');
 
     final indices =
-        _selectionOrder(
-            dst.length < putts.length ? dst.length : putts.length,
-          ).where((i) => putts[i] >= minPuttsPerDistance).take(maxRows).toList()
+        _selectionOrder(dst.length < putts.length ? dst.length : putts.length)
+            .where((i) => putts[i] >= minPuttsPerDistance)
+            .take(maxRows)
+            .toList()
           ..sort();
 
     return [

@@ -31,9 +31,9 @@ void main() {
   late Map<String, dynamic> rules;
 
   setUpAll(() {
-    rules =
-        jsonDecode(File('database.rules.json').readAsStringSync())
-            as Map<String, dynamic>;
+    rules = jsonDecode(
+      File('database.rules.json').readAsStringSync(),
+    ) as Map<String, dynamic>;
   });
 
   // Regression: both favourite paths used to fall back to a bare

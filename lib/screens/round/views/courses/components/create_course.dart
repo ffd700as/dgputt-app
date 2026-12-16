@@ -120,9 +120,8 @@ class CreateCourse extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     child: Text(
                       'Set Par Per Hole',
-                      style: Theme.of(
-                        ctx,
-                      ).appText.heading1.copyWith(fontSize: 16),
+                      style: Theme.of(ctx).appText.heading1
+                          .copyWith(fontSize: 16),
                     ),
                   ),
                   ListView.builder(
@@ -178,117 +177,100 @@ class CreateCourse extends StatelessWidget {
                           width: context.appView.logicalWidth * .8,
                           child: AppButton.primary(
                             label: 'Create',
-                            onPressed:
-                                (() async {
-                                      final cp = Provider.of<CourseProvider>(
-                                        ctx,
-                                        listen: false,
-                                      );
-                                      final trimmedName = nameController.text
-                                          .trim()
-                                          .toLowerCase();
-                                      if (cp.courses.any(
-                                        (c) => c.nameLc == trimmedName,
-                                      )) {
-                                        showDefaultDialog(
-                                          context: context,
-                                          title: 'Course Exists',
-                                          content: AppText.body(
-                                            'A course with that name already exists.',
-                                            context: context,
-                                          ),
-                                          actions: [
-                                            TextButton(
-                                              onPressed: () =>
-                                                  Navigator.of(context).pop(),
-                                              child: Text(
-                                                'OK',
-                                                style: Theme.of(ctx)
-                                                    .appText
-                                                    .body
-                                                    .copyWith(
-                                                      fontWeight:
-                                                          FontWeight.bold,
-                                                    )
-                                                    .copyWith(
-                                                      color: context
-                                                          .appColors
-                                                          .textPrimary,
-                                                    ),
-                                              ),
+                            onPressed: (() async {
+                              final cp = Provider.of<CourseProvider>(
+                                ctx,
+                                listen: false,
+                              );
+                              final trimmedName = nameController.text
+                                  .trim()
+                                  .toLowerCase();
+                              if (cp.courses.any(
+                                (c) => c.nameLc == trimmedName,
+                              )) {
+                                showDefaultDialog(
+                                  context: context,
+                                  title: 'Course Exists',
+                                  content: AppText.body(
+                                    'A course with that name already exists.',
+                                    context: context,
+                                  ),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () =>
+                                          Navigator.of(context).pop(),
+                                      child: Text(
+                                        'OK',
+                                        style: Theme.of(ctx).appText.body
+                                            .copyWith(
+                                              fontWeight: FontWeight.bold,
+                                            )
+                                            .copyWith(
+                                              color:
+                                                  context.appColors.textPrimary,
                                             ),
-                                          ],
-                                        );
-                                        return;
-                                      }
-                                      setModalState(() => isLoading = true);
-                                      Map<int, int> holeParMap = {};
-                                      for (
-                                        int i = 0;
-                                        i < holePars.length;
-                                        i++
-                                      ) {
-                                        holeParMap[i + 1] = holePars[i];
-                                      }
-                                      holeParMap.values.fold<int>(
-                                        0,
-                                        (sum, holePar) => sum + holePar,
-                                      );
-                                      try {
-                                        final id = await _createCourse(
-                                          name: nameController.text.trim(),
-                                          country: selectedCountry,
-                                          holeParMap: holeParMap,
-                                          context: ctx,
-                                        );
-                                        if (!ctx.mounted) return;
-                                        await cp.fetchCourseByIdAndCache(id);
-                                        if (!ctx.mounted) return;
-                                        setModalState(() => isLoading = false);
-                                        showSuccessSnackbar(
-                                          'Course Created',
-                                          'The course has been created successfully.',
-                                          ctx,
-                                        );
-                                        if (Navigator.canPop(ctx)) {
-                                          Navigator.of(ctx).pop();
-                                        }
-                                      } on FirebaseFunctionsException catch (
-                                        e
-                                      ) {
-                                        if (!ctx.mounted) return;
-                                        setModalState(() => isLoading = false);
-                                        showDefaultDialog(
-                                          context: ctx,
-                                          title: 'Could not create course',
-                                          content: Text(
-                                            e.message ?? 'Unexpected error',
-                                          ),
-                                          actions: [
-                                            TextButton(
-                                              onPressed: () =>
-                                                  Navigator.of(ctx).pop(),
-                                              child: Text(
-                                                'OK',
-                                                style: Theme.of(ctx)
-                                                    .appText
-                                                    .body
-                                                    .copyWith(
-                                                      fontWeight:
-                                                          FontWeight.bold,
-                                                    )
-                                                    .copyWith(
-                                                      color: context
-                                                          .appColors
-                                                          .textPrimary,
-                                                    ),
-                                              ),
+                                      ),
+                                    ),
+                                  ],
+                                );
+                                return;
+                              }
+                              setModalState(() => isLoading = true);
+                              Map<int, int> holeParMap = {};
+                              for (int i = 0; i < holePars.length; i++) {
+                                holeParMap[i + 1] = holePars[i];
+                              }
+                              holeParMap.values.fold<int>(
+                                0,
+                                (sum, holePar) => sum + holePar,
+                              );
+                              try {
+                                final id = await _createCourse(
+                                  name: nameController.text.trim(),
+                                  country: selectedCountry,
+                                  holeParMap: holeParMap,
+                                  context: ctx,
+                                );
+                                if (!ctx.mounted) return;
+                                await cp.fetchCourseByIdAndCache(id);
+                                if (!ctx.mounted) return;
+                                setModalState(() => isLoading = false);
+                                showSuccessSnackbar(
+                                  'Course Created',
+                                  'The course has been created successfully.',
+                                  ctx,
+                                );
+                                if (Navigator.canPop(ctx)) {
+                                  Navigator.of(ctx).pop();
+                                }
+                              } on FirebaseFunctionsException catch (e) {
+                                if (!ctx.mounted) return;
+                                setModalState(() => isLoading = false);
+                                showDefaultDialog(
+                                  context: ctx,
+                                  title: 'Could not create course',
+                                  content: Text(
+                                    e.message ?? 'Unexpected error',
+                                  ),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () => Navigator.of(ctx).pop(),
+                                      child: Text(
+                                        'OK',
+                                        style: Theme.of(ctx).appText.body
+                                            .copyWith(
+                                              fontWeight: FontWeight.bold,
+                                            )
+                                            .copyWith(
+                                              color:
+                                                  context.appColors.textPrimary,
                                             ),
-                                          ],
-                                        );
-                                      }
-                                    })
-                                    as void Function()?,
+                                      ),
+                                    ),
+                                  ],
+                                );
+                              }
+                            }) as void Function()?,
                             icon: Icons.save,
                             isLoading: false,
                           ),

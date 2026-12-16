@@ -282,9 +282,9 @@ class ProgressProvider with ChangeNotifier {
 
   Future<void> _fetchAimPutts(String uid) async {
     try {
-      final snap = (await DbService().fetchAimPutts(
-        userId: uid,
-      )).snapshot.value;
+      final snap = (await DbService().fetchAimPutts(userId: uid))
+          .snapshot
+          .value;
       if (_stopIfUserChanged(uid)) return;
       if (snap is Map) {
         _aimPutts = snap.values

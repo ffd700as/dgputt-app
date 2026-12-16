@@ -175,9 +175,8 @@ class _TeamsSetupSheet extends StatelessWidget {
       TeamClearResult.noPair => null,
     };
     if (message == null) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: AppText.body(message)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: AppText.body(message)));
   }
 
   Future<void> _clearTeam(
@@ -573,8 +572,7 @@ class _TeamsSetupSheet extends StatelessWidget {
                                               controller: controller,
                                               maxLength: 14,
                                               decoration: const InputDecoration(
-                                                hintText:
-                                                    'Default: both player names',
+                                                hintText: 'Default: both player names',
                                               ),
                                             ),
                                             if (value.divisionsEnabled) ...[
@@ -625,9 +623,9 @@ class _TeamsSetupSheet extends StatelessWidget {
                                                 CrossAxisAlignment.stretch,
                                             children: [
                                               AppButton.ghost(
-                                                onPressed: () => Navigator.of(
-                                                  dialogCtx,
-                                                ).pop(),
+                                                onPressed: () =>
+                                                    Navigator.of(dialogCtx)
+                                                        .pop(),
                                                 label: 'Cancel',
                                               ),
                                               const VerticalGap.small(),
@@ -670,9 +668,8 @@ class _TeamsSetupSheet extends StatelessWidget {
                                                     );
                                                   }
                                                   if (dialogCtx.mounted) {
-                                                    Navigator.of(
-                                                      dialogCtx,
-                                                    ).pop();
+                                                    Navigator.of(dialogCtx)
+                                                        .pop();
                                                   }
                                                 },
                                                 label: 'Save',

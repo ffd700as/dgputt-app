@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 import 'dart:io';
+
 import 'package:dgputt/models/league_models.dart';
 import 'package:flutter/material.dart';
 import 'package:open_file/open_file.dart';
@@ -70,9 +71,8 @@ class LeaderboardPdfService {
       tableData.add(rowData);
     }
 
-    final logo = (await rootBundle.load(
-      "assets/images/dgp_logo.png",
-    )).buffer.asUint8List();
+    final logo = (await rootBundle.load("assets/images/dgp_logo.png")).buffer
+        .asUint8List();
 
     final footerImage = (await rootBundle.load(
       "assets/images/dgputt_colors.png",

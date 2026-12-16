@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 
 import 'main.dart';
+
 import 'package:dgputt/startup_failure.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:dgputt/firebase/prod/firebase_options.dart';

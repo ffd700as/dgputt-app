@@ -24,12 +24,13 @@ class MatchChallengeService {
       final HttpsCallable callable = FirebaseFunctions.instance.httpsCallable(
         'transitionMatchChallenge',
       );
-      final HttpsCallableResult<dynamic> result = await callable
-          .call(<String, dynamic>{
-            'action': action,
-            if (challengeId.trim().isNotEmpty) 'challengeId': challengeId,
-            if (payload != null) ...payload,
-          });
+      final HttpsCallableResult<dynamic> result = await callable.call(
+        <String, dynamic>{
+          'action': action,
+          if (challengeId.trim().isNotEmpty) 'challengeId': challengeId,
+          if (payload != null) ...payload,
+        },
+      );
       final dynamic data = result.data;
       if (data is Map) {
         return Map<String, dynamic>.from(data);

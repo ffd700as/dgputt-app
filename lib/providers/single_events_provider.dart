@@ -1,7 +1,9 @@
 import 'package:dgputt/models/single_event_models.dart';
 import 'package:dgputt/services/compete/single_event_service.dart';
 import 'package:dgputt/services/league/league_next_event_service.dart';
+
 import 'dart:async';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';

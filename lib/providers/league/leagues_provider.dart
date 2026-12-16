@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+
 import 'package:dgputt/models/check_in_mode.dart';
 import 'package:dgputt/models/event_location.dart';
 import 'package:dgputt/models/league_models.dart';

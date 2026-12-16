@@ -4,6 +4,7 @@ import 'package:dgputt/models/cornhole_models.dart';
 import 'package:dgputt/models/league_models.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:dgputt/utils/cornhole_starter.dart';
+
 import 'dart:math';
 
 class RrEpochState {
@@ -84,9 +85,8 @@ class RoundRobinPairingService {
         currentSeatOrder.isEmpty ||
         (Set<String>.from(currentSeatOrder.where((e) => e != 'BYE')).length !=
             Set<String>.from(uids).length) ||
-        !Set<String>.from(
-          currentSeatOrder.where((e) => e != 'BYE'),
-        ).containsAll(uids);
+        !Set<String>.from(currentSeatOrder.where((e) => e != 'BYE'))
+            .containsAll(uids);
 
     final int epochEndRound =
         currentEpochStartRound + currentEpochSize; // exclusive

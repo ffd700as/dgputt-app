@@ -1,4 +1,5 @@
 import 'dart:io' show Platform;
+
 import 'package:dgputt/components/games/share/badge_share_card.dart';
 import 'package:dgputt/components/games/summary/summary_section.dart';
 import 'package:dgputt/components/progress/badge_detail_dialog.dart';

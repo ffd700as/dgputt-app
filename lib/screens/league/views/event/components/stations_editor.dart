@@ -6,7 +6,9 @@ import 'package:provider/provider.dart';
 import 'package:dgputt/design_system/app_button.dart';
 import 'package:dgputt/models/format_config.dart';
 import 'package:dgputt/providers/setting_provider.dart';
+
 import 'dart:math' as math;
+
 import 'package:dgputt/screens/league/views/event/components/stations_sheets.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/design_system/app_text.dart';

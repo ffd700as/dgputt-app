@@ -368,8 +368,7 @@ class _MeasureViewState extends State<_MeasureView>
     }
     return MeasureInstructionBanner(
       title: 'Stand close and aim at the base of the center pole.',
-      message:
-          'From about 1–1.5 m away, aim down at the pole base, then tap Set origin.',
+      message: 'From about 1–1.5 m away, aim down at the pole base, then tap Set origin.',
       status: status,
       statusColor: statusColor,
     );

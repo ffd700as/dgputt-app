@@ -77,49 +77,32 @@ class League extends StatelessWidget {
           body: DefaultTabController(
             length: 4, // Number of tabs: Events, Players, Leaderboard, Stats
             child: NestedScrollView(
-              headerSliverBuilder: (BuildContext context, bool innerBoxIsScrolled) {
-                return [
-                  SliverAppBar(
-                    pinned: true,
-                    floating: false,
-                    snap: false,
-                    expandedHeight: 200.0,
-                    backgroundColor: context.appColors.background.withValues(
-                      alpha: 0,
-                    ),
-                    // Show league title only when appbar is collapsed
-                    title: innerBoxIsScrolled
-                        ? AppText.heading2(league.title ?? '')
-                        : null,
-                    actions: [
-                      // Refresh button to reload league data
-                      IconButton(
-                        onPressed: () => value.refreshLeagueData(true),
-                        icon: const Icon(Icons.refresh),
-                      ),
-                      // Show admin actions if user is admin
-                      if (isAdmin) const LeagueAppBarActions(),
-                    ],
-                    flexibleSpace: DecoratedBox(
-                      decoration: BoxDecoration(
-                        // Gradient background based on league format
-                        gradient: LinearGradient(
-                          colors:
-                              (primaryFormat == EventFormat.stormputt ||
-                                  primaryFormat == EventFormat.stations)
-                              ? stormputtColors
-                              : cornholeColors,
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                      ),
-                      child: FlexibleSpaceBar(
-                        background: Container(
-                          alignment: Alignment.center,
-                          padding: const EdgeInsets.only(bottom: 40),
-                          width: double.infinity,
+              headerSliverBuilder:
+                  (BuildContext context, bool innerBoxIsScrolled) {
+                    return [
+                      SliverAppBar(
+                        pinned: true,
+                        floating: false,
+                        snap: false,
+                        expandedHeight: 200.0,
+                        backgroundColor: context.appColors.background
+                            .withValues(alpha: 0),
+                        // Show league title only when appbar is collapsed
+                        title: innerBoxIsScrolled
+                            ? AppText.heading2(league.title ?? '')
+                            : null,
+                        actions: [
+                          // Refresh button to reload league data
+                          IconButton(
+                            onPressed: () => value.refreshLeagueData(true),
+                            icon: const Icon(Icons.refresh),
+                          ),
+                          // Show admin actions if user is admin
+                          if (isAdmin) const LeagueAppBarActions(),
+                        ],
+                        flexibleSpace: DecoratedBox(
                           decoration: BoxDecoration(
-                            // Same gradient as above for consistency
+                            // Gradient background based on league format
                             gradient: LinearGradient(
                               colors:
                                   (primaryFormat == EventFormat.stormputt ||
@@ -130,55 +113,72 @@ class League extends StatelessWidget {
                               end: Alignment.bottomRight,
                             ),
                           ),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            children: [
-                              Row(
+                          child: FlexibleSpaceBar(
+                            background: Container(
+                              alignment: Alignment.center,
+                              padding: const EdgeInsets.only(bottom: 40),
+                              width: double.infinity,
+                              decoration: BoxDecoration(
+                                // Same gradient as above for consistency
+                                gradient: LinearGradient(
+                                  colors:
+                                      (primaryFormat == EventFormat.stormputt ||
+                                          primaryFormat == EventFormat.stations)
+                                      ? stormputtColors
+                                      : cornholeColors,
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                ),
+                              ),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.end,
                                 children: [
-                                  // League image widget
-                                  _buildImage(league),
-                                  // League title and location info
-                                  _buildTitleAndLocation(
-                                    context,
-                                    league,
-                                    primaryFormat,
+                                  Row(
+                                    children: [
+                                      // League image widget
+                                      _buildImage(league),
+                                      // League title and location info
+                                      _buildTitleAndLocation(
+                                        context,
+                                        league,
+                                        primaryFormat,
+                                      ),
+                                    ],
                                   ),
+                                  const VerticalGap.medium(),
                                 ],
                               ),
-                              const VerticalGap.medium(),
-                            ],
+                            ),
                           ),
                         ),
+                        bottom: TabBar(
+                          isScrollable: false,
+                          indicatorColor: context.appColors.secondary,
+                          labelStyle: context.appText.bodySmall.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                          unselectedLabelStyle: context.appText.bodySmall,
+                          dividerColor: context.appColors.surface.withValues(
+                            alpha: 0,
+                          ),
+                          // Four tabs share the width, so the default 16px side
+                          // padding left "Leaderboard" cut off. Tighter padding
+                          // gives it room, and each label shrinks to fit rather
+                          // than truncating on the narrowest phones.
+                          labelPadding: EdgeInsets.symmetric(
+                            horizontal: context.appDimensions.paddingSmall.left,
+                          ),
+                          // Tabs for navigating between Events, Players, Leaderboard, and Stats
+                          tabs: const [
+                            _LeagueTab('Events'),
+                            _LeagueTab('Players'),
+                            _LeagueTab('Leaderboard'),
+                            _LeagueTab('Stats'),
+                          ],
+                        ),
                       ),
-                    ),
-                    bottom: TabBar(
-                      isScrollable: false,
-                      indicatorColor: context.appColors.secondary,
-                      labelStyle: context.appText.bodySmall.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
-                      unselectedLabelStyle: context.appText.bodySmall,
-                      dividerColor: context.appColors.surface.withValues(
-                        alpha: 0,
-                      ),
-                      // Four tabs share the width, so the default 16px side
-                      // padding left "Leaderboard" cut off. Tighter padding
-                      // gives it room, and each label shrinks to fit rather
-                      // than truncating on the narrowest phones.
-                      labelPadding: EdgeInsets.symmetric(
-                        horizontal: context.appDimensions.paddingSmall.left,
-                      ),
-                      // Tabs for navigating between Events, Players, Leaderboard, and Stats
-                      tabs: const [
-                        _LeagueTab('Events'),
-                        _LeagueTab('Players'),
-                        _LeagueTab('Leaderboard'),
-                        _LeagueTab('Stats'),
-                      ],
-                    ),
-                  ),
-                ];
-              },
+                    ];
+                  },
               // TabBarView showing content for each tab
               body: TabBarView(
                 children: [

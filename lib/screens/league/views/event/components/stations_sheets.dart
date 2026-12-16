@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:dgputt/design_system/app_button.dart';
 import 'package:flutter/material.dart';
 
@@ -13,11 +14,10 @@ import 'package:dgputt/design_system/app_theme_extension.dart';
 
 /// Optional extra validator signature: return a list of human-readable errors.
 /// If provided, it's run after basic name/uniqueness checks.
-typedef StationsExtraValidate =
-    List<String> Function(
-      FormatConfig cfg,
-      bool Function(int) isDistanceIndexValid,
-    );
+typedef StationsExtraValidate = List<String> Function(
+  FormatConfig cfg,
+  bool Function(int) isDistanceIndexValid,
+);
 
 /// Read-only viewer
 Future<void> showStationsViewerSheet(

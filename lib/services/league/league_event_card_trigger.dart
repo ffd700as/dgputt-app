@@ -164,9 +164,9 @@ class LeagueEventCardTrigger {
           .ref('_users/$uid/favouriteLeagues')
           .get();
       if (snapshot.value is! Map) return const <String>[];
-      return Map<dynamic, dynamic>.from(
-        snapshot.value! as Map,
-      ).keys.map((dynamic k) => k.toString()).toList();
+      return Map<dynamic, dynamic>.from(snapshot.value! as Map).keys
+          .map((dynamic k) => k.toString())
+          .toList();
     } catch (_) {
       return const <String>[];
     }
