@@ -79,7 +79,7 @@ dependencies:
   cloud_functions: 6.3.2
   like_button: ^2.0.5
   implicitly_animated_reorderable_list_2: ^0.6.0
-  add_2_calendar: ^3.0.1
+  add_2_calendar: ^3.1.1
   image_picker: ^1.1.2
   image: ^4.3.0
   screenshot: ^3.0.0
@@ -97,7 +97,8 @@ dependencies:
   flutter_web_plugins:
     sdk: flutter
   watch_connectivity: ^0.2.8
-  appinio_social_share: ^0.3.2
+  # The latest release still targets Android API 31; android/build.gradle raises this module to API 36.
+  appinio_social_share: ^0.3.3
   gal: ^2.3.3
   audioplayers: ^6.1.0
 dev_dependencies:
@@ -108,7 +109,7 @@ dev_dependencies:
   analyzer: ^5.13.0
 
 dependency_overrides:
-  geolocator_android: 4.3.3
+  geolocator_android: 4.5.4
   objective_c: ^9.4.1
   # Pulled in by internet_connection_checker_plus (^7.0.0). Every release
   # from 7.1.0 on reads NWPath.isUltraConstrained to report satellite
