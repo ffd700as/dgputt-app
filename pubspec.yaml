@@ -81,7 +81,10 @@ dependencies:
   implicitly_animated_reorderable_list_2: ^0.6.0
   add_2_calendar: ^3.1.1
   image_picker: ^1.1.2
-  image: ^4.3.0
+  # image 4.9+ needs archive 4.1+, but archive is held below 4.1 by pdf <3.13,
+  # which flutter_local_notifications 20 holds back through xml 6. Lift this
+  # cap when flutter_local_notifications is upgraded.
+  image: ">=4.3.0 <4.9.0"
   screenshot: ^3.0.0
   share_plus: ^13.1.0
   open_file: ^3.5.10
@@ -112,13 +115,6 @@ dev_dependencies:
 dependency_overrides:
   geolocator_android: 4.5.4
   objective_c: ^9.4.1
-  # Pulled in by internet_connection_checker_plus (^7.0.0). Every release
-  # from 7.1.0 on reads NWPath.isUltraConstrained to report satellite
-  # links. The runtime #available(iOS 26) guard around it does not help:
-  # the symbol is absent from the iOS 18.2 SDK, so the iOS build fails to
-  # compile on Xcode 16.2. 7.0.0 is the last release without it.
-  # Drop this pin once the build machines are on Xcode 26.
-  connectivity_plus: 7.0.0
 
 # Android keeps the yellow launch screen with the logo. iOS has its own plain
 # #212121 launch screen (hand-edited LaunchScreen.storyboard) that hands over
