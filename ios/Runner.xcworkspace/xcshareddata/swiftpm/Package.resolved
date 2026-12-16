@@ -149,8 +149,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/RevenueCat/purchases-hybrid-common.git",
       "state" : {
-        "revision" : "aa2bfca14cb6e393a9b2a813a4eed770544b2193",
-        "version" : "17.55.1"
+        "revision" : "7873cc545f5a87d74cc6d7ecfa08d241c39bdb87",
+        "version" : "17.55.2"
       }
     },
     {
