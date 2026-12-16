@@ -45,10 +45,10 @@ packages:
     dependency: "direct main"
     description:
       name: appinio_social_share
-      sha256: df12236ed9dd202b6cd7095f7f9c739416726ec5a53b923ea535d745fb5dc938
+      sha256: "319bbc095a94b33b2899ac61e6207cc72fdd70c4ce43121a2d6e10bb8b7d566e"
       url: "https://pub.dev"
     source: hosted
-    version: "0.3.2"
+    version: "0.3.3"
   archive:
     dependency: transitive
     description:

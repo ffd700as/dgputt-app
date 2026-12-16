@@ -13,7 +13,7 @@ rootProject.buildDir = '../build'
 subprojects {
     project.buildDir = "${rootProject.buildDir}/${project.name}"
 }
-// shortcut: appinio_social_share 0.3.x targets API 31, remove when its Android module targets API 34+.
+// shortcut: appinio_social_share 0.3.3 still targets API 31; remove when a release targets API 34+.
 subprojects { project ->
     if (project.name == 'appinio_social_share') {
         project.pluginManager.withPlugin('com.android.library') {

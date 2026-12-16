@@ -97,7 +97,8 @@ dependencies:
   flutter_web_plugins:
     sdk: flutter
   watch_connectivity: ^0.2.8
-  appinio_social_share: ^0.3.2
+  # The latest release still targets Android API 31; android/build.gradle raises this module to API 36.
+  appinio_social_share: ^0.3.3
   gal: ^2.3.3
   audioplayers: ^6.1.0
 dev_dependencies:
