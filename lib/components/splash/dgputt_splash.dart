@@ -560,9 +560,10 @@ class _Glyphs {
 
 /// Minimal parser for absolute M/L/H/V/C/Z path data (all dgputt.svg needs).
 Path _svgPath(String d) {
-  final tokens = RegExp(
-    r'[MLHVCZ]|-?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?',
-  ).allMatches(d).map((m) => m.group(0)!).toList();
+  final tokens = RegExp(r'[MLHVCZ]|-?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?')
+      .allMatches(d)
+      .map((m) => m.group(0)!)
+      .toList();
   final path = Path();
   var i = 0;
   var cmd = 'M';

@@ -313,19 +313,16 @@ class _CourseViewState extends State<CourseView> {
                   width: MediaQuery.of(context).size.width * 0.8,
                   child: AppButton.primary(
                     label: 'Save',
-                    onPressed:
-                        (() {
-                              widget.course.name = nameController.text.trim();
-                              widget.course.nameLc = widget.course.name
-                                  .toLowerCase();
-                              widget.course.status = status;
-                              context.read<CourseProvider>().updateCourse(
-                                widget.course,
-                              );
-                              Navigator.of(context).pop();
-                              setState(() {});
-                            })
-                            as void Function()?,
+                    onPressed: (() {
+                      widget.course.name = nameController.text.trim();
+                      widget.course.nameLc = widget.course.name.toLowerCase();
+                      widget.course.status = status;
+                      context.read<CourseProvider>().updateCourse(
+                        widget.course,
+                      );
+                      Navigator.of(context).pop();
+                      setState(() {});
+                    }) as void Function()?,
                     icon: Icons.save,
                     isLoading: false,
                   ),
@@ -405,9 +402,8 @@ class _CourseViewState extends State<CourseView> {
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     child: Text(
                       'Set Par Per Hole',
-                      style: Theme.of(
-                        ctx,
-                      ).appText.heading1.copyWith(fontSize: 16),
+                      style: Theme.of(ctx).appText.heading1
+                          .copyWith(fontSize: 16),
                     ),
                   ),
                   ListView.builder(
@@ -476,91 +472,78 @@ class _CourseViewState extends State<CourseView> {
                           width: MediaQuery.of(context).size.width * 0.8,
                           child: AppButton.primary(
                             label: 'Save',
-                            onPressed:
-                                (() async {
-                                      final ctx = context;
-                                      final nav = Navigator.of(ctx);
-                                      final provider = ctx
-                                          .read<CourseLayoutProvider>();
-                                      final oldStatus = layout.status;
-                                      final newName = nameController.text
-                                          .trim();
-                                      if (newName.isEmpty) {
-                                        showDefaultDialog(
-                                          context: context,
-                                          title: 'Name Required',
-                                          content: AppText.body(
-                                            'Please provide a name for the layout.',
-                                            context: context,
-                                          ),
-                                          actions: [
-                                            TextButton(
-                                              onPressed: () =>
-                                                  Navigator.of(context).pop(),
-                                              child: Text(
-                                                'OK',
-                                                style: Theme.of(ctx)
-                                                    .appText
-                                                    .body
-                                                    .copyWith(
-                                                      fontWeight:
-                                                          FontWeight.bold,
-                                                    )
-                                                    .copyWith(
-                                                      color: context
-                                                          .appColors
-                                                          .textPrimary,
-                                                    ),
-                                              ),
+                            onPressed: (() async {
+                              final ctx = context;
+                              final nav = Navigator.of(ctx);
+                              final provider = ctx.read<CourseLayoutProvider>();
+                              final oldStatus = layout.status;
+                              final newName = nameController.text.trim();
+                              if (newName.isEmpty) {
+                                showDefaultDialog(
+                                  context: context,
+                                  title: 'Name Required',
+                                  content: AppText.body(
+                                    'Please provide a name for the layout.',
+                                    context: context,
+                                  ),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () =>
+                                          Navigator.of(context).pop(),
+                                      child: Text(
+                                        'OK',
+                                        style: Theme.of(ctx).appText.body
+                                            .copyWith(
+                                              fontWeight: FontWeight.bold,
+                                            )
+                                            .copyWith(
+                                              color:
+                                                  context.appColors.textPrimary,
                                             ),
-                                          ],
-                                        );
-                                        return;
-                                      }
-                                      setState(() => isSaving = true);
-                                      bool holesChanged =
-                                          holeCount != layout.holeCount;
-                                      for (
-                                        int i = 0;
-                                        i < holeCount && !holesChanged;
-                                        i++
-                                      ) {
-                                        if (layout.holes[i + 1]?.par !=
-                                            holePars[i]) {
-                                          holesChanged = true;
-                                        }
-                                      }
-                                      if (holesChanged ||
-                                          newName != layout.name) {
-                                        final newHoles = <int, HoleSpec>{};
-                                        for (int i = 0; i < holeCount; i++) {
-                                          newHoles[i + 1] = HoleSpec(
-                                            par: holePars[i],
-                                          );
-                                        }
-                                        layout.name = newName;
-                                        layout.holeCount = holeCount;
-                                        layout.holes = newHoles;
-                                        layout.parTotal = holePars.fold<int>(
-                                          0,
-                                          (sum, par) => sum + par,
-                                        );
-                                        await provider.updateLayout(layout);
-                                      }
-                                      if (status != oldStatus) {
-                                        await provider.updateLayoutStatus(
-                                          layout,
-                                          status,
-                                        );
-                                      }
-                                      if (!ctx.mounted) {
-                                        return;
-                                      }
-                                      setState(() => isSaving = false);
-                                      if (!ctx.mounted) return;
-                                      nav.pop();
-                                    })
-                                    as void Function()?,
+                                      ),
+                                    ),
+                                  ],
+                                );
+                                return;
+                              }
+                              setState(() => isSaving = true);
+                              bool holesChanged = holeCount != layout.holeCount;
+                              for (
+                                int i = 0;
+                                i < holeCount && !holesChanged;
+                                i++
+                              ) {
+                                if (layout.holes[i + 1]?.par != holePars[i]) {
+                                  holesChanged = true;
+                                }
+                              }
+                              if (holesChanged || newName != layout.name) {
+                                final newHoles = <int, HoleSpec>{};
+                                for (int i = 0; i < holeCount; i++) {
+                                  newHoles[i + 1] = HoleSpec(par: holePars[i]);
+                                }
+                                layout.name = newName;
+                                layout.holeCount = holeCount;
+                                layout.holes = newHoles;
+                                layout.parTotal = holePars.fold<int>(
+                                  0,
+                                  (sum, par) => sum + par,
+                                );
+                                await provider.updateLayout(layout);
+                              }
+                              if (status != oldStatus) {
+                                await provider.updateLayoutStatus(
+                                  layout,
+                                  status,
+                                );
+                              }
+                              if (!ctx.mounted) {
+                                return;
+                              }
+                              setState(() => isSaving = false);
+                              if (!ctx.mounted) return;
+                              nav.pop();
+                            }) as void Function()?,
                             icon: Icons.save,
                             isLoading: false,
                           ),
@@ -584,12 +567,10 @@ class _CourseViewState extends State<CourseView> {
           width: MediaQuery.of(context).size.width * 0.8,
           child: AppButton.primary(
             label: 'Start From Scratch',
-            onPressed:
-                (() {
-                      Navigator.of(context).pop();
-                      CreateLayoutSheet.open(context, widget.course);
-                    })
-                    as void Function()?,
+            onPressed: (() {
+              Navigator.of(context).pop();
+              CreateLayoutSheet.open(context, widget.course);
+            }) as void Function()?,
             icon: Icons.create,
             isLoading: false,
           ),
@@ -599,12 +580,10 @@ class _CourseViewState extends State<CourseView> {
           width: MediaQuery.of(context).size.width * 0.8,
           child: AppButton.primary(
             label: 'Copy Existing Layout',
-            onPressed:
-                (() {
-                      Navigator.of(context).pop();
-                      _showCopyLayoutSheet(context);
-                    })
-                    as void Function()?,
+            onPressed: (() {
+              Navigator.of(context).pop();
+              _showCopyLayoutSheet(context);
+            }) as void Function()?,
             icon: Icons.copy,
             isLoading: false,
           ),
@@ -643,18 +622,16 @@ class _CourseViewState extends State<CourseView> {
                   width: MediaQuery.of(context).size.width * 0.8,
                   child: AppButton.primary(
                     label: 'Next',
-                    onPressed:
-                        (() {
-                              if (selected != null) {
-                                Navigator.of(context).pop();
-                                CreateLayoutSheet.open(
-                                  context,
-                                  widget.course,
-                                  template: selected,
-                                );
-                              }
-                            })
-                            as void Function()?,
+                    onPressed: (() {
+                      if (selected != null) {
+                        Navigator.of(context).pop();
+                        CreateLayoutSheet.open(
+                          context,
+                          widget.course,
+                          template: selected,
+                        );
+                      }
+                    }) as void Function()?,
                     icon: Icons.arrow_forward,
                     isLoading: false,
                   ),

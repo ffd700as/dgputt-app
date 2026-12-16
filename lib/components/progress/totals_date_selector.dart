@@ -302,9 +302,8 @@ class TotalsDateSelector extends StatelessWidget {
                 : level == 'year'
                 ? dateModel.year.toString()
                 : level == 'month'
-                ? DateFormat(
-                    'MMM, yyyy',
-                  ).format(DateTime(dateModel.year, dateModel.month))
+                ? DateFormat('MMM, yyyy')
+                      .format(DateTime(dateModel.year, dateModel.month))
                 : DateFormat('MMM d, yyyy').format(
                     DateTime(dateModel.year, dateModel.month, dateModel.day),
                   ),

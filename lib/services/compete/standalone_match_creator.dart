@@ -32,9 +32,8 @@ class StandaloneMatchCreator {
     int losingScore = 7,
     String? starterUid,
   }) async {
-    final DatabaseReference matchRef = CompeteMatchService.matchesRef(
-      db,
-    ).push();
+    final DatabaseReference matchRef = CompeteMatchService.matchesRef(db)
+        .push();
     final String matchId =
         matchRef.key ?? DateTime.now().millisecondsSinceEpoch.toString();
     final String starter =

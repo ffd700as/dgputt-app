@@ -1,5 +1,7 @@
 import 'package:dgputt/models/round.dart';
+
 import 'dart:math';
+
 import 'package:dgputt/models/cornhole_models.dart';
 import 'package:dgputt/models/league_models.dart';
 import 'package:dgputt/models/league_event_enums.dart';
@@ -79,9 +81,8 @@ class _RegisterScoreViewState extends State<RegisterScoreView> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       // Plain Text so the SnackBar theme picks the readable colour.
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(message)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
       Navigator.of(context).maybePop();
     });
     return false;

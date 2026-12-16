@@ -744,9 +744,8 @@ class _StyledNewsCardState extends State<_StyledNewsCard> {
                             ),
                             const HorizontalGap.tiny(),
                             AppText.label(
-                              DateFormat(
-                                'dd.MMM y • HH:mm',
-                              ).format(DateTime.parse(widget.date)),
+                              DateFormat('dd.MMM y • HH:mm')
+                                  .format(DateTime.parse(widget.date)),
                             ),
                             const HorizontalGap.small(),
                             FutureBuilder(

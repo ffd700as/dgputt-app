@@ -6,11 +6,10 @@ import 'package:dgputt/services/compete/rating/player_rating_service.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_database/firebase_database.dart';
 
-typedef StandaloneMatchPersistCurrentState =
-    Future<bool> Function({
-      String? standaloneStatusOverride,
-      bool syncLocalState,
-    });
+typedef StandaloneMatchPersistCurrentState = Future<bool> Function({
+  String? standaloneStatusOverride,
+  bool syncLocalState,
+});
 
 typedef StandaloneMatchBuildRoundSaveUpdates =
     Future<Map<String, Object?>> Function({
@@ -31,21 +30,23 @@ typedef StandaloneMatchBuildIndexData =
       required MatchRatingAudit? audit,
     });
 
-typedef StandaloneMatchBuildCompletionUpdates =
-    Map<String, Object?> Function({
-      required Map<dynamic, dynamic> raw,
-      required StandaloneMatchFinalizationIndexData indexData,
-      required MatchRatingAudit? audit,
-    });
+typedef StandaloneMatchBuildCompletionUpdates = Map<String, Object?> Function({
+  required Map<dynamic, dynamic> raw,
+  required StandaloneMatchFinalizationIndexData indexData,
+  required MatchRatingAudit? audit,
+});
 
-typedef StandaloneMatchHasDefinedTerminalOutcome =
-    bool Function({Map<dynamic, dynamic>? raw});
+typedef StandaloneMatchHasDefinedTerminalOutcome = bool Function({
+  Map<dynamic, dynamic>? raw,
+});
 
-typedef StandaloneMatchRoundsSavedForAllPlayers =
-    bool Function(Map<dynamic, dynamic> raw);
+typedef StandaloneMatchRoundsSavedForAllPlayers = bool Function(
+  Map<dynamic, dynamic> raw,
+);
 
-typedef StandaloneMatchResolveChallengeId =
-    String Function(Map<dynamic, dynamic> raw);
+typedef StandaloneMatchResolveChallengeId = String Function(
+  Map<dynamic, dynamic> raw,
+);
 
 class StandaloneMatchRatingRequest {
   const StandaloneMatchRatingRequest({

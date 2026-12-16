@@ -94,12 +94,11 @@ typedef DistanceIndexValidator = bool Function(int index);
 
 /// Signature for a function that can determine if any scores
 /// have been saved for an event. Return true if scores exist.
-typedef HasScoresCheck =
-    Future<bool> Function(
-      FirebaseFirestore db,
-      String leagueId,
-      String eventId,
-    );
+typedef HasScoresCheck = Future<bool> Function(
+  FirebaseFirestore db,
+  String leagueId,
+  String eventId,
+);
 
 /// Service for validating and persisting Stations `FormatConfig` to Firestore,
 /// and managing reusable templates under the global/user scopes.
@@ -343,9 +342,9 @@ class FormatConfigService {
       final doc = await _userFlatCol(uid).add(data);
       return doc.id;
     } else {
-      await _userFlatCol(
-        uid,
-      ).doc(templateId).set(data, SetOptions(merge: true));
+      await _userFlatCol(uid)
+          .doc(templateId)
+          .set(data, SetOptions(merge: true));
       return templateId;
     }
   }

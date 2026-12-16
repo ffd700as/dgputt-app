@@ -298,8 +298,7 @@ class _CreateLeagueFormState extends State<CreateLeagueForm> {
       Step(
         title: const InfoHeader(
           text: 'Name',
-          dialogContent:
-              'The title of the Competition.\nThis is visible to everyone.\nPlease keep it appropriate.\nMax 20 characters.',
+          dialogContent: 'The title of the Competition.\nThis is visible to everyone.\nPlease keep it appropriate.\nMax 20 characters.',
         ),
         subtitle: AppText.body(
           'What do you want to name your league?',

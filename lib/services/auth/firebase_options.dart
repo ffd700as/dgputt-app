@@ -61,8 +61,7 @@ class DefaultFirebaseOptions {
     projectId: 'dgputt-e5c4f',
     databaseURL: 'https://dgputt-e5c4f.firebaseio.com',
     storageBucket: 'dgputt-e5c4f.appspot.com',
-    iosClientId:
-        '170234921873-qsubb1rh14frfhh0mioqeb3cbf5noc7s.apps.googleusercontent.com',
+    iosClientId: '170234921873-qsubb1rh14frfhh0mioqeb3cbf5noc7s.apps.googleusercontent.com',
     iosBundleId: 'com.erlenjohnsen.dgputt',
   );
 }

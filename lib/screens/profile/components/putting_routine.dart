@@ -147,9 +147,8 @@ class _PuttingRoutineState extends State<PuttingRoutine> {
                                   );
                                   titleController.clear();
                                   routineController.clear();
-                                  FocusScope.of(
-                                    context,
-                                  ).requestFocus(FocusNode());
+                                  FocusScope.of(context)
+                                      .requestFocus(FocusNode());
                                   showSuccessSnackbar(
                                     'Step added',
                                     'A new Step was added to your routine',

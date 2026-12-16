@@ -447,9 +447,8 @@ class _GlobalTotalsCardState extends State<GlobalTotalsCard> {
                       : widget.level == 'year'
                       ? dateModel.year.toString()
                       : widget.level == 'month'
-                      ? DateFormat(
-                          'MMM, yyyy',
-                        ).format(DateTime(dateModel.year, dateModel.month))
+                      ? DateFormat('MMM, yyyy')
+                            .format(DateTime(dateModel.year, dateModel.month))
                       : DateFormat('MMM d, yyyy').format(
                           DateTime(
                             dateModel.year,

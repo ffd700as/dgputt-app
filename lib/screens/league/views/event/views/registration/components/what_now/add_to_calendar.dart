@@ -33,12 +33,11 @@ class AddToCalendar extends StatelessWidget {
     final String loc = Platform.localeName;
 
     String formattedDate = !loc.endsWith('US')
-        ? DateFormat(
-            'MMM d y,',
-          ).add_jm().format(DateTime.parse(v.activeEvent!.date!))
-        : DateFormat(
-            'dd.MMM.y HH:mm',
-          ).format(DateTime.parse(v.activeEvent!.date!));
+        ? DateFormat('MMM d y,')
+              .add_jm()
+              .format(DateTime.parse(v.activeEvent!.date!))
+        : DateFormat('dd.MMM.y HH:mm')
+              .format(DateTime.parse(v.activeEvent!.date!));
     Event calendarEvent = _createCalendarEvent(v.activeEvent!);
 
     bool lessThan6Hours = v.days == 0 && v.hours < 6;

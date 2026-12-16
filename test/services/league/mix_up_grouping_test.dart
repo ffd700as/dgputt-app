@@ -33,9 +33,8 @@ int _repeatPairs(List<List<int>> played, int r) {
   for (int a = 0; a < units; a++) {
     for (int b = a + 1; b < units; b++) {
       if (played[r][a] != played[r][b]) continue;
-      if ([
-        for (int q = 0; q < r; q++) played[q][a] == played[q][b],
-      ].any((x) => x)) {
+      if ([for (int q = 0; q < r; q++) played[q][a] == played[q][b]]
+          .any((x) => x)) {
         repeats++;
       }
     }

@@ -190,8 +190,7 @@ class PuttsHitsComparisonGraphState extends State<PuttsHitsComparisonGraph> {
           index: _isGraphView ? 0 : 1,
           children: [
             TickerMode(
-              enabled:
-                  false, // disable animations to avoid mutating disposed render objects
+              enabled: false, // disable animations to avoid mutating disposed render objects
               child: SfCartesianChart(
                 key: const ValueKey<String>('ph-chart'),
                 enableAxisAnimation: false,

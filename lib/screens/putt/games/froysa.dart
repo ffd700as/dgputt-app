@@ -529,8 +529,7 @@ class _FroysaState extends State<Froysa>
                         shrinkWrap: true,
                         gridDelegate:
                             const SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount:
-                                  4, // Adjusted to 4 since only 4 distances are used
+                              crossAxisCount: 4, // Adjusted to 4 since only 4 distances are used
                               childAspectRatio: 1 / 2,
                               crossAxisSpacing: 5,
                             ),

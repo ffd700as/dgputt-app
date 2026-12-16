@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+
 import 'basket_grid.dart';
+
 import 'package:dgputt/design_system/app_theme_extension.dart';
 
 /// Widget that lets the user tap anywhere on the basket image. It returns the

@@ -36,18 +36,16 @@ class PdgaLink extends StatelessWidget {
                               padding: const EdgeInsets.all(8.0),
                               child: AppButton.primary(
                                 label: 'Unlink your PDGA account',
-                                onPressed:
-                                    (() async {
-                                          await value.unlinkPdga(context);
-                                          if (context.mounted) {
-                                            showSuccessSnackbar(
-                                              'Link removed',
-                                              'Your dgputt- and PDGA accounts are successfully unlinked.',
-                                              context,
-                                            );
-                                          }
-                                        })
-                                        as void Function()?,
+                                onPressed: (() async {
+                                  await value.unlinkPdga(context);
+                                  if (context.mounted) {
+                                    showSuccessSnackbar(
+                                      'Link removed',
+                                      'Your dgputt- and PDGA accounts are successfully unlinked.',
+                                      context,
+                                    );
+                                  }
+                                }) as void Function()?,
                                 icon: Icons.link_off,
                                 isLoading: false,
                               ),

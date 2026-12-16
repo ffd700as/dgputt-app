@@ -188,9 +188,8 @@ class _TotalsCardState extends State<TotalsCard> {
         : widget.level == 'month'
         ? kLightPurpleC
         : context.appColors.success;
-    final totalsDefaultView = Provider.of<ProgressProvider>(
-      context,
-    ).totalsDefaultView;
+    final totalsDefaultView = Provider.of<ProgressProvider>(context)
+        .totalsDefaultView;
     // Memoize data lookups for this build
     final hitsPerDst = totalsState.getData('hitsPerDst');
     final puttsPerDst = totalsState.getData('puttsPerDst');

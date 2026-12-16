@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+
 import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/design_system/horizontal_gap.dart';
 import 'package:dgputt/design_system/app_button.dart';
@@ -2040,9 +2041,8 @@ class _RegisterScoreScoresState extends State<RegisterScoreScores> {
       }
       final List<int> keptHits = List<int>.from(r.hitsPerSequence!);
       final int total = _weightedTotalHits(keptHits, r.madePerSequence);
-      final int totalPutts = List<int>.from(
-        r.puttsPerSequence!,
-      ).fold<int>(0, (sum, e) => sum + e);
+      final int totalPutts = List<int>.from(r.puttsPerSequence!)
+          .fold<int>(0, (sum, e) => sum + e);
       await _updatePlayerRound(uid, r, total, totalPutts, clearDnfDns: true);
     }
   }

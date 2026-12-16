@@ -32,8 +32,10 @@ typedef StationsTemplateSaveHandler =
 typedef StationsTemplateDeleteHandler =
     Future<StationsTemplateListResult> Function(String templateId);
 
-typedef StationsTemplateSelectionHandler =
-    void Function(String? templateId, FormatConfig cfg);
+typedef StationsTemplateSelectionHandler = void Function(
+  String? templateId,
+  FormatConfig cfg,
+);
 typedef StationsConfigChangedHandler = void Function(FormatConfig cfg);
 
 typedef StationsApplyHandler = Future<void> Function(FormatConfig cfg);

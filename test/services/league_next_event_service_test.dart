@@ -267,32 +267,38 @@ void main() {
     };
 
     test('picks the soonest event that has not passed', () {
-      final String? id =
-          LeagueNextEventService.pickNextEventId(<String, dynamic>{
-            'later': summary('2026-06-01T18:00:00.000'),
-            'soonest': summary('2026-05-12T18:00:00.000'),
-            'middle': summary('2026-05-20T18:00:00.000'),
-          }, now);
+      final String? id = LeagueNextEventService.pickNextEventId(
+        <String, dynamic>{
+          'later': summary('2026-06-01T18:00:00.000'),
+          'soonest': summary('2026-05-12T18:00:00.000'),
+          'middle': summary('2026-05-20T18:00:00.000'),
+        },
+        now,
+      );
       expect(id, 'soonest');
     });
 
     test('ignores events that are already past', () {
-      final String? id =
-          LeagueNextEventService.pickNextEventId(<String, dynamic>{
-            'lastWeek': summary('2026-05-01T18:00:00.000'),
-            'next': summary('2026-05-20T18:00:00.000'),
-          }, now);
+      final String? id = LeagueNextEventService.pickNextEventId(
+        <String, dynamic>{
+          'lastWeek': summary('2026-05-01T18:00:00.000'),
+          'next': summary('2026-05-20T18:00:00.000'),
+        },
+        now,
+      );
       expect(id, 'next');
     });
 
     test('an event earlier today still counts, matching isUpcoming', () {
       // The leagues page shows it as Finished for the rest of the day rather
       // than jumping to the following event.
-      final String? id =
-          LeagueNextEventService.pickNextEventId(<String, dynamic>{
-            'thisMorning': summary('2026-05-10T09:00:00.000'),
-            'next': summary('2026-05-20T18:00:00.000'),
-          }, now);
+      final String? id = LeagueNextEventService.pickNextEventId(
+        <String, dynamic>{
+          'thisMorning': summary('2026-05-10T09:00:00.000'),
+          'next': summary('2026-05-20T18:00:00.000'),
+        },
+        now,
+      );
       expect(id, 'thisMorning');
     });
 
@@ -388,21 +394,25 @@ void main() {
     };
 
     test('prefers an upcoming event over any past one', () {
-      final String? id =
-          LeagueNextEventService.pickCachedEventId(<String, dynamic>{
-            'lastWeek': summary('2026-05-01T18:00:00.000'),
-            'next': summary('2026-05-20T18:00:00.000'),
-          }, now);
+      final String? id = LeagueNextEventService.pickCachedEventId(
+        <String, dynamic>{
+          'lastWeek': summary('2026-05-01T18:00:00.000'),
+          'next': summary('2026-05-20T18:00:00.000'),
+        },
+        now,
+      );
       expect(id, 'next');
     });
 
     test('falls back to the most recent past event', () {
-      final String? id =
-          LeagueNextEventService.pickCachedEventId(<String, dynamic>{
-            'firstEver': summary('2024-03-01T18:00:00.000'),
-            'lastOne': summary('2026-04-28T18:00:00.000'),
-            'middle': summary('2025-09-09T18:00:00.000'),
-          }, now);
+      final String? id = LeagueNextEventService.pickCachedEventId(
+        <String, dynamic>{
+          'firstEver': summary('2024-03-01T18:00:00.000'),
+          'lastOne': summary('2026-04-28T18:00:00.000'),
+          'middle': summary('2025-09-09T18:00:00.000'),
+        },
+        now,
+      );
       expect(id, 'lastOne');
     });
 

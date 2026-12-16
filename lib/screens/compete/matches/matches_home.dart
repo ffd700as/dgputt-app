@@ -16,6 +16,7 @@ import 'package:dgputt/screens/compete/matches/new_match_screen.dart';
 import 'package:dgputt/screens/compete/widgets/compete_upgrade_sheet.dart';
 import 'package:dgputt/services/compete/compete_match_service.dart';
 import 'package:dgputt/services/compete/match_challenge_service.dart';
+
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
@@ -111,9 +112,8 @@ class _MatchesHomeState extends State<MatchesHome> {
       showCompeteUpgradeSheet(context, modeLabel: 'matches');
       return;
     }
-    Navigator.of(
-      context,
-    ).push(MaterialPageRoute(builder: (_) => const NewMatchScreen()));
+    Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const NewMatchScreen()));
   }
 
   @override
@@ -875,9 +875,8 @@ class _MatchesHomeState extends State<MatchesHome> {
   }
 
   String _recentMatchDateLabel(_ChallengeCardData match) {
-    return DateFormat(
-      'MMM d',
-    ).format(DateTime.fromMillisecondsSinceEpoch(match.updatedAt));
+    return DateFormat('MMM d')
+        .format(DateTime.fromMillisecondsSinceEpoch(match.updatedAt));
   }
 
   bool _userWonMatch(

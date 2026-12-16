@@ -116,9 +116,8 @@ void main() {
 
     test('max attempts survive a write and a read, cleaned to a choice', () {
       expect(
-        FormatConfig.fromJson(
-          _cfg.copyWith(gauntletMaxAttempts: 20).toJson(),
-        ).gauntletMaxAttempts,
+        FormatConfig.fromJson(_cfg.copyWith(gauntletMaxAttempts: 20).toJson())
+            .gauntletMaxAttempts,
         20,
       );
       expect(FormatConfig.cleanGauntletMaxAttempts(12), 15);
@@ -294,9 +293,8 @@ void main() {
 
     test('the ladder setting is stored', () {
       expect(
-        FormatConfig.fromJson(
-          _cfg.copyWith(gauntletLadder: true).toJson(),
-        ).gauntletLadder,
+        FormatConfig.fromJson(_cfg.copyWith(gauntletLadder: true).toJson())
+            .gauntletLadder,
         isTrue,
       );
     });

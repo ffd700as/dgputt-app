@@ -79,9 +79,8 @@ class JylyList extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             AppText.bodySmall(
-              DateFormat(
-                'MMM, yyyy',
-              ).format(DateTime(DateTime.now().year, DateTime.now().month)),
+              DateFormat('MMM, yyyy')
+                  .format(DateTime(DateTime.now().year, DateTime.now().month)),
               color: context.appColors.onSecondary,
             ),
             Row(

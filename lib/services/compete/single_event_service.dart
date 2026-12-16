@@ -68,12 +68,13 @@ class SingleEventService {
     String eventId,
   ) async {
     final DatabaseReference eventRef = singleEventsRef.child(eventId);
-    final List<DataSnapshot> snapshots =
-        await Future.wait<DataSnapshot>(<Future<DataSnapshot>>[
-          eventRef.child('admins').get(),
-          eventRef.child('usePin').get(),
-          eventRef.child('pin').get(),
-        ]);
+    final List<DataSnapshot> snapshots = await Future.wait<DataSnapshot>(
+      <Future<DataSnapshot>>[
+        eventRef.child('admins').get(),
+        eventRef.child('usePin').get(),
+        eventRef.child('pin').get(),
+      ],
+    );
 
     final dynamic rawAdmins = snapshots[0].value;
     return (

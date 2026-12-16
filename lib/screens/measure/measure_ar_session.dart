@@ -957,9 +957,8 @@ class MeasureArSession {
     // Re-expressing the origin makes any pending jump target stale.
     _pendingOriginJump = null;
     _originAnchorId = anchorId;
-    _originLocal = Matrix4.inverted(
-      plane.transform,
-    ).transform3(Vector3.copy(origin));
+    _originLocal = Matrix4.inverted(plane.transform)
+        .transform3(Vector3.copy(origin));
   }
 
   /// Binds [origin] to the best ground plane at/below it - used when the

@@ -125,9 +125,8 @@ class NewUsers extends StatelessWidget {
                             ],
                           ),
                           subtitle: AppText.bodySmall(
-                            DateFormat(
-                              'HH:mm',
-                            ).format(DateTime.parse(user['created'])),
+                            DateFormat('HH:mm')
+                                .format(DateTime.parse(user['created'])),
                             fontWeight: FontWeight.bold,
                           ),
                         ),

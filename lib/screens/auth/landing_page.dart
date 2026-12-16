@@ -19,18 +19,15 @@ class _LandingPageState extends State<LandingPage> {
   List<Map<String, String>> titleAndText = [
     {
       'title': 'Practice with intent',
-      'text':
-          'Build repeatable routines that mirror real pressure. Every putt you log keeps your sessions focused and measurable.',
+      'text': 'Build repeatable routines that mirror real pressure. Every putt you log keeps your sessions focused and measurable.',
     },
     {
       'title': 'See progress instantly',
-      'text':
-          'Scorecards, streaks, and historical trends surface your strongest ranges and the ones that need love-no spreadsheets required.',
+      'text': 'Scorecards, streaks, and historical trends surface your strongest ranges and the ones that need love-no spreadsheets required.',
     },
     {
       'title': 'Step up with confidence',
-      'text':
-          'Arrive at the course knowing you’ve already put in the reps. dgputt keeps you accountable so every putt feels makeable.',
+      'text': 'Arrive at the course knowing you’ve already put in the reps. dgputt keeps you accountable so every putt feels makeable.',
     },
   ];
   @override
