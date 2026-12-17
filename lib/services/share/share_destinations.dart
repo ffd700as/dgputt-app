@@ -64,8 +64,8 @@ class ShareDestinations {
     try {
       // Album-scoped access: writing into a named album needs more than the
       // add-only grant, so check/request with `toAlbum` to match.
-      if (!await Gal.hasAccess(toAlbum: true)) {
-        if (!await Gal.requestAccess(toAlbum: true)) return false;
+      if (!await Gal.hasPermission(toAlbum: true)) {
+        if (!await Gal.requestPermission(toAlbum: true)) return false;
       }
       await Gal.putImageBytes(pngBytes, album: album);
       return true;

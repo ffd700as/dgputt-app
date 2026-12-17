@@ -168,8 +168,10 @@ class SingleEventsProvider extends ChangeNotifier {
           permission == LocationPermission.whileInUse) {
         _locationPermissionDeniedForever = false;
         final pos = await Geolocator.getCurrentPosition(
-          desiredAccuracy: LocationAccuracy.high,
-          timeLimit: const Duration(seconds: 10),
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.high,
+            timeLimit: Duration(seconds: 10),
+          ),
         );
         _userLat = pos.latitude;
         _userLng = pos.longitude;
@@ -201,8 +203,10 @@ class SingleEventsProvider extends ChangeNotifier {
       if (permission == LocationPermission.always ||
           permission == LocationPermission.whileInUse) {
         final pos = await Geolocator.getCurrentPosition(
-          desiredAccuracy: LocationAccuracy.high,
-          timeLimit: const Duration(seconds: 5),
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.high,
+            timeLimit: Duration(seconds: 5),
+          ),
         );
         _locationPermissionDeniedForever = false;
         _userLat = pos.latitude;
