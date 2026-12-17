@@ -220,8 +220,10 @@ class LeaguesProvider extends ChangeNotifier {
           permission == LocationPermission.whileInUse) {
         _locationPermissionDeniedForever = false;
         final Position position = await Geolocator.getCurrentPosition(
-          desiredAccuracy: LocationAccuracy.high,
-          timeLimit: const Duration(seconds: 10),
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.high,
+            timeLimit: Duration(seconds: 10),
+          ),
         );
         _userLat = position.latitude;
         _userLng = position.longitude;
@@ -253,8 +255,10 @@ class LeaguesProvider extends ChangeNotifier {
         return;
       }
       final Position position = await Geolocator.getCurrentPosition(
-        desiredAccuracy: LocationAccuracy.high,
-        timeLimit: const Duration(seconds: 5),
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 5),
+        ),
       );
       _locationPermissionDeniedForever = false;
       _userLat = position.latitude;

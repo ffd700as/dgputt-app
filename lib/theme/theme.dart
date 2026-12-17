@@ -42,7 +42,25 @@ ThemeData buildAppTheme(Brightness brightness, FlutterView view) {
     colorScheme: baseColorScheme,
   );
 
-  final textTheme = GoogleFonts.interTextTheme(base.textTheme);
+  // GoogleFonts.interTextTheme uses material_ui's TextTheme.
+  final baseTextTheme = base.textTheme;
+  final textTheme = TextTheme(
+    displayLarge: GoogleFonts.inter(textStyle: baseTextTheme.displayLarge),
+    displayMedium: GoogleFonts.inter(textStyle: baseTextTheme.displayMedium),
+    displaySmall: GoogleFonts.inter(textStyle: baseTextTheme.displaySmall),
+    headlineLarge: GoogleFonts.inter(textStyle: baseTextTheme.headlineLarge),
+    headlineMedium: GoogleFonts.inter(textStyle: baseTextTheme.headlineMedium),
+    headlineSmall: GoogleFonts.inter(textStyle: baseTextTheme.headlineSmall),
+    titleLarge: GoogleFonts.inter(textStyle: baseTextTheme.titleLarge),
+    titleMedium: GoogleFonts.inter(textStyle: baseTextTheme.titleMedium),
+    titleSmall: GoogleFonts.inter(textStyle: baseTextTheme.titleSmall),
+    bodyLarge: GoogleFonts.inter(textStyle: baseTextTheme.bodyLarge),
+    bodyMedium: GoogleFonts.inter(textStyle: baseTextTheme.bodyMedium),
+    bodySmall: GoogleFonts.inter(textStyle: baseTextTheme.bodySmall),
+    labelLarge: GoogleFonts.inter(textStyle: baseTextTheme.labelLarge),
+    labelMedium: GoogleFonts.inter(textStyle: baseTextTheme.labelMedium),
+    labelSmall: GoogleFonts.inter(textStyle: baseTextTheme.labelSmall),
+  );
   final colors = isLight ? AppColorsTheme.light() : AppColorsTheme.dark();
 
   final withExtensions = base.copyWith(
