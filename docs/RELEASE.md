@@ -50,7 +50,7 @@ Branch from `main` (`hotfix/...`), bump the patch version in `pubspec.yaml`, PR 
 | ---- | ----- |
 | `BUILD_OFFSET` | Start of the build numbers, above the last build in the stores (default `400`). Raise it if the repo is ever recreated. |
 | `WEAR_INTERNAL_TRACK` / `WEAR_PROD_TRACK` | Wear OS track names in Play (defaults `wear:internal` / `wear:production`) |
-| `XCODE_VERSION` | Optional, pins Xcode on the runner |
+| `XCODE_VERSION` | Optional. Pins the Xcode version on the iOS runner (`xcode-27` image). Unset means the latest stable Xcode on that image. |
 
 **Secrets** (*Settings → Secrets and variables → Actions → Secrets*)
 
