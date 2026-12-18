@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/screens/paywall/info_tile.dart';
 import 'package:dgputt/services/auth/auth_service.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';

@@ -1,7 +1,7 @@
 import 'package:dgputt/components/bottomsheet_scrollcontrolled.dart';
 import 'package:dgputt/components/games/summary/summary_guide.dart';
 import 'package:dgputt/providers/home_screen_provider.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'package:dgputt/design_system/app_text.dart';

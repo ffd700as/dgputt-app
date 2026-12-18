@@ -5,7 +5,7 @@ import 'package:dgputt/screens/compete/matches/sevens_match_screen.dart';
 import 'package:dgputt/screens/league/views/event/cornhole/cornhole_register_score.dart';
 import 'package:dgputt/services/compete/compete_match_service.dart';
 import 'package:firebase_database/firebase_database.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class MatchFormatRegistry {
   const MatchFormatRegistry._();

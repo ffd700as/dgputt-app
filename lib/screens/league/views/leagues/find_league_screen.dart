@@ -4,7 +4,7 @@ import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/providers/league/leagues_provider.dart';
 import 'package:dgputt/screens/league/views/leagues/components/active_leagues.dart';
 import 'package:dgputt/screens/league/views/leagues/components/all_leagues.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 class FindLeagueScreen extends StatefulWidget {

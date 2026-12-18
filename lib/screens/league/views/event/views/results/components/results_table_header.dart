@@ -1,5 +1,5 @@
 import 'package:dgputt/design_system/app_text.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Column geometry shared by the results rows and their header.
 ///

@@ -1,7 +1,7 @@
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/screens/admin/head2head/chat/messages.dart';
 import 'package:dgputt/screens/admin/head2head/chat/new_message.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class Chat extends StatelessWidget {
   const Chat({super.key});

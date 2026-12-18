@@ -63,6 +63,7 @@ dependencies:
   # Syncfusion Charts' own LoadingIndicator. Remove the cap once the installed
   # Syncfusion Charts version fixes the collision and builds with 1.14 or newer.
   material_ui: ">=1.0.0 <1.14.0"
+  cupertino_ui: ^1.0.0
   fl_chart: ^1.3.2
 
   # Other

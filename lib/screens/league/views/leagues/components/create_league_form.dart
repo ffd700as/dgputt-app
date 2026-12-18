@@ -12,7 +12,7 @@ import 'package:dgputt/providers/league/leagues_provider.dart';
 import 'package:dgputt/screens/league/views/league/league.dart';
 import 'package:dgputt/services/countries/countries.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';

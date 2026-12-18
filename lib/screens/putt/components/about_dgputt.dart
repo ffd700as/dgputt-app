@@ -4,7 +4,7 @@ import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/horizontal_gap.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/providers/home_screen_provider.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 class AboutDgputt extends StatelessWidget {

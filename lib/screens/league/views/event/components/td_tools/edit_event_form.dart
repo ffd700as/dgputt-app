@@ -17,7 +17,7 @@ import 'package:dgputt/providers/league_event_provider.dart';
 import 'package:dgputt/providers/setting_provider.dart';
 import 'package:dgputt/screens/league/components/form_element_container.dart';
 import 'package:dgputt/screens/league/views/event/components/td_tools/delete_event.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:dgputt/components/flex_end_date_field.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';

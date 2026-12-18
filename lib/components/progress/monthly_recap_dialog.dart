@@ -11,7 +11,7 @@ import 'package:dgputt/providers/revenuecat_provider.dart';
 import 'package:dgputt/screens/paywall/subscribe_body.dart';
 import 'package:dgputt/services/countries/countries.dart';
 import 'package:dgputt/services/data/db_service.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 /// The month's recap, shown on the first app open of a new month and reachable

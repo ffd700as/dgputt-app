@@ -1,7 +1,7 @@
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/screens/measure/widgets/measure_overlay_card.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Which trust problem the warning describes.
 enum MeasureWarningKind {

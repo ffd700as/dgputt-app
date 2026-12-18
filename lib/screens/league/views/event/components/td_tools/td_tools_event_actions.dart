@@ -7,7 +7,7 @@ import 'package:dgputt/screens/league/views/event/components/td_tools/add_player
 import 'package:dgputt/screens/league/views/event/components/td_tools/manage_players.dart';
 import 'package:dgputt/screens/league/views/event/components/td_tools/edit_event_form.dart';
 import 'package:dgputt/screens/league/views/event/components/td_tools/send_message_to_players.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/screens/league/views/event/components/td_tools/finish_event_flow.dart';

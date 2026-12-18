@@ -3,7 +3,7 @@ import 'package:dgputt/components/games/statscard.dart';
 import 'package:dgputt/screens/more/components/list_header.dart';
 import 'package:dgputt/screens/round/views/rounds/components/share_round_sheet.dart';
 import 'package:dgputt/utils/putt_points.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:dgputt/models/round/round.dart';
 import 'package:dgputt/models/round/course_layout.dart';
 import 'package:syncfusion_flutter_charts/charts.dart';

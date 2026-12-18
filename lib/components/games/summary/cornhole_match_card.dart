@@ -4,7 +4,7 @@ import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/horizontal_gap.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/services/data/cornhole_match_service.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The cornhole summary's centrepiece: the match read as a *matchup* rather
 /// than a score. A verdict line sized to how likely the result was, the

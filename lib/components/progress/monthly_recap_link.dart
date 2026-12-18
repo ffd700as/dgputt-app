@@ -6,7 +6,7 @@ import 'package:dgputt/models/monthly_recap.dart';
 import 'package:dgputt/providers/progress_provider.dart';
 import 'package:dgputt/services/data/monthly_recap_trigger.dart';
 import 'package:dgputt/utils/monthly_recap_format.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 /// Entry point to the monthly recap from the progress tab - the way back to a

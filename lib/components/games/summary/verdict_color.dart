@@ -1,6 +1,6 @@
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/services/data/normal_range_service.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The colour a result carries when read against the player's normal range:
 /// green inside it, orange on the wrong side of it, blue on the good side,

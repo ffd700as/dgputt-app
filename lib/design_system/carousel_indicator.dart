@@ -1,5 +1,5 @@
 import 'package:dgputt/design_system/app_theme_extension.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Row of dots showing the position within an auto-advancing carousel.
 class CarouselIndicator extends StatelessWidget {

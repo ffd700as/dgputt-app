@@ -14,7 +14,7 @@ import 'package:dgputt/screens/league/views/leagues/components/upcoming_event_ac
 import 'package:dgputt/screens/league/views/event/event.dart';
 import 'package:dgputt/screens/league/views/league/league.dart';
 import 'package:firebase_database/firebase_database.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 /// The next event of every followed league, soonest first.

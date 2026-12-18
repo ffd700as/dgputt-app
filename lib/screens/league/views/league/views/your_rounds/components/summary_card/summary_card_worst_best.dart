@@ -1,6 +1,6 @@
 import 'package:dgputt/providers/league/active_league/your_rounds_provider.dart';
 import 'package:dgputt/screens/league/views/league/views/components/worst_best_row_details.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 

@@ -15,7 +15,7 @@ import 'package:dgputt/models/league_event_enums.dart';
 import 'package:dgputt/providers/league/active_league/active_league_provider.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:dgputt/providers/setting_provider.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:dgputt/components/flex_end_date_field.dart';
 import 'package:dgputt/utils/flex_window_format.dart';
 import 'package:flutter/services.dart';

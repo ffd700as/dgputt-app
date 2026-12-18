@@ -4,7 +4,7 @@ import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/models/event_location.dart';
 import 'package:dgputt/services/google_maps_key.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Callback when location value changes.
 typedef LocationChanged = void Function(EventLocation?);

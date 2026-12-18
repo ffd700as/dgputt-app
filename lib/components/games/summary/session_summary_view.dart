@@ -7,7 +7,7 @@ import 'package:dgputt/design_system/horizontal_gap.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/models/game_identity.dart';
 import 'package:dgputt/services/data/round_summary_service.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The post-round summary body: how the round compares with the player's
 /// norm, and what it moved forward.

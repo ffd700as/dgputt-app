@@ -13,7 +13,7 @@ import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/models/badge_progress.dart';
 import 'package:dgputt/models/game_identity.dart';
 import 'package:dgputt/services/data/badge_service.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart' show FontLoader, rootBundle;
 import 'package:flutter_test/flutter_test.dart';
 

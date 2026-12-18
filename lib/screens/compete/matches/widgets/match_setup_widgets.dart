@@ -4,7 +4,7 @@ import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/horizontal_gap.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/services/compete/match_setup_service.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The vocabulary a match is set up in: sections, headings, the chips a choice
 /// is made from, the distance picker, and the opponent list.

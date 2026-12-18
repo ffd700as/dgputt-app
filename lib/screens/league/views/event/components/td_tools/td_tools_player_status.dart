@@ -1,7 +1,7 @@
 import 'package:dgputt/models/round.dart';
 import 'package:dgputt/models/league_models.dart';
 import 'package:dgputt/providers/league_event_provider.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:dgputt/screens/league/views/event/views/registration/components/join_group_view.dart';
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';

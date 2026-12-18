@@ -3,7 +3,7 @@ import 'package:dgputt/models/round.dart';
 import 'package:dgputt/providers/league_event_provider.dart';
 import 'package:dgputt/screens/league/views/event/views/results/components/results_division_badge.dart';
 import 'package:dgputt/utils/color_tools.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';

@@ -1,5 +1,5 @@
 import 'package:dgputt/screens/progress/components/daily_streak.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:dgputt/providers/progress_provider.dart';
 import 'package:dgputt/providers/setting_provider.dart';

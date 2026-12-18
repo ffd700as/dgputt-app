@@ -20,7 +20,7 @@ import 'package:dgputt/theme/widgets/switch_theme.dart';
 import 'package:dgputt/theme/widgets/text_selection_theme.dart';
 import 'package:dgputt/theme/widgets/time_picker_theme.dart';
 import 'package:dgputt/theme/widgets/toggle_buttons_theme.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../design_system/app_dimensions_theme.dart';
@@ -42,25 +42,7 @@ ThemeData buildAppTheme(Brightness brightness, FlutterView view) {
     colorScheme: baseColorScheme,
   );
 
-  // GoogleFonts.interTextTheme uses material_ui's TextTheme.
-  final baseTextTheme = base.textTheme;
-  final textTheme = TextTheme(
-    displayLarge: GoogleFonts.inter(textStyle: baseTextTheme.displayLarge),
-    displayMedium: GoogleFonts.inter(textStyle: baseTextTheme.displayMedium),
-    displaySmall: GoogleFonts.inter(textStyle: baseTextTheme.displaySmall),
-    headlineLarge: GoogleFonts.inter(textStyle: baseTextTheme.headlineLarge),
-    headlineMedium: GoogleFonts.inter(textStyle: baseTextTheme.headlineMedium),
-    headlineSmall: GoogleFonts.inter(textStyle: baseTextTheme.headlineSmall),
-    titleLarge: GoogleFonts.inter(textStyle: baseTextTheme.titleLarge),
-    titleMedium: GoogleFonts.inter(textStyle: baseTextTheme.titleMedium),
-    titleSmall: GoogleFonts.inter(textStyle: baseTextTheme.titleSmall),
-    bodyLarge: GoogleFonts.inter(textStyle: baseTextTheme.bodyLarge),
-    bodyMedium: GoogleFonts.inter(textStyle: baseTextTheme.bodyMedium),
-    bodySmall: GoogleFonts.inter(textStyle: baseTextTheme.bodySmall),
-    labelLarge: GoogleFonts.inter(textStyle: baseTextTheme.labelLarge),
-    labelMedium: GoogleFonts.inter(textStyle: baseTextTheme.labelMedium),
-    labelSmall: GoogleFonts.inter(textStyle: baseTextTheme.labelSmall),
-  );
+  final textTheme = GoogleFonts.interTextTheme(base.textTheme);
   final colors = isLight ? AppColorsTheme.light() : AppColorsTheme.dark();
 
   final withExtensions = base.copyWith(

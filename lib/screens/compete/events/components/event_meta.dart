@@ -6,7 +6,7 @@ import 'package:dgputt/models/league_event_enums.dart';
 import 'package:dgputt/models/single_event_models.dart';
 import 'package:dgputt/providers/setting_provider.dart';
 import 'package:dgputt/utils/distance_format.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:dgputt/utils/flex_window_format.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';

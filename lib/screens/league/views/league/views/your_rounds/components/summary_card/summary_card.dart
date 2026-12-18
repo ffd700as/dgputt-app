@@ -2,7 +2,7 @@ import 'package:dgputt/screens/league/views/league/views/your_rounds/components/
 import 'package:dgputt/screens/league/views/league/views/your_rounds/components/summary_card/summary_card_summary_trailing.dart';
 import 'package:dgputt/screens/league/views/league/views/your_rounds/components/summary_card/summary_card_table.dart';
 import 'package:dgputt/screens/league/views/league/views/your_rounds/components/summary_card/summary_card_worst_best.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';

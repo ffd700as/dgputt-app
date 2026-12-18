@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Application color palette backed by semantic tokens tuned for accessibility.
 class AppColorsTheme extends ThemeExtension<AppColorsTheme> {

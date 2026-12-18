@@ -6,7 +6,7 @@ import 'package:dgputt/components/error_snackbar.dart';
 import 'package:dgputt/design_system/app_button.dart';
 import 'package:dgputt/screens/paywall/info_tile.dart';
 import 'package:dgputt/root.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/design_system/app_text.dart';

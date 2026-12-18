@@ -1,6 +1,6 @@
 import 'package:dgputt/components/progress/monthly_recap_link.dart';
 import 'package:dgputt/screens/paywall/subscribe_body.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 
 class FreePlanView extends StatelessWidget {

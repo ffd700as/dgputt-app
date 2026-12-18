@@ -7,7 +7,7 @@ import 'package:dgputt/services/data/db_service.dart';
 // import 'package:dgputt/theme/size_config.dart';
 import 'package:dgputt/utils/futures.dart';
 import 'package:dgputt/utils/string_extensions.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 // import 'package:syncfusion_flutter_charts/charts.dart';
 import 'package:provider/provider.dart';

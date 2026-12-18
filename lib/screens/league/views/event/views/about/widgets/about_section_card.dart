@@ -3,7 +3,7 @@ import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/screens/league/views/event/views/about/widgets/about_station_card.dart';
 import 'package:dgputt/services/league/event_about_service.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// One About section: a heading, label / value lines, rule bullets and,
 /// for Stations events, a card per station.

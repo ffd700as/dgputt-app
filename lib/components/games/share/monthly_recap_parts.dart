@@ -4,7 +4,7 @@ import 'package:dgputt/design_system/horizontal_gap.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/models/monthly_recap.dart';
 import 'package:dgputt/utils/monthly_recap_format.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The pieces a monthly recap is built from, shared by the share card and the
 /// in-app popup.

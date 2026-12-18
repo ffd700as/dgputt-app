@@ -27,7 +27,7 @@ import 'package:dgputt/services/data/session_highlight_service.dart';
 import 'package:dgputt/theme/size_config.dart';
 import 'package:dgputt/utils/string_extensions.dart';
 import 'package:dgputt/models/game_identity.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:dgputt/services/data/finish_round.dart';
 import 'package:dgputt/components/success_snackbar.dart';

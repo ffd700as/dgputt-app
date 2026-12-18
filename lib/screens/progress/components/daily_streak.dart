@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:dgputt/screens/progress/components/goals_helpers.dart';
 import 'package:dgputt/screens/progress/components/goal_progress_bar.dart';
 import 'package:dgputt/constants/constants.dart';

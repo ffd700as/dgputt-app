@@ -2,7 +2,7 @@ import 'package:dgputt/providers/league_event_provider.dart';
 import 'package:dgputt/screens/league/views/event/components/td_tools/group_setup/group_setup.dart';
 import 'package:dgputt/screens/league/views/event/shared/td_tools/td_setup_checklist.dart';
 import 'package:dgputt/screens/league/views/event/shared/td_tools/td_setup_steps.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Getting a Classic event's first round ready: check in, make teams
 /// (doubles), set up groups (when the TD runs groups), then start.

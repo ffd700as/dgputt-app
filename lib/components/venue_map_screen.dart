@@ -7,7 +7,7 @@ import 'package:dgputt/models/event_location.dart';
 import 'package:dgputt/providers/setting_provider.dart';
 import 'package:dgputt/services/places_service.dart';
 import 'package:dgputt/utils/distance_format.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:provider/provider.dart';

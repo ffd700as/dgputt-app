@@ -21,7 +21,7 @@ import 'package:dgputt/services/data/session_highlight_service.dart';
 import 'package:dgputt/providers/watch_connectivity_provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:dgputt/models/game_identity.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 class Stormputt extends StatefulWidget {

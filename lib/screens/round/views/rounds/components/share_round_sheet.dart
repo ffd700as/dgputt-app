@@ -14,7 +14,7 @@ import 'package:dgputt/providers/profile_provider.dart';
 import 'package:dgputt/providers/pdga_provider.dart';
 import 'package:dgputt/providers/round/course_provider.dart';
 import 'package:dgputt/utils/shot_stats.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:screenshot/screenshot.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/design_system/app_text.dart';

@@ -6,7 +6,7 @@ import 'package:dgputt/components/success_snackbar.dart';
 import 'package:dgputt/models/format_config.dart';
 import 'package:dgputt/screens/league/views/event/components/stations_sheets.dart';
 import 'package:dgputt/services/league/stations/format_config_service.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';

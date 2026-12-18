@@ -3,7 +3,7 @@ import 'package:dgputt/models/single_event_models.dart';
 import 'package:dgputt/providers/single_events_provider.dart';
 import 'package:dgputt/utils/single_event_permissions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 /// Trailing actions for a single event: the follow (star) toggle and, for

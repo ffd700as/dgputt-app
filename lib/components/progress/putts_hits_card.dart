@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:dgputt/providers/progress_games_provider.dart';
 import 'package:dgputt/components/progress/putts_hits_graph_table.dart';

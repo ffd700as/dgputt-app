@@ -6,7 +6,7 @@ import 'package:dgputt/providers/aim_point_provider.dart';
 import 'package:dgputt/providers/setting_provider.dart';
 import 'package:dgputt/screens/round/views/round_page_view/components/scorecard/basket_overlay.dart';
 import 'package:dgputt/utils/shot_stats.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:syncfusion_flutter_charts/charts.dart';
 

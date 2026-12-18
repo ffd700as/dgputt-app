@@ -2,7 +2,7 @@ import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/screens/measure/widgets/measure_overlay_card.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Translucent instruction card over the camera view: a bold lead line,
 /// supporting copy, and optional status/guidance lines.

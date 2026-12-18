@@ -23,7 +23,7 @@ import 'package:dgputt/utils/check_connection.dart';
 import 'package:dgputt/utils/wakelock.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 class PuttView extends StatefulWidget {

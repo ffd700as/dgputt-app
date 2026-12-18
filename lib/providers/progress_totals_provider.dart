@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:dgputt/models/date_model.dart';
 import 'package:dgputt/models/hit_putt_data.dart';
 import 'package:dgputt/services/data/totals_chart_helper.dart';

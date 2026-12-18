@@ -4,7 +4,7 @@ import 'package:dgputt/design_system/horizontal_gap.dart';
 import 'package:dgputt/models/league_models.dart';
 import 'package:dgputt/services/countries/countries.dart';
 import 'package:dgputt/utils/launch_url.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Nationality flag and PDGA number for one player.
 ///

@@ -13,7 +13,7 @@ import 'package:dgputt/services/league/league_event_card_service.dart';
 import 'package:dgputt/services/league/league_last_rated_event_service.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_database/firebase_database.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

@@ -6,7 +6,7 @@ import 'package:dgputt/screens/home/home.dart';
 import 'package:dgputt/services/countries/countries.dart';
 import 'package:dgputt/services/data/db_service.dart';
 import 'package:dgputt/services/data/session_highlight_service.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 /// Shared finish-flow plumbing for the putt game screens.

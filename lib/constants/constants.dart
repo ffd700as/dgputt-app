@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 // colors
 @Deprecated('Use Colors from the design system instead.')

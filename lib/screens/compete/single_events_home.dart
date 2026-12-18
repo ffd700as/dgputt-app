@@ -11,7 +11,7 @@ import 'package:dgputt/screens/compete/events/components/nearby_single_events.da
 import 'package:dgputt/screens/compete/events/components/online_single_events.dart';
 import 'package:dgputt/screens/compete/events/find_single_event_screen.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 class SingleEventsHome extends StatefulWidget {

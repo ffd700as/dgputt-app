@@ -3,7 +3,7 @@ import 'package:dgputt/components/games/share/share_card_shell.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/models/monthly_recap.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The month's recap as a share card - the same fixed sticker the session cards
 /// use, with the month's headline numbers over a distance breakdown.
