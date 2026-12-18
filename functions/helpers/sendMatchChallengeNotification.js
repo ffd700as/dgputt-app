@@ -1,4 +1,4 @@
-const admin = require("./firebaseAdmin");
+const { getPushTargets, sendToTargets } = require("./push");
 
 const ANDROID_CHANNEL_ID = "dgputt_high_priority";
 
@@ -12,26 +12,6 @@ function formatMatchLabel(type) {
       return "JYLY";
     default:
       return "Match";
-  }
-}
-
-async function removeInvalidToken({ firestore, userId, token }) {
-  try {
-    const tokenQuery = await firestore
-      .collection("users")
-      .doc(userId)
-      .collection("fcm_tokens")
-      .where("token", "==", token)
-      .get();
-
-    const deletePromises = tokenQuery.docs.map((doc) => doc.ref.delete());
-    await Promise.all(deletePromises);
-    console.log(`Removed invalid FCM token for ${userId}`);
-  } catch (error) {
-    console.log(
-      `Could not delete invalid FCM token for ${userId}:`,
-      error.message,
-    );
   }
 }
 
@@ -52,22 +32,9 @@ async function sendMatchChallengeNotification({
     return { sent: 0, reason: "invalid_target" };
   }
 
-  const firestore = admin.firestore();
-  const tokensSnapshot = await firestore
-    .collection("users")
-    .doc(targetUid)
-    .collection("fcm_tokens")
-    .get();
+  const targets = await getPushTargets(targetUid);
 
-  const tokens = [];
-  tokensSnapshot.forEach((doc) => {
-    const tokenData = doc.data();
-    if (tokenData.token) {
-      tokens.push(tokenData.token);
-    }
-  });
-
-  if (tokens.length === 0) {
+  if (targets.length === 0) {
     console.log(`No FCM tokens found for challenged user ${targetUid}`);
     return { sent: 0, reason: "no_tokens" };
   }
@@ -113,42 +80,14 @@ async function sendMatchChallengeNotification({
     },
   };
 
-  const results = await Promise.all(
-    tokens.map(async (token) => {
-      try {
-        await admin.messaging().send({
-          ...message,
-          token,
-        });
-        return true;
-      } catch (error) {
-        console.log(
-          `Failed to send match challenge notification to ${targetUid}:`,
-          error.message,
-        );
+  const results = await sendToTargets(targets, message);
 
-        if (
-          error.code === "messaging/invalid-registration-token" ||
-          error.code === "messaging/registration-token-not-registered"
-        ) {
-          await removeInvalidToken({
-            firestore,
-            userId: targetUid,
-            token,
-          });
-        }
-
-        return false;
-      }
-    }),
-  );
-
-  const sent = results.filter(Boolean).length;
+  const sent = results.filter((r) => r.success).length;
   console.log(
-    `Match challenge notification complete for ${targetUid}: ${sent}/${tokens.length} tokens successful`,
+    `Match challenge notification complete for ${targetUid}: ${sent}/${targets.length} tokens successful`,
   );
 
-  return { sent, total: tokens.length };
+  return { sent, total: targets.length };
 }
 
 module.exports = sendMatchChallengeNotification;
