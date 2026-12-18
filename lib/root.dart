@@ -41,14 +41,14 @@ class _RootState extends State<Root> {
       final granted = await NotificationService.instance.requestPermission();
 
       if (granted) {
-        // Get and register token
-        await NotificationService.instance.getToken();
+        // Register with FCM; the FID is saved when FCM reports it
+        await NotificationService.instance.register();
       }
 
       if (kDebugMode) {
         debugPrint('📬 Notifications initialized for user: $userId');
         debugPrint('   Permission granted: $granted');
-        debugPrint('   Token: ${NotificationService.instance.fcmToken}');
+        debugPrint('   FID: ${NotificationService.instance.fid}');
       }
     } catch (e) {
       if (kDebugMode) {

@@ -163,7 +163,7 @@ Realtime Database (main database):
 | `_competeMatches/`, `_matchChallenges/` | Head-to-head matches, ratings (ratings: functions) |
 | `_appConfig`                            | Minimum app version and store links                |
 
-Firestore: `courses`, `courseLayouts`, `users/{uid}/fcm_tokens`, `_leaguestations`, `admins/{uid}`, `leagueAdmins/{leagueId}` (mirrored by a function for Storage rules).
+Firestore: `courses`, `courseLayouts`, `fcm_tokens/{fid}` and `users/{uid}/fcm_tokens/{fid}` (push targets: the app saves `{ type: "fid", fid, userId, platform }`; older docs with `token` and no `type` are legacy and only deleted; send only via `functions/helpers/push.js`, see `docs/NOTIFICATIONS.md`), `_leaguestations`, `admins/{uid}`, `leagueAdmins/{leagueId}` (mirrored by a function for Storage rules).
 
 ---
 
