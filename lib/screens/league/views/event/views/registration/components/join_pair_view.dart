@@ -104,7 +104,7 @@ class JoinPairView extends StatelessWidget {
               padding.bottom,
             ),
             itemCount: candidates.length,
-            separatorBuilder: (_, __) => const VerticalGap.small(),
+            separatorBuilder: (_, _) => const VerticalGap.small(),
             itemBuilder: (context, index) {
               final player = candidates[index];
               final String name = player.displayName ?? player.uid ?? 'Unknown';

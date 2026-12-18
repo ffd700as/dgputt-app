@@ -5,7 +5,7 @@ import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/screens/home/home.dart';
 import 'package:material_ui/material_ui.dart';
 
-showExitDialog(BuildContext context) {
+dynamic showExitDialog(BuildContext context) {
   final colors = context.appColors;
   showDialog(
     context: context,

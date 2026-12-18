@@ -18,7 +18,7 @@ Map<dynamic, dynamic> node({
     'rating': rating,
     'ratedMatchesPlayed': played,
     'createdAt': 1000,
-    if (entries != null) FieldRatingLedger.nodeKey: entries,
+    FieldRatingLedger.nodeKey: ?entries,
   };
 }
 

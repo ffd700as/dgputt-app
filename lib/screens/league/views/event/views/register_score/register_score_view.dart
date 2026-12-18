@@ -878,7 +878,7 @@ class _RegisterScoreViewState extends State<RegisterScoreView> {
     return list.last;
   }
 
-  void updatePageIndex(newPageIndex) {
+  void updatePageIndex(dynamic newPageIndex) {
     setState(() {
       pageIndex = newPageIndex;
     });

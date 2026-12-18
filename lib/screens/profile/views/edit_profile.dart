@@ -30,7 +30,7 @@ class _EditProfileState extends State<EditProfile> {
   String? selectedCountry;
   bool isSavingCountry = false;
 
-  updateDisplayName() async {
+  dynamic updateDisplayName() async {
     FocusScope.of(context).unfocus();
     setState(() {
       isLoading = true;

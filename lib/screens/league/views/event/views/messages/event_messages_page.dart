@@ -63,7 +63,7 @@ class _EventMessagesPageState extends State<EventMessagesPage> {
           return ListView.separated(
             padding: const EdgeInsets.all(16),
             itemCount: messages.length,
-            separatorBuilder: (_, __) => const VerticalGap.small(),
+            separatorBuilder: (_, _) => const VerticalGap.small(),
             itemBuilder: (context, index) {
               final message = messages[index];
               final bool isHighlighted =

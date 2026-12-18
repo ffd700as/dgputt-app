@@ -520,7 +520,7 @@ class MatchCard extends StatelessWidget {
                         (tieBreakSequenceCount > 0
                             ? tieBreakSequenceCount + 1
                             : 0),
-                    separatorBuilder: (_, __) => Divider(
+                    separatorBuilder: (_, _) => Divider(
                       height: 10,
                       thickness: 0.5,
                       color: context.appColors.textPrimary.withValues(

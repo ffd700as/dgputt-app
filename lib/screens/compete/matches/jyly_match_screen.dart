@@ -1283,7 +1283,7 @@ class _JylyMatchScreenState extends State<JylyMatchScreen> {
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: horizontalPadding),
             itemCount: itemCount,
-            separatorBuilder: (_, __) => const HorizontalGap.tiny(),
+            separatorBuilder: (_, _) => const HorizontalGap.tiny(),
             itemBuilder: (context, i) {
               final bool isActive = i == _selectedSetPage;
               final Color color = isActive

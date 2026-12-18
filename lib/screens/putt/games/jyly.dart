@@ -252,7 +252,7 @@ class _JylyState extends State<Jyly>
     });
   }
 
-  bool canPop(canItPop) {
+  bool canPop(dynamic canItPop) {
     if (gameInit == 0) {
       Navigator.pushAndRemoveUntil(
         context,

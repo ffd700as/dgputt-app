@@ -20,7 +20,7 @@ class Root extends StatefulWidget {
 class _RootState extends State<Root> {
   bool _pendingNotificationHandled = false;
 
-  readyRevenueCat() async {
+  dynamic readyRevenueCat() async {
     await PurchaseApi.init();
 
     if (!mounted) return;

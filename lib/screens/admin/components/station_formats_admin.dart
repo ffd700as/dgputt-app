@@ -222,7 +222,7 @@ class _StationFormatsAdminState extends State<StationFormatsAdmin> {
                   vertical: 8.0,
                 ),
                 itemCount: _templates.length,
-                separatorBuilder: (_, __) => const Divider(height: 8),
+                separatorBuilder: (_, _) => const Divider(height: 8),
                 itemBuilder: (context, i) {
                   final t = _templates[i];
                   return ListTile(

@@ -13,7 +13,7 @@ class AboutLeagues extends StatelessWidget {
     );
   }
 
-  showAboutLeagueSheet(BuildContext context) {
+  dynamic showAboutLeagueSheet(BuildContext context) {
     return bottomSheetScrollcontrolled(
       context: context,
       header: 'About dgputt League',

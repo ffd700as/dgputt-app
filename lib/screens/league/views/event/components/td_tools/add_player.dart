@@ -424,7 +424,7 @@ class _AddPlayerState extends State<AddPlayer> {
     }
   }
 
-  showEditEvent(BuildContext context) {
+  dynamic showEditEvent(BuildContext context) {
     return bottomSheetScrollcontrolled(
       context: context,
       header: 'Edit Event',

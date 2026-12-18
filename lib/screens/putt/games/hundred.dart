@@ -164,7 +164,7 @@ class _HundredState extends State<Hundred>
 
   ScrollController scrollController = ScrollController();
 
-  setScore(int btnValue) {
+  dynamic setScore(int btnValue) {
     setState(() {
       if (score > 95) {
         putts = putts + 1;
@@ -192,7 +192,7 @@ class _HundredState extends State<Hundred>
     });
   }
 
-  goBack() {
+  dynamic goBack() {
     if (finishedEarly) {
       unFinishEarly();
       return;
@@ -232,21 +232,21 @@ class _HundredState extends State<Hundred>
     }
   }
 
-  finishEarly() {
+  dynamic finishEarly() {
     setState(() {
       finishedEarly = true;
       chosenTags.add('Incomplete');
     });
   }
 
-  unFinishEarly() {
+  dynamic unFinishEarly() {
     setState(() {
       finishedEarly = false;
       chosenTags.remove('Incomplete');
     });
   }
 
-  canPop(canItPop) {
+  dynamic canPop(dynamic canItPop) {
     if (gameInit == 0) {
       Navigator.pushAndRemoveUntil(
         context,

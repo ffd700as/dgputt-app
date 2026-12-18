@@ -54,7 +54,7 @@ class TdRoundStatusCard extends StatelessWidget {
                   ],
                 ),
               ),
-              if (trailing != null) trailing!,
+              ?trailing,
             ],
           ),
           if (actions.isNotEmpty) ...[

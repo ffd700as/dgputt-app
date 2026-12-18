@@ -28,7 +28,7 @@ class MatchChallengeService {
         <String, dynamic>{
           'action': action,
           if (challengeId.trim().isNotEmpty) 'challengeId': challengeId,
-          if (payload != null) ...payload,
+          ...?payload,
         },
       );
       final dynamic data = result.data;

@@ -23,7 +23,7 @@ class ShareBackground extends StatelessWidget {
       return Image.file(
         image!,
         fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => _DefaultBackground(asset: asset),
+        errorBuilder: (_, _, _) => _DefaultBackground(asset: asset),
       );
     }
     return _DefaultBackground(asset: asset);
@@ -42,7 +42,7 @@ class _DefaultBackground extends StatelessWidget {
     return Image.asset(
       asset,
       fit: BoxFit.cover,
-      errorBuilder: (_, __, ___) => const _RenderedBackground(),
+      errorBuilder: (_, _, _) => const _RenderedBackground(),
     );
   }
 }

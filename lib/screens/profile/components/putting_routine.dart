@@ -94,7 +94,7 @@ class _PuttingRoutineState extends State<PuttingRoutine> {
                   ? ReorderableListView(
                       physics: const NeverScrollableScrollPhysics(),
                       shrinkWrap: true,
-                      onReorder: _onReorder,
+                      onReorderItem: _onReorder,
                       children: [
                         for (var i = 0; i < value.routine.length; i++)
                           routineListTile(i, value),

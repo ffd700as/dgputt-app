@@ -22,7 +22,7 @@ class HomeScreenProvider extends ChangeNotifier {
   }
 }
 
-onPress(bool free, Widget game, String screenName) async {
+dynamic onPress(bool free, Widget game, String screenName) async {
   if (free) {
     await Future.delayed(const Duration(milliseconds: 300));
     navigatorKey.currentState?.push(MaterialPageRoute(builder: (_) => game));

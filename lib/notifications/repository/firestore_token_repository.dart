@@ -25,9 +25,8 @@ class FirestoreTokenRepository implements NotificationTokenRepository {
 
   FirestoreTokenRepository({
     FirebaseFirestore? firestore,
-    String tokensCollection = 'fcm_tokens',
-  }) : _firestore = firestore ?? FirebaseFirestore.instance,
-       _tokensCollection = tokensCollection;
+    this._tokensCollection = 'fcm_tokens',
+  }) : _firestore = firestore ?? FirebaseFirestore.instance;
 
   @override
   Future<void> saveToken({required String token, String? userId}) async {

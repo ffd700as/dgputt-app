@@ -88,7 +88,7 @@ class _CornholeTdToolsPageViewState extends State<CornholeTdToolsPageView> {
     return teamSizes.values.where((count) => count >= 1).length;
   }
 
-  void updatePageIndex(newPageIndex) {
+  void updatePageIndex(dynamic newPageIndex) {
     setState(() {
       pageIndex = newPageIndex;
     });

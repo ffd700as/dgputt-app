@@ -167,7 +167,7 @@ class _StormputtState extends State<Stormputt>
     });
   }
 
-  canPop(canItPop) {
+  dynamic canPop(dynamic canItPop) {
     if (gameInit == 0) {
       Navigator.pushAndRemoveUntil(
         context,

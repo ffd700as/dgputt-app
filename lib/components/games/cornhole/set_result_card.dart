@@ -51,7 +51,7 @@ class SetResultCard extends StatelessWidget {
     return TweenAnimationBuilder<Color?>(
       duration: const Duration(milliseconds: 350),
       tween: ColorTween(begin: neutral, end: colored ? resultColor : neutral),
-      builder: (_, bg, __) {
+      builder: (_, bg, _) {
         final onColor = on(bg!);
 
         return AnimatedContainer(

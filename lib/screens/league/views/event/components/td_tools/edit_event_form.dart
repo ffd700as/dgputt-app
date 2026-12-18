@@ -1570,7 +1570,7 @@ class _EditEventFormState extends State<EditEventForm> {
               const VerticalGap.small(),
               // Groups (Flex, and Classic outside Cornhole)
               Consumer<LeagueEventProvider>(
-                builder: (context, ep, __) {
+                builder: (context, ep, _) {
                   final bool isFlexEvent = ep.eventType == EventType.flex;
                   final bool isClassicWithGroups =
                       ep.eventType == EventType.classic &&

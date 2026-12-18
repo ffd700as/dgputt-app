@@ -559,7 +559,7 @@ class _BracketSummaryTabState extends State<_BracketSummaryTab> {
                               ],
                             );
                           },
-                          separatorBuilder: (_, __) =>
+                          separatorBuilder: (_, _) =>
                               const VerticalGap.custom(12),
                           itemCount: playerMatches.length,
                         ),

@@ -668,7 +668,7 @@ class _CornholeLeaderboardState extends State<CornholeLeaderboard> {
                               ],
                             );
                           },
-                          separatorBuilder: (_, __) =>
+                          separatorBuilder: (_, _) =>
                               const VerticalGap.medium(),
                           itemCount: playerMatches.length,
                         ),

@@ -1,14 +1,14 @@
 import 'package:intl/intl.dart';
 
 class TimeService {
-  returnDateAndTime(DateTime date) {
+  dynamic returnDateAndTime(DateTime date) {
     final String dateAndTime =
         '${date.day}.${date.month}.${date.year} - ${date.hour}:${date.minute}';
 
     return dateAndTime;
   }
 
-  returnDate(DateTime date) {
+  dynamic returnDate(DateTime date) {
     final String dateOnly = '${date.day}.${date.month}.${date.year}';
 
     return dateOnly;

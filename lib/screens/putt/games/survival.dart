@@ -299,7 +299,7 @@ class _SurvivalState extends State<Survival>
     });
   }
 
-  finishEarly() {
+  dynamic finishEarly() {
     setState(() {
       finishedEarly = true;
       gameInit = 2;
@@ -308,7 +308,7 @@ class _SurvivalState extends State<Survival>
     });
   }
 
-  unFinishEarly() {
+  dynamic unFinishEarly() {
     setState(() {
       finishedEarly = false;
       gameInit = 1;
@@ -323,7 +323,7 @@ class _SurvivalState extends State<Survival>
     });
   }
 
-  canPop(canItPop) {
+  dynamic canPop(dynamic canItPop) {
     if (gameInit == 0) {
       Navigator.pushAndRemoveUntil(
         context,

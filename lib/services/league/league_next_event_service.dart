@@ -480,8 +480,8 @@ class LeagueNextEventService {
       if (idSnapshot.value?.toString() != eventId) return;
 
       await nextEventRef.update(<String, Object?>{
-        if (started != null) 'started': started,
-        if (finished != null) 'finished': finished,
+        'started': ?started,
+        'finished': ?finished,
       });
       _log(
         'league $leagueId: $eventId state started=$started finished=$finished',

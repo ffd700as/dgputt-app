@@ -1,6 +1,6 @@
 import 'package:url_launcher/url_launcher.dart';
 
-openUrl(String url) async {
+dynamic openUrl(String url) async {
   final Uri parsedUrl = Uri.parse(url);
   if (await canLaunchUrl(parsedUrl)) {
     await launchUrl(
