@@ -12,6 +12,7 @@
  */
 
 const admin = require("./firebaseAdmin");
+const { getPushTargetsForUsers, sendToTargets } = require("./push");
 
 async function sendEventMessage(data, context) {
   // Verify user is authenticated
@@ -160,41 +161,10 @@ async function sendEventMessage(data, context) {
 
     const leagueTitle = leagueDataSnapshot.val()?.title || "League";
 
-    // 6. Get FCM tokens from Firestore for these users (parallel lookup)
-    const firestore = admin.firestore();
+    // 6. Get push targets (FIDs and tokens) for these users
+    const targets = await getPushTargetsForUsers(eligibleUserIds);
 
-    const tokenPromises = eligibleUserIds.map(async (userId) => {
-      try {
-        const tokensSnapshot = await firestore
-          .collection("users")
-          .doc(userId)
-          .collection("fcm_tokens")
-          .get();
-
-        const userTokens = [];
-        tokensSnapshot.forEach((doc) => {
-          const tokenData = doc.data();
-          if (tokenData.token) {
-            userTokens.push({
-              token: tokenData.token,
-              userId: userId,
-            });
-          }
-        });
-        return userTokens;
-      } catch (err) {
-        console.log(
-          `Could not fetch FCM tokens for user ${userId}:`,
-          err.message,
-        );
-        return [];
-      }
-    });
-
-    const tokenResults = await Promise.all(tokenPromises);
-    const tokens = tokenResults.flat();
-
-    if (tokens.length === 0) {
+    if (targets.length === 0) {
       console.log("No FCM tokens found for any players - returning early");
       return {
         success: true,
@@ -203,7 +173,7 @@ async function sendEventMessage(data, context) {
       };
     }
 
-    console.log(`Found ${tokens.length} FCM tokens to send notifications to.`);
+    console.log(`Found ${targets.length} FCM tokens to send notifications to.`);
 
     // 7. Build the notification payload
     const message = {
@@ -241,55 +211,17 @@ async function sendEventMessage(data, context) {
       },
     };
 
-    // 7. Send notifications to all tokens
-    const sendPromises = tokens.map(async ({ token, userId }) => {
-      try {
-        await admin.messaging().send({
-          ...message,
-          token: token,
-        });
-        console.log(`✅ Message sent to user ${userId}`);
-        return { success: true, userId };
-      } catch (error) {
-        console.log(`❌ Failed to send to user ${userId}:`, error.message);
-
-        // If token is invalid, remove it from Firestore
-        if (
-          error.code === "messaging/invalid-registration-token" ||
-          error.code === "messaging/registration-token-not-registered"
-        ) {
-          try {
-            const tokenQuery = await firestore
-              .collection("users")
-              .doc(userId)
-              .collection("fcm_tokens")
-              .where("token", "==", token)
-              .get();
-
-            const deletePromises = tokenQuery.docs.map((doc) =>
-              doc.ref.delete(),
-            );
-            await Promise.all(deletePromises);
-            console.log(`🗑️ Removed invalid token for user ${userId}`);
-          } catch (deleteError) {
-            console.log(`Could not delete invalid token:`, deleteError.message);
-          }
-        }
-
-        return { success: false, userId, error: error.message };
-      }
-    });
-
-    const results = await Promise.all(sendPromises);
+    // 7. Send notifications to all devices, pruning dead ones
+    const results = await sendToTargets(targets, message);
     const successCount = results.filter((r) => r.success).length;
 
     // Count unique users who received the message (not tokens/devices)
     const usersNotified = new Set(
-      results.filter((r) => r.success).map((r) => r.userId),
+      results.filter((r) => r.success).map((r) => r.uid),
     ).size;
 
     console.log(
-      `Admin message complete: ${successCount}/${tokens.length} tokens successful, ${usersNotified} unique users`,
+      `Admin message complete: ${successCount}/${targets.length} tokens successful, ${usersNotified} unique users`,
     );
 
     return {

@@ -15,6 +15,7 @@
  */
 
 const admin = require("./firebaseAdmin");
+const { getPushTargetsForUsers, sendToTargets } = require("./push");
 
 /**
  * Sends push notifications when a new round starts in a league event.
@@ -159,41 +160,15 @@ async function sendNewRoundNotification(change, context) {
 
     console.log(`Found ${eligibleUserIds.length} eligible users to notify.`);
 
-    // 4. Get FCM tokens from Firestore for these users
-    const firestore = admin.firestore();
-    const tokens = [];
+    // 4. Get push targets (FIDs and tokens) for these users
+    const targets = await getPushTargetsForUsers(eligibleUserIds);
 
-    for (const userId of eligibleUserIds) {
-      try {
-        const tokensSnapshot = await firestore
-          .collection("users")
-          .doc(userId)
-          .collection("fcm_tokens")
-          .get();
-
-        tokensSnapshot.forEach((doc) => {
-          const tokenData = doc.data();
-          if (tokenData.token) {
-            tokens.push({
-              token: tokenData.token,
-              userId: userId,
-            });
-          }
-        });
-      } catch (err) {
-        console.log(
-          `Could not fetch FCM tokens for user ${userId}:`,
-          err.message,
-        );
-      }
-    }
-
-    if (tokens.length === 0) {
+    if (targets.length === 0) {
       console.log("No valid FCM tokens found.");
       return null;
     }
 
-    console.log(`Found ${tokens.length} FCM tokens to send notifications to.`);
+    console.log(`Found ${targets.length} FCM tokens to send notifications to.`);
 
     // 5. Build the notification payload
     const bodyText =
@@ -236,49 +211,11 @@ async function sendNewRoundNotification(change, context) {
       },
     };
 
-    // 6. Send notifications to all tokens
-    const sendPromises = tokens.map(async ({ token, userId }) => {
-      try {
-        await admin.messaging().send({
-          ...message,
-          token: token,
-        });
-        console.log(`✅ Notification sent to user ${userId}`);
-        return { success: true, userId };
-      } catch (error) {
-        console.log(`❌ Failed to send to user ${userId}:`, error.message);
-
-        // If token is invalid, remove it from Firestore
-        if (
-          error.code === "messaging/invalid-registration-token" ||
-          error.code === "messaging/registration-token-not-registered"
-        ) {
-          try {
-            const tokenQuery = await firestore
-              .collection("users")
-              .doc(userId)
-              .collection("fcm_tokens")
-              .where("token", "==", token)
-              .get();
-
-            const deletePromises = tokenQuery.docs.map((doc) =>
-              doc.ref.delete(),
-            );
-            await Promise.all(deletePromises);
-            console.log(`🗑️ Removed invalid token for user ${userId}`);
-          } catch (deleteError) {
-            console.log(`Could not delete invalid token:`, deleteError.message);
-          }
-        }
-
-        return { success: false, userId, error: error.message };
-      }
-    });
-
-    const results = await Promise.all(sendPromises);
+    // 6. Send notifications to all devices, pruning dead ones
+    const results = await sendToTargets(targets, message);
     const successCount = results.filter((r) => r.success).length;
     console.log(
-      `New round notifications complete: ${successCount}/${tokens.length} successful`,
+      `New round notifications complete: ${successCount}/${targets.length} successful`,
     );
 
     return null;
