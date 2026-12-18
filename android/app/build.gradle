@@ -2,7 +2,6 @@
 
 plugins {
     id "com.android.application"
-    id "org.jetbrains.kotlin.android"
     id "dev.flutter.flutter-gradle-plugin"
     id "com.google.gms.google-services"   // optional
     id "com.google.firebase.crashlytics"  // optional
@@ -52,10 +51,6 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 
-    kotlin {
-        jvmToolchain(21)
-    }
-
     defaultConfig {
         applicationId "com.erlendjohnsen.dgputt"
         minSdkVersion flutter.minSdkVersion
@@ -102,6 +97,13 @@ android {
             resValue "string", "app_name", "dgputt-dev"
             applicationIdSuffix ".dev"
         }
+    }
+}
+
+kotlin {
+    jvmToolchain(21)
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     }
 }
 
