@@ -8,7 +8,7 @@ import 'package:dgputt/providers/league/active_league/active_league_provider.dar
 import 'package:dgputt/providers/league/active_league/league_players_provider.dart';
 import 'package:dgputt/screens/league/views/league/views/players/components/player_rating_tile.dart';
 import 'package:dgputt/services/league/league_players_service.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 /// The league's Players tab: everyone active this season, highest rating

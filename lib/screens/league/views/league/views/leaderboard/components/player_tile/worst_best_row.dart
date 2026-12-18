@@ -1,5 +1,5 @@
 import 'package:dgputt/screens/league/views/league/views/components/worst_best_row_details.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 
 class WorstBestRow extends StatelessWidget {

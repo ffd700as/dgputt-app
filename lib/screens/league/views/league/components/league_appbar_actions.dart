@@ -1,7 +1,7 @@
 import 'package:dgputt/components/bottomsheet_scrollcontrolled.dart';
 import 'package:dgputt/screens/league/views/league/components/edit_league/edit_league.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 class LeagueAppBarActions extends StatelessWidget {

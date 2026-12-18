@@ -4,7 +4,7 @@ import 'package:dgputt/providers/league_event_provider.dart';
 import 'package:dgputt/screens/league/views/event/components/td_tools/group_setup/group_setup_screen.dart';
 import 'package:dgputt/models/league_event_enums.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:dgputt/design_system/app_text.dart';
 
 class GroupSetup extends StatelessWidget {

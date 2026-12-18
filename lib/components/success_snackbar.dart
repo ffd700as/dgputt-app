@@ -1,6 +1,6 @@
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 showSuccessSnackbar(String title, message, BuildContext context) {
   final colors = context.appColors;

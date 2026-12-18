@@ -22,7 +22,7 @@ import 'components/round_tour.dart' show showRoundTour;
 import 'package:dgputt/screens/round/views/round_page_view/components/scorecard/scorecard.dart';
 import 'package:dgputt/screens/round/views/round_page_view/round_page_view.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:provider/provider.dart';
 

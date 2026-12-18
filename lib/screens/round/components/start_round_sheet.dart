@@ -1,6 +1,6 @@
 import 'package:dgputt/screens/round/views/courses/components/course_tile.dart';
 import 'package:dgputt/screens/round/components/round_type_display.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 

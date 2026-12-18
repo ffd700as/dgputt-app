@@ -12,7 +12,7 @@ import 'package:dgputt/providers/round/course_layout_provider.dart';
 import 'package:dgputt/providers/round/round_provider.dart';
 import 'package:dgputt/providers/round/round_type_provider.dart';
 import 'package:dgputt/providers/watch_connectivity_provider.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'package:dgputt/providers/league/leagues_provider.dart';

@@ -1,7 +1,7 @@
 import 'package:dgputt/screens/more/components/list_header.dart';
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class PlayedLeagues extends StatelessWidget {
   const PlayedLeagues({super.key});

@@ -11,7 +11,7 @@ import 'package:dgputt/screens/league/views/event/components/td_tools/td_tools_p
 import 'package:dgputt/screens/league/views/event/cornhole/components/td_tools/cornhole_td_tools_page_view.dart';
 import 'package:dgputt/screens/league/views/event/views/bracket/bracket_td_tools_page_view.dart';
 import 'package:dgputt/screens/league/views/event/components/td_tools/finish_event_flow.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 enum _TdMenuAction {

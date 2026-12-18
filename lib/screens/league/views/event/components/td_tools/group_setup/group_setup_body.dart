@@ -12,7 +12,7 @@ import 'package:dgputt/models/league_models.dart';
 import 'package:dgputt/providers/league_event_provider.dart';
 import 'package:dgputt/screens/league/views/event/components/td_tools/group_setup/group_setup_confirm.dart';
 import 'package:dgputt/screens/league/views/event/components/td_tools/group_setup/group_setup_groups.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 /// How groups are drawn. "Same as last round" is not a method here: it is a

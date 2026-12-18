@@ -1,6 +1,6 @@
 import 'package:dgputt/design_system/app_button.dart';
 import 'package:dgputt/design_system/app_text.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Asks the admin to confirm a group change that overwrites existing groups.
 /// Resolves to true only when they pick the confirm action.

@@ -1,8 +1,8 @@
 import 'package:dgputt/components/default_dialog.dart';
 import 'package:dgputt/design_system/app_button.dart';
 import 'package:dgputt/providers/league_event_provider.dart';
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:dgputt/models/league_models.dart';
 import 'package:dgputt/models/league_event_enums.dart';

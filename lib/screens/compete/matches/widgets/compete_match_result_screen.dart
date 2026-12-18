@@ -18,7 +18,7 @@ import 'package:dgputt/services/compete/rating/player_rating_engine.dart';
 import 'package:dgputt/services/countries/countries.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_database/firebase_database.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
 

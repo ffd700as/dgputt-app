@@ -16,7 +16,7 @@ import 'package:dgputt/providers/league/active_league/active_league_provider.dar
 import 'package:dgputt/providers/league/leagues_provider.dart';
 import 'package:dgputt/screens/league/views/league/components/edit_league/components/admins/edit_league_admins.dart';
 import 'package:dgputt/services/countries/countries.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'components/edit_league_logo_picker.dart';

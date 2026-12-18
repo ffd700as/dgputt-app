@@ -5,7 +5,7 @@ import 'package:dgputt/screens/auth/auth_screen.dart';
 import 'package:dgputt/screens/home/home.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/notifications/notifications.dart';

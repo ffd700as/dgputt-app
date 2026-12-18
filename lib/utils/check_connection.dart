@@ -1,6 +1,6 @@
 import 'package:dgputt/components/no_internet_dialog.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:internet_connection_checker_plus/internet_connection_checker_plus.dart';
 
 Future<void> checkConnection(BuildContext context) async {

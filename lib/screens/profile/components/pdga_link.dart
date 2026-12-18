@@ -1,7 +1,7 @@
 import 'package:dgputt/components/success_snackbar.dart';
 import 'package:dgputt/providers/pdga_provider.dart';
 import 'package:dgputt/utils/launch_url.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';

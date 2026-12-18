@@ -1,6 +1,6 @@
 import 'package:dgputt/services/app_version/app_version_service.dart';
 import 'package:dgputt/utils/launch_url.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Shows a blocking "update required" screen when the installed version is
 /// older than the minimum in `/_appConfig`. Checks at start and every time the

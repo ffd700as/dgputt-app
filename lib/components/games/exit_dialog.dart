@@ -3,7 +3,7 @@ import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/screens/home/home.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 showExitDialog(BuildContext context) {
   final colors = context.appColors;

@@ -12,7 +12,7 @@ import 'package:dgputt/screens/progress/components/small_progress_card.dart';
 import 'package:dgputt/services/time/time_service.dart';
 import 'package:dgputt/utils/launch_url.dart';
 import 'package:dgputt/services/countries/countries.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';

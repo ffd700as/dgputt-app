@@ -8,7 +8,7 @@ import 'package:dgputt/providers/league/active_league/leaderboard_provider.dart'
 import 'package:dgputt/screens/league/views/league/views/leaderboard/components/generate_pdf_button.dart';
 import 'package:dgputt/screens/league/views/league/views/leaderboard/components/player_tile/player_tile.dart';
 import 'package:dgputt/screens/league/views/league/views/leaderboard/components/table_header.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';

@@ -1,5 +1,5 @@
 import 'package:dgputt/design_system/app_theme_extension.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Switches that are on get the secondary colour as their track, on both
 /// platforms (Switch.adaptive on iOS reads this too; without it the track is

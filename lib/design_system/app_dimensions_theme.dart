@@ -1,6 +1,6 @@
 import 'dart:ui' show FlutterView, lerpDouble;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'app_view_extensions.dart';
 

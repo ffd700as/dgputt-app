@@ -5,7 +5,7 @@ import 'package:dgputt/models/league_event_enums.dart';
 import 'package:dgputt/providers/league/active_league/active_league_provider.dart';
 import 'package:dgputt/providers/league_event_provider.dart';
 import 'package:dgputt/services/league/field_results_rating_service.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 /// Finish or reopen an event from a TD control, with a confirmation first, the

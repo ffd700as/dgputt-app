@@ -12,7 +12,7 @@ import 'package:dgputt/services/compete/match_setup_service.dart';
 import 'package:dgputt/services/compete/standalone_match_creator.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_database/firebase_database.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Creates a guest cornhole match and hands straight over to the scorecard.
 ///

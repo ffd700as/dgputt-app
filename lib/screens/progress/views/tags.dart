@@ -1,6 +1,6 @@
 import 'package:dgputt/screens/progress/components/no_data_messages.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:syncfusion_flutter_charts/charts.dart';
 import 'package:provider/provider.dart';
 import 'package:dgputt/providers/progress_provider.dart';

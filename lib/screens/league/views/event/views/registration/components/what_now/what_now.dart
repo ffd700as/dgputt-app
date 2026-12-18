@@ -4,7 +4,7 @@ import 'package:dgputt/constants/constants.dart';
 import 'package:dgputt/models/check_in_mode.dart';
 import 'package:dgputt/models/league_event_enums.dart';
 import 'package:dgputt/providers/league_event_provider.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:dgputt/utils/flex_window_format.dart';
 
 import 'add_to_calendar.dart';

@@ -5,7 +5,7 @@ import 'package:dgputt/providers/revenuecat_provider.dart';
 import 'package:dgputt/components/free_plan_view.dart';
 import 'package:dgputt/screens/round/round.dart';
 import 'package:dgputt/utils/check_connection.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 

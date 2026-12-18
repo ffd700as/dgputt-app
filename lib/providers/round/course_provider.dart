@@ -4,7 +4,7 @@ import 'package:dgputt/services/round/course_service.dart';
 import 'package:dgputt/models/leagues_enums.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_functions/cloud_functions.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class CourseProvider with ChangeNotifier {
   final CourseService _courseService = CourseService();

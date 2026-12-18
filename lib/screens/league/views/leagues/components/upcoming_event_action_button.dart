@@ -10,7 +10,7 @@ import 'package:dgputt/screens/league/views/event/views/registration/components/
 import 'package:dgputt/screens/league/views/event/views/registration/components/enter_pin_dialog.dart';
 import 'package:dgputt/utils/upcoming_event_action.dart';
 import 'package:firebase_database/firebase_database.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 /// Width every state occupies, so a row keeps its size whichever action,

@@ -24,7 +24,7 @@ import 'package:dgputt/providers/watch_connectivity_provider.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:dgputt/models/game_identity.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:dgputt/components/games/score_buttons.dart';
 import 'package:provider/provider.dart';
 import 'package:dgputt/design_system/app_text.dart';

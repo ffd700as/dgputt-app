@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:dgputt/providers/league/active_league/your_rounds_provider.dart';
 import 'package:dgputt/screens/league/views/league/views/your_rounds/components/all_rounds/all_rounds_card.dart';
 import 'package:dgputt/models/league_event_enums.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 class AllRoundsContent extends StatelessWidget {

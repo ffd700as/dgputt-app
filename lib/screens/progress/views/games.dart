@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:dgputt/components/progress/putts_hits_card.dart';
 import 'package:dgputt/components/progress/variant_stats_card.dart';
 import 'package:dgputt/screens/progress/components/cornhole_opponent_card.dart';

@@ -3,7 +3,7 @@ import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/screens/league/views/event/views/results/components/results_position_badge.dart';
 import 'package:dgputt/screens/league/views/event/views/results/components/results_table_header.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// One row of an event table, whichever format the event is.
 ///

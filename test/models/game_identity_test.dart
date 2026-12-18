@@ -1,6 +1,6 @@
 import 'package:dgputt/models/game.dart';
 import 'package:dgputt/models/game_identity.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

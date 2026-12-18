@@ -1,6 +1,6 @@
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A small muted caption over its content. Shared so every section of the
 /// post-round summary titles itself the same way.

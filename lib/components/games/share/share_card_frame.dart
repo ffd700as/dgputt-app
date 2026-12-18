@@ -1,6 +1,6 @@
 import 'package:dgputt/components/games/share/share_composer.dart';
 import 'package:dgputt/design_system/app_colors_theme.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The shared rendering frame every share card is drawn in: a fixed 1080x1350
 /// logical canvas, scaled to fit whatever box it's given, with the viewer's

@@ -5,7 +5,7 @@ import 'package:dgputt/design_system/horizontal_gap.dart';
 import 'package:dgputt/providers/aim_point_provider.dart';
 import 'package:dgputt/screens/round/views/round_page_view/components/basket_point_picker.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class AimPointDialog extends StatefulWidget {
   final AimPointProvider provider;

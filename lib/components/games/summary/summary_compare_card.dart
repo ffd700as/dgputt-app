@@ -7,7 +7,7 @@ import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/services/data/normal_range_service.dart';
 import 'package:dgputt/services/data/round_summary_service.dart';
 import 'package:dgputt/services/data/session_highlight_service.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Names where this round's score fell in the player's normal range - one
 /// line of copy, no title, no stat boxes. When [highlight] names a genuine

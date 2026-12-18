@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A labelled support stat shown under the score (e.g. label "MADE",
 /// value "86%").

@@ -3,7 +3,7 @@ import 'package:dgputt/providers/league_event_provider.dart';
 import 'package:dgputt/screens/league/views/event/components/td_tools/manage_players.dart';
 import 'package:dgputt/screens/league/views/event/components/td_tools/teams_setup/teams_setup.dart';
 import 'package:dgputt/screens/league/views/event/shared/td_tools/td_setup_checklist.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The setup steps every event format shares, so Classic, Cornhole and
 /// Bracket word and gate them the same way.

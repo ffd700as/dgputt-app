@@ -5,7 +5,7 @@ import 'package:dgputt/components/progress/badge_disc.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/services/data/badge_service.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// What one badge is worth, on tapping it: how far into the level it is, how
 /// much has been counted, and which level that makes.

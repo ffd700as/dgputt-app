@@ -12,7 +12,7 @@ import 'package:dgputt/providers/league/leagues_provider.dart';
 import 'package:dgputt/services/league/league_next_event_service.dart';
 import 'package:dgputt/services/league/league_transfer_service.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 /// Moves every event of the open league into another league the player

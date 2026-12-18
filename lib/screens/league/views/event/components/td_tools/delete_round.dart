@@ -2,7 +2,7 @@ import 'package:dgputt/components/default_dialog.dart';
 import 'package:dgputt/components/error_snackbar.dart';
 import 'package:dgputt/components/loading_dialog.dart';
 import 'package:dgputt/providers/league_event_provider.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 
 class DeleteRound extends StatelessWidget {

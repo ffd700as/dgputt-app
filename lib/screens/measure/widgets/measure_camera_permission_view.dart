@@ -6,7 +6,7 @@ import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/services/measure_ar_support.dart';
 import 'package:dgputt/services/measure_ar_types.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Replaces the AR view when the session cannot start. Android can report

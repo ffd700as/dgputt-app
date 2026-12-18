@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:dgputt/design_system/app_button.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:dgputt/components/bottomsheet_scrollcontrolled.dart';
 import 'package:dgputt/models/format_config.dart';

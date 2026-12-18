@@ -7,7 +7,7 @@ import 'package:dgputt/models/league_models.dart';
 import 'package:dgputt/providers/league/leagues_provider.dart';
 import 'package:dgputt/screens/league/views/leagues/components/league_row.dart';
 import 'package:dgputt/screens/league/views/leagues/find_league_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:implicitly_animated_reorderable_list_2/implicitly_animated_reorderable_list_2.dart';
 import 'package:implicitly_animated_reorderable_list_2/transitions.dart';
 import 'package:provider/provider.dart';

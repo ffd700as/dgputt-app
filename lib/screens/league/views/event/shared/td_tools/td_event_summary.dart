@@ -7,7 +7,7 @@ import 'package:dgputt/providers/league_event_provider.dart';
 import 'package:dgputt/screens/compete/events/components/event_meta.dart';
 import 'package:dgputt/screens/league/views/event/components/td_tools/round_time_label.dart';
 import 'package:dgputt/services/league/league_event_td_summary_service.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Per-round and total figures for a finished event on the TD screen:
 /// play time, players and putts, plus the event's format, type and rating.

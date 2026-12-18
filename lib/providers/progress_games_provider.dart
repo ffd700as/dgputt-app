@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:dgputt/services/data/db_service.dart';
 
 class ProgressGamesProvider extends ChangeNotifier {

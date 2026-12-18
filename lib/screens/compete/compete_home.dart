@@ -2,7 +2,7 @@ import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/screens/compete/matches/matches_home.dart';
 import 'package:dgputt/screens/compete/single_events_home.dart';
 import 'package:dgputt/screens/league/views/leagues/leagues.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 const _tabs = ['Leagues', 'Events', 'Matches'];
 

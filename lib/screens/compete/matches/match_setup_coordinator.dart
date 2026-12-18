@@ -5,7 +5,7 @@ import 'package:dgputt/services/compete/match_challenge_service.dart';
 import 'package:dgputt/services/compete/match_setup_service.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_database/firebase_database.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 enum MatchOpponentEntryMode { challenge, dummy }
 

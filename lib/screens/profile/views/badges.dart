@@ -7,7 +7,7 @@ import 'package:dgputt/providers/profile_provider.dart';
 import 'package:dgputt/services/countries/countries.dart';
 import 'package:dgputt/services/data/badge_service.dart';
 import 'package:dgputt/services/data/db_service.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 /// Every badge the player holds or can still earn.

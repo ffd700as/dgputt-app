@@ -4,7 +4,7 @@ import 'package:dgputt/providers/league_event_provider.dart';
 import 'package:dgputt/screens/league/views/event/event.dart';
 import 'package:dgputt/services/compete/single_event_service.dart';
 import 'package:firebase_database/firebase_database.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 /// Opens a single event by pushing it into the shared league event flow.

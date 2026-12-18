@@ -12,7 +12,7 @@ import 'package:dgputt/screens/league/views/event/components/td_tools/copy_playe
 import 'package:dgputt/screens/league/views/event/components/td_tools/edit_event_form.dart';
 import 'package:dgputt/screens/league/views/event/views/registration/components/division_selection_dialog.dart';
 import 'package:dgputt/services/league/event_notification_service.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/design_system/horizontal_gap.dart';
