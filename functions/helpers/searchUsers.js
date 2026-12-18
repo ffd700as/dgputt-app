@@ -1,4 +1,4 @@
-const admin = require('firebase-admin');
+const admin = require('./firebaseAdmin');
 const functions = require('firebase-functions');
 
 const searchUsers = async (data, context) => {

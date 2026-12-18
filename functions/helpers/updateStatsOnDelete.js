@@ -13,7 +13,7 @@
  * - Removes the round node after stat updates.
  */
 
-const admin = require("firebase-admin");
+const admin = require("./firebaseAdmin");
 
 
 const num = (v) => {
@@ -180,7 +180,7 @@ const getStatsRefs = (statsRef, year, month, day) => {
 /**
  * Updates the stats at a given reference, decrementing values for the deleted round.
  * Handles advanced 'jyly' game round deletion and PB recalculation.
- * @param {admin.database.Reference} ref - Firebase ref to update
+ * @param {import("firebase-admin/database").Reference} ref - Firebase ref to update
  * @param {object} roundData - Deleted round data
  * @param {string} uid - User ID
  * @param {string} roundId - Round ID
