@@ -220,7 +220,7 @@ class ArkitNativeMeasureBackend extends MeasureArBackend {
   }) {
     _invoke('addNode', {
       'name': name,
-      if (parentName != null) 'parent': parentName,
+      'parent': ?parentName,
       if (geometry != null) 'geometry': MeasureArCodec.encodeGeometry(geometry),
       if (position != null) 'position': MeasureArCodec.encodeVector3(position),
       if (transform != null)

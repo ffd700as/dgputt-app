@@ -155,10 +155,7 @@ class SessionSummaryHero extends StatelessWidget {
     final outOf = this.outOf;
     final valueCaption = this.valueCaption;
     final distance = distanceLabel;
-    final parts = [
-      if (valueCaption != null) valueCaption,
-      if (showHitRate) '$percent% made',
-    ];
+    final parts = [?valueCaption, if (showHitRate) '$percent% made'];
     var caption = parts.join(' · ');
     if (distance != null && distance.isNotEmpty) {
       caption = caption.isEmpty ? 'from $distance' : '$caption from $distance';

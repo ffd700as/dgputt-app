@@ -374,7 +374,7 @@ class _TeamsSetupSheet extends StatelessWidget {
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 itemCount: entries.length,
-                separatorBuilder: (_, __) => const VerticalGap.tiny(),
+                separatorBuilder: (_, _) => const VerticalGap.tiny(),
                 itemBuilder: (context, index) {
                   final group = entries[index];
                   final LeaguePlayer first = group.first;

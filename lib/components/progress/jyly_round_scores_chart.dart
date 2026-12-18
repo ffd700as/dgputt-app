@@ -123,7 +123,7 @@ class JylyRoundScoresChart extends StatelessWidget {
                 return null;
               }
             },
-            yValueMapper: (_, __) => avg,
+            yValueMapper: (_, _) => avg,
             color: Colors.blue,
             width: 2,
             markerSettings: const MarkerSettings(isVisible: false),

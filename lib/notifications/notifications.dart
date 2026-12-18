@@ -35,7 +35,7 @@
 /// 3. Register handler in app startup or [NotificationService.initialize]
 ///
 /// See NOTIFICATIONS.md for payload format and testing guide.
-library notifications;
+library;
 
 // Models
 export 'models/models.dart';

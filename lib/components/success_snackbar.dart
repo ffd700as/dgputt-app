@@ -2,7 +2,7 @@ import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:material_ui/material_ui.dart';
 
-showSuccessSnackbar(String title, message, BuildContext context) {
+dynamic showSuccessSnackbar(String title, message, BuildContext context) {
   final colors = context.appColors;
   ScaffoldMessenger.of(context).showSnackBar(
     SnackBar(

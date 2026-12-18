@@ -306,7 +306,7 @@ class League extends StatelessWidget {
       barrierLabel: 'Close',
       barrierColor: context.appColors.onBackground.withValues(alpha: 0.85),
       transitionDuration: const Duration(milliseconds: 200),
-      pageBuilder: (context, _, __) {
+      pageBuilder: (context, _, _) {
         return GestureDetector(
           onTap: () => Navigator.of(context).pop(),
           child: Scaffold(

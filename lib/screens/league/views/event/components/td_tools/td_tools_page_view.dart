@@ -37,7 +37,7 @@ class _TdToolsPageViewState extends State<TdToolsPageView> {
   late LeagueEventProvider leagueEventProvider;
   late int pageIndex;
 
-  void updatePageIndex(newPageIndex) {
+  void updatePageIndex(dynamic newPageIndex) {
     setState(() {
       pageIndex = newPageIndex;
     });

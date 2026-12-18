@@ -170,7 +170,7 @@ class _ProgressViewState extends State<ProgressView> {
     );
   }
 
-  viewSettingsSheet() {
+  dynamic viewSettingsSheet() {
     ProgressProvider progressProvider = Provider.of<ProgressProvider>(
       context,
       listen: false,

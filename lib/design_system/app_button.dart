@@ -10,11 +10,11 @@ class AppButton extends StatelessWidget {
     required this.onPressed,
     required this.isLoading,
     required this.disabled,
-    required _AppButtonVariant variant,
+    required this._variant,
     this.size = AppButtonSize.regular,
     this.icon,
     this.width,
-  }) : _variant = variant;
+  });
 
   /// Primary CTA button.
   factory AppButton.primary({

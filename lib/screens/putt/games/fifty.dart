@@ -190,7 +190,7 @@ class _FiftyState extends State<Fifty>
     });
   }
 
-  canPop(canItPop) {
+  dynamic canPop(dynamic canItPop) {
     if (gameInit == 0) {
       Navigator.pushAndRemoveUntil(
         context,

@@ -344,11 +344,11 @@ class ActiveLeagueProvider extends ChangeNotifier {
       'pointsSystem': pointsSystem.toJson(),
       'contactEmail': contactEmail,
       'location': location,
-      if (seasonsEnabled != null) 'seasonsEnabled': seasonsEnabled,
+      'seasonsEnabled': ?seasonsEnabled,
       if (seasons != null) 'seasons': seasons.map((s) => s.toJson()).toList(),
-      if (activeSeasonId != null) 'activeSeasonId': activeSeasonId,
+      'activeSeasonId': ?activeSeasonId,
       if (seasonMode != null) 'seasonMode': seasonMode.key,
-      if (divisions != null) 'divisions': divisions,
+      'divisions': ?divisions,
     };
 
     // 2) Update Realtime Database under `_leagues/<leagueId>`
@@ -362,9 +362,9 @@ class ActiveLeagueProvider extends ChangeNotifier {
       'title': title,
       'contactEmail': contactEmail,
       'location': location,
-      if (seasonsEnabled != null) 'seasonsEnabled': seasonsEnabled,
-      if (activeSeasonId != null) 'activeSeasonId': activeSeasonId,
-      if (divisions != null) 'divisions': divisions,
+      'seasonsEnabled': ?seasonsEnabled,
+      'activeSeasonId': ?activeSeasonId,
+      'divisions': ?divisions,
       // If you keep other fields in _leaguesData, add them here too
     });
 
@@ -613,7 +613,7 @@ class ActiveLeagueProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  toggleLoading() {
+  dynamic toggleLoading() {
     loadingLeague = !loadingLeague;
     notifyListeners();
   }

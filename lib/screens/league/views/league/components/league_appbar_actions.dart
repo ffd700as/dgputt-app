@@ -23,7 +23,7 @@ class LeagueAppBarActions extends StatelessWidget {
     );
   }
 
-  showEditLeague(BuildContext context) {
+  dynamic showEditLeague(BuildContext context) {
     bottomSheetScrollcontrolled(
       context: context,
       header: 'Edit League',

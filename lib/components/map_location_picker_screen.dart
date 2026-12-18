@@ -431,7 +431,7 @@ class _MapLocationPickerScreenState extends State<MapLocationPickerScreen> {
                     padding: EdgeInsets.zero,
                     shrinkWrap: true,
                     itemCount: _predictions.length,
-                    separatorBuilder: (_, __) => Divider(
+                    separatorBuilder: (_, _) => Divider(
                       height: 1,
                       color: colors.onSurface.withValues(alpha: 0.15),
                     ),

@@ -269,7 +269,7 @@ class RoundService {
     return map;
   }
 
-  /// Helper to turn the raw hole-entry (List or Map) into List<RoundPutt>
+  /// Helper to turn the raw hole-entry (List or Map) into `List<RoundPutt>`
   List<RoundPutt> _parseHoleValue(dynamic holeValue) {
     final list = <RoundPutt>[];
 

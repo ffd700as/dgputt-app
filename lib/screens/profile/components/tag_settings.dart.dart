@@ -324,7 +324,7 @@ class _TagSettingsState extends State<TagSettings> {
     );
   }
 
-  showAboutTagsSheet() {
+  dynamic showAboutTagsSheet() {
     return bottomSheetScrollcontrolled(
       context: context,
       header: 'About Tags',
@@ -352,7 +352,7 @@ class _TagSettingsState extends State<TagSettings> {
     );
   }
 
-  showAddTagSheet() {
+  dynamic showAddTagSheet() {
     return bottomSheetScrollcontrolled(
       context: context,
       header: 'Create Tag',

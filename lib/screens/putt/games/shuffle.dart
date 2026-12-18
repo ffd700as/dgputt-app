@@ -65,7 +65,7 @@ class _ShuffleState extends State<Shuffle>
     loadSessionStats();
   }
 
-  changeView() {
+  dynamic changeView() {
     setState(() {
       classicView = !classicView;
     });
@@ -131,7 +131,7 @@ class _ShuffleState extends State<Shuffle>
     });
   }
 
-  setScore(int btnValue) {
+  dynamic setScore(int btnValue) {
     setState(() {
       hitsPerRound.add(btnValue);
       puttsPerRound.add(1);
@@ -156,7 +156,7 @@ class _ShuffleState extends State<Shuffle>
     });
   }
 
-  goBack() {
+  dynamic goBack() {
     setState(() {
       if (gameInit <= 1) {
         putts = 0;
@@ -198,7 +198,7 @@ class _ShuffleState extends State<Shuffle>
     });
   }
 
-  canPop(canItPop) {
+  dynamic canPop(dynamic canItPop) {
     if (gameInit == 0) {
       Navigator.pushAndRemoveUntil(
         context,

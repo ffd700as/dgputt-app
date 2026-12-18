@@ -13,7 +13,7 @@ Map<String, dynamic> eventJson({
     'format': format,
     'type': 'classic',
     'playerMode': playerMode,
-    if (doublesPairingMode != null) 'doublesPairingMode': doublesPairingMode,
+    'doublesPairingMode': ?doublesPairingMode,
   };
 }
 

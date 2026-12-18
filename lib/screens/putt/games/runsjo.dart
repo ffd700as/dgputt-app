@@ -112,7 +112,7 @@ class _RunsjoState extends State<Runsjo>
     didChangeDependencies();
   }
 
-  setScore(int btnValue) {
+  dynamic setScore(int btnValue) {
     setState(() {
       if (putts == 98) {
         gameInit = 2;
@@ -190,7 +190,7 @@ class _RunsjoState extends State<Runsjo>
     });
   }
 
-  goBack() {
+  dynamic goBack() {
     setState(() {
       if (putts == 0) {
         return;
@@ -219,7 +219,7 @@ class _RunsjoState extends State<Runsjo>
     });
   }
 
-  finishEarly() {
+  dynamic finishEarly() {
     setState(() {
       finishedEarly = true;
       gameInit = 2;
@@ -228,7 +228,7 @@ class _RunsjoState extends State<Runsjo>
     });
   }
 
-  unFinishEarly() {
+  dynamic unFinishEarly() {
     setState(() {
       finishedEarly = false;
       gameInit = 1;
@@ -243,7 +243,7 @@ class _RunsjoState extends State<Runsjo>
     });
   }
 
-  canPop(canItPop) {
+  dynamic canPop(dynamic canItPop) {
     if (gameInit == 0) {
       Navigator.pushAndRemoveUntil(
         context,

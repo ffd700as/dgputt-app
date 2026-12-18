@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 
-showNoInternetDialog(BuildContext context) {
+dynamic showNoInternetDialog(BuildContext context) {
   showDialog(
     context: context,
     builder: (_) => AlertDialog(

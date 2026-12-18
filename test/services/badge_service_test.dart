@@ -8,10 +8,7 @@ void main() {
   Map<String, dynamic> stats({
     int? putts,
     Map<String, Map<String, dynamic>>? perGame,
-  }) => {
-    if (putts != null) 'putts': putts,
-    if (perGame != null) 'statsPerGame': perGame,
-  };
+  }) => {'putts': ?putts, 'statsPerGame': ?perGame};
 
   PlayerBadge gameBadge(String key, Map? source) =>
       service.forGame(GameIdentity.forKey(key)!, source);

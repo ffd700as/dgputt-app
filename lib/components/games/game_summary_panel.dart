@@ -64,7 +64,7 @@ class GameSummaryPanel extends StatelessWidget {
 
     return Column(
       children: [
-        if (header != null) header!,
+        ?header,
 
         // Scrollable summary content area. When a header is shown it already
         // sits flush above this, so the usual top page padding would just

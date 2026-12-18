@@ -2,7 +2,7 @@ import 'package:dgputt/components/bottomsheet_scrollcontrolled.dart';
 import 'package:dgputt/screens/paywall/subscribe_body.dart';
 import 'package:material_ui/material_ui.dart';
 
-showSubscribebodySheet(BuildContext context) {
+dynamic showSubscribebodySheet(BuildContext context) {
   return bottomSheetScrollcontrolled(
     context: context,
     header: "You're on the Free plan",

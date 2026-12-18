@@ -151,7 +151,7 @@ class ProfileProvider extends ChangeNotifier {
     }
   }
 
-  Future saveRoutine(uid, List<Routine> routine) async {
+  Future saveRoutine(dynamic uid, List<Routine> routine) async {
     try {
       await dbUsersRef.child(uid).update({
         'routine': routine.map((e) => e.toJson()).toList(),
@@ -163,7 +163,7 @@ class ProfileProvider extends ChangeNotifier {
     }
   }
 
-  resetData() {
+  dynamic resetData() {
     displayName = '';
     memberSince = DateTime.now();
     totalPutts = 0;

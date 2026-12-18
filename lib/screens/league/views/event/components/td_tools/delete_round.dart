@@ -64,7 +64,7 @@ class DeleteRound extends StatelessWidget {
     );
   }
 
-  deleteRoundDialog(
+  dynamic deleteRoundDialog(
     BuildContext context,
     int index,
     LeagueEventProvider value,

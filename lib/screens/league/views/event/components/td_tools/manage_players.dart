@@ -294,7 +294,7 @@ class _ManagePlayersState extends State<ManagePlayers> {
     );
   }
 
-  showManagePlayerSheet(BuildContext context, LeaguePlayer player) => {
+  dynamic showManagePlayerSheet(BuildContext context, LeaguePlayer player) => {
     bottomSheetScrollcontrolled(
       context: context,
       height: 0.85,

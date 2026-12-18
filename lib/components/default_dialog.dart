@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-showDefaultDialog({
+dynamic showDefaultDialog({
   required BuildContext context,
   String? title,
   Widget? content,

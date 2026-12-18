@@ -3284,7 +3284,7 @@ class _CornholeRegisterScoreState extends State<CornholeRegisterScore> {
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 8),
               itemCount: _sets.length,
-              separatorBuilder: (_, __) => const HorizontalGap.tiny(),
+              separatorBuilder: (_, _) => const HorizontalGap.tiny(),
               itemBuilder: (context, i) {
                 final set = _sets[i];
                 final bool isActive = i == selectedSequenceIndex;

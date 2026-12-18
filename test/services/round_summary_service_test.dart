@@ -64,8 +64,8 @@ void main() {
   }) {
     final result = <String, dynamic>{
       if (allTime != null || perGame != null)
-        'statsPerGame': {if (allTime != null) statsKey: allTime, ...?perGame},
-      if (advancedGameStats != null) 'advancedGameStats': advancedGameStats,
+        'statsPerGame': {statsKey: ?allTime, ...?perGame},
+      'advancedGameStats': ?advancedGameStats,
       if (dayGoal != null)
         'goals': {
           'day': {'goal': dayGoal},

@@ -69,7 +69,7 @@ class _FroysaState extends State<Froysa>
     loadSessionStats();
   }
 
-  changeView() {
+  dynamic changeView() {
     setState(() {
       classicView = !classicView;
     });
@@ -240,7 +240,7 @@ class _FroysaState extends State<Froysa>
     return (totalHits / totalPutts) * 100;
   }
 
-  canPop(canItPop) {
+  dynamic canPop(dynamic canItPop) {
     if (gameInit == 0) {
       Navigator.pushAndRemoveUntil(
         context,
