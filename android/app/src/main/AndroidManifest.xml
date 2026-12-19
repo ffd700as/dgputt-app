@@ -43,6 +43,12 @@
         android:enableOnBackInvokedCallback="true"
         android:icon="@mipmap/ic_launcher">
 
+        <!-- Push: register with FCM by Firebase Installation ID (FID) instead
+             of registration tokens. Turns off getToken()/deleteToken(). -->
+        <meta-data
+            android:name="firebase_messaging_installation_id_enabled"
+            android:value="true" />
+
         <!-- Google Maps SDK key for the event location picker. Filled in from
              googleMapsApiKey in android/local.properties (gitignored) by
              app/build.gradle. -->

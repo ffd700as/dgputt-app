@@ -1,22 +1,21 @@
 import 'dart:io';
 
-/// Repository interface for managing FCM tokens.
+/// Repository interface for this device's push registration.
 ///
-/// Implement this to persist tokens to your backend.
-/// The token should be associated with the user (if logged in)
-/// or the device (if not logged in).
+/// The device is identified by its Firebase Installation ID (FID). Legacy FCM
+/// registration tokens, written by older app versions, are only ever deleted.
 abstract class NotificationTokenRepository {
-  /// Save or update the FCM token.
-  ///
-  /// [token] - The FCM registration token
-  /// [userId] - The current user's ID (null if not logged in)
-  Future<void> saveToken({required String token, String? userId});
+  /// Save or update this device's FID for [userId].
+  Future<void> saveFid({required String fid, required String userId});
 
-  /// Delete the token (e.g., on logout or token invalidation).
-  Future<void> deleteToken(String token);
+  /// Delete this device's FID docs (on logout).
+  Future<void> deleteFid({required String fid, required String userId});
 
-  /// Get all tokens for a user (for backend use).
-  Future<List<String>> getTokensForUser(String userId);
+  /// Delete the docs of a legacy registration token once the FID is saved.
+  Future<void> deleteLegacyToken({
+    required String token,
+    required String userId,
+  });
 }
 
 /// Device info helper for token registration.

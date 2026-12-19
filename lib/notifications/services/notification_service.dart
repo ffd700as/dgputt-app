@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import 'badge_service.dart';
+import 'push_registration_store.dart';
 import '../handlers/handlers.dart';
 import '../models/models.dart';
 import '../repository/notification_token_repository.dart';
@@ -31,7 +32,8 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 /// Responsibilities:
 /// - Initialize FCM and local notifications
 /// - Request permissions (iOS + Android 13+)
-/// - Manage FCM token lifecycle
+/// - Register the device with FCM by Firebase Installation ID (FID) and keep
+///   it saved for the signed-in user
 /// - Display foreground notifications
 /// - Route tap events through dispatcher
 class NotificationService {
@@ -58,7 +60,11 @@ class NotificationService {
   late final NotificationDispatcher _dispatcher;
 
   NotificationTokenRepository? _tokenRepository;
+  PushRegistrationStore _registrationStore = PushRegistrationStore();
   String? _currentUserId;
+
+  /// Serializes FID saves so app start and login don't race each other.
+  Future<void> _saveQueue = Future.value();
   bool _isInitialized = false;
 
   /// Pending initial message for cold start (handled once app is ready)
@@ -89,18 +95,20 @@ class NotificationService {
   /// Whether the service has been initialized
   bool get isInitialized => _isInitialized;
 
-  /// Current FCM token
-  String? _fcmToken;
-  String? get fcmToken => _fcmToken;
+  /// This device's Firebase Installation ID, once FCM has reported it.
+  String? _fid;
+  String? get fid => _fid;
 
   /// Initialize the notification service.
   ///
   /// Call this early in app startup (before runApp or in main).
-  /// [tokenRepository] - Optional repository for persisting tokens
-  /// [userId] - Current user ID (for token association)
+  /// [tokenRepository] - Optional repository for persisting the FID
+  /// [userId] - Current user ID (for FID association)
+  /// [registrationStore] - Local bookkeeping (tests can pass their own)
   Future<void> initialize({
     NotificationTokenRepository? tokenRepository,
     String? userId,
+    PushRegistrationStore? registrationStore,
   }) async {
     if (_isInitialized) {
       if (kDebugMode) {
@@ -111,6 +119,7 @@ class NotificationService {
 
     _tokenRepository = tokenRepository;
     _currentUserId = userId;
+    if (registrationStore != null) _registrationStore = registrationStore;
     _dispatcher = NotificationDispatcher();
 
     // Register default handlers
@@ -194,47 +203,71 @@ class NotificationService {
     return granted;
   }
 
-  /// Get and optionally refresh the FCM token.
+  /// Register this device with FCM.
   ///
-  /// [forceRefresh] - Delete existing token and get a new one
-  Future<String?> getToken({bool forceRefresh = false}) async {
+  /// The FID arrives on `onRegistered` and is saved by [_handleRegistered]
+  /// (skipped when it was saved for this user within
+  /// [PushRegistrationStore.resaveInterval]). Call on app start and login,
+  /// after permission is granted.
+  Future<void> register() async {
     try {
-      if (forceRefresh) {
-        await _messaging.deleteToken();
-      }
-
-      _fcmToken = await _messaging.getToken();
-
+      await _rememberLegacyToken();
+      await _messaging.register();
       if (kDebugMode) {
-        debugPrint('📬 NotificationService: FCM Token: $_fcmToken');
+        debugPrint('📬 NotificationService: register() called');
       }
-
-      // Persist token if repository is available
-      if (_fcmToken != null && _tokenRepository != null) {
-        await _tokenRepository!.saveToken(
-          token: _fcmToken!,
-          userId: _currentUserId,
-        );
-      }
-
-      return _fcmToken;
     } catch (e) {
       if (kDebugMode) {
-        debugPrint('🔴 NotificationService: Error getting token: $e');
+        debugPrint('🔴 NotificationService: Error registering: $e');
       }
-      return null;
     }
   }
 
-  /// Update the current user ID and re-register token.
+  /// Unregister this device on logout: delete its FID docs while the user is
+  /// still signed in, then unregister from FCM so no more pushes arrive.
+  ///
+  /// Call before `FirebaseAuth.signOut()`. Never throws.
+  Future<void> unregister() async {
+    final userId = _currentUserId;
+    try {
+      final fid = _fid ?? await _registrationStore.savedFid();
+      if (fid != null && userId != null && _tokenRepository != null) {
+        await _tokenRepository!.deleteFid(fid: fid, userId: userId);
+      }
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('🔴 NotificationService: Error deleting FID docs: $e');
+      }
+    }
+
+    try {
+      await _messaging.unregister();
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('🔴 NotificationService: Error unregistering: $e');
+      }
+    }
+
+    try {
+      await _registrationStore.clearSaved();
+    } catch (_) {}
+
+    _fid = null;
+    _currentUserId = null;
+
+    if (kDebugMode) {
+      debugPrint('📬 NotificationService: Unregistered for user: $userId');
+    }
+  }
+
+  /// Update the current user ID and save the FID for them.
   Future<void> setUserId(String? userId) async {
     if (_currentUserId == userId) return;
 
     _currentUserId = userId;
 
-    if (_fcmToken != null && _tokenRepository != null) {
-      await _tokenRepository!.saveToken(token: _fcmToken!, userId: userId);
-    }
+    final fid = _fid;
+    if (fid != null) await _enqueueSave(fid);
   }
 
   /// Manually show a local notification (useful for foreground display).
@@ -331,8 +364,13 @@ class NotificationService {
     // Background tap (app was in background, user tapped notification)
     FirebaseMessaging.onMessageOpenedApp.listen(_handleNotificationTap);
 
-    // Token refresh
-    _messaging.onTokenRefresh.listen(_handleTokenRefresh);
+    // FID registration
+    _messaging.onRegistered.listen(_handleRegistered);
+    _messaging.onUnregistered.listen((fid) {
+      if (kDebugMode) {
+        debugPrint('📬 NotificationService: Unregistered FID: $fid');
+      }
+    });
 
     // Set foreground presentation options (iOS)
     _messaging.setForegroundNotificationPresentationOptions(
@@ -436,18 +474,69 @@ class NotificationService {
     await _dispatcher.dispatch(payload, context);
   }
 
-  Future<void> _handleTokenRefresh(String newToken) async {
+  void _handleRegistered(String fid) {
     if (kDebugMode) {
-      debugPrint('📬 NotificationService: Token refreshed: $newToken');
+      debugPrint('📬 NotificationService: Registered FID: $fid');
     }
+    _fid = fid;
+    _enqueueSave(fid);
+  }
 
-    _fcmToken = newToken;
+  Future<void> _enqueueSave(String fid) {
+    _saveQueue = _saveQueue.then((_) => _saveFid(fid));
+    return _saveQueue;
+  }
 
-    if (_tokenRepository != null) {
-      await _tokenRepository!.saveToken(
-        token: newToken,
-        userId: _currentUserId,
+  /// Saves [fid] for the current user unless it was saved recently, then
+  /// deletes the docs of the legacy token this device had, if it is known.
+  /// Never throws.
+  Future<void> _saveFid(String fid) async {
+    final userId = _currentUserId;
+    final repository = _tokenRepository;
+    if (userId == null || userId.isEmpty || repository == null) return;
+
+    try {
+      if (await _registrationStore.isFresh(fid: fid, userId: userId)) {
+        if (kDebugMode) {
+          debugPrint('📬 NotificationService: FID saved recently, skipping');
+        }
+        return;
+      }
+
+      await repository.saveFid(fid: fid, userId: userId);
+      await _registrationStore.markSaved(fid: fid, userId: userId);
+
+      final legacyToken = await _registrationStore.legacyToken();
+      if (legacyToken != null) {
+        await repository.deleteLegacyToken(token: legacyToken, userId: userId);
+        await _registrationStore.clearLegacyToken();
+      }
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('🔴 NotificationService: Error saving FID: $e');
+      }
+    }
+  }
+
+  /// Once per install, try to read the registration token an older app
+  /// version used, so its docs can be deleted after the FID is saved. With
+  /// FID registration on, FCM normally refuses this; then the backend prunes
+  /// the old token when FCM answers UNREGISTERED.
+  Future<void> _rememberLegacyToken() async {
+    try {
+      if (await _registrationStore.legacyTokenChecked()) return;
+      await _registrationStore.markLegacyTokenChecked();
+      // ignore: deprecated_member_use
+      final token = await _messaging.getToken().timeout(
+        const Duration(seconds: 5),
       );
+      if (token != null && token.isNotEmpty) {
+        await _registrationStore.setLegacyToken(token);
+      }
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('📬 NotificationService: No legacy token available ($e)');
+      }
     }
   }
 
