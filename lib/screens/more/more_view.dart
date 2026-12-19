@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:dgputt/components/error_snackbar.dart';
 import 'package:dgputt/constants/constants.dart';
 import 'package:dgputt/models/entitlement.dart';
 import 'package:dgputt/providers/revenuecat_provider.dart';
@@ -124,7 +125,16 @@ class _MoreViewState extends State<MoreView> {
                 '&body=$encodedBody',
               );
 
-              await openUrl(emailUri.toString());
+              try {
+                await openUrl(emailUri.toString());
+              } catch (_) {
+                if (!mounted) return;
+                showErrorSnackbar(
+                  'Could not open an email app',
+                  'Please write to contact@dgputt.app',
+                  context,
+                );
+              }
             },
             trailing: Icons.open_in_new,
           ),

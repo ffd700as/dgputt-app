@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dgputt/components/database_reconnector.dart';
 import 'package:dgputt/components/app_version/app_version_gate.dart';
 import 'package:dgputt/components/keyboard_dismiss_scope.dart';
 import 'package:dgputt/providers/league_event_provider.dart';
@@ -257,9 +258,11 @@ class DGPuttState extends State<DGPutt> {
             themeMode: settings.themeMode,
             home: const Root(),
             builder: (BuildContext context, Widget? child) =>
-                KeyboardDismissScope(
-                  child: AppVersionGate(
-                    child: child ?? const SizedBox.shrink(),
+                DatabaseReconnector(
+                  child: KeyboardDismissScope(
+                    child: AppVersionGate(
+                      child: child ?? const SizedBox.shrink(),
+                    ),
                   ),
                 ),
           );

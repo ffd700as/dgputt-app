@@ -1,3 +1,6 @@
+import 'package:dgputt/components/offline_banner.dart';
+import 'package:dgputt/services/league/round_save_result.dart';
+import 'package:dgputt/components/error_snackbar.dart';
 import 'package:dgputt/models/round.dart';
 
 import 'dart:math';
@@ -1685,6 +1688,7 @@ class _RegisterScoreViewState extends State<RegisterScoreView> {
           ),
           body: Column(
             children: [
+              const OfflineBanner(),
               GestureDetector(
                 onPanUpdate: ((details) {
                   // Swiping in right direction.
@@ -2180,14 +2184,25 @@ class _RegisterScoreViewState extends State<RegisterScoreView> {
                         },
                       );
 
-                      await value.finishAndSaveRoundsForPlayers(
-                        playersInMyGroup,
-                        context,
-                        roundIndex,
-                      );
+                      final RoundSaveResult result = await value
+                          .finishAndSaveRoundsForPlayers(
+                            playersInMyGroup,
+                            context,
+                            roundIndex,
+                          );
 
                       if (!mounted) return;
                       Navigator.of(context).pop();
+                      if (result.notSaved.isNotEmpty) {
+                        // Stay here so the group can confirm again.
+                        showErrorSnackbar(
+                          'Not all scores were saved',
+                          'Check your connection and confirm again. '
+                              'Missing: ${result.notSaved.join(', ')}',
+                          context,
+                        );
+                        return;
+                      }
                       Navigator.of(context).pop();
                     },
                     style: TextButton.styleFrom(

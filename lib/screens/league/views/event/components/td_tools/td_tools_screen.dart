@@ -1,4 +1,5 @@
 import 'package:dgputt/components/bottomsheet_scrollcontrolled.dart';
+import 'package:dgputt/components/offline_banner.dart';
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/models/league_event_enums.dart';
@@ -46,6 +47,7 @@ class TdToolsScreen extends StatelessWidget {
       body: SafeArea(
         child: Column(
           children: [
+            const OfflineBanner(),
             value.eventType == EventType.bracket
                 ? const BracketTdToolsPageView()
                 : value.eventFormat == EventFormat.cornhole
