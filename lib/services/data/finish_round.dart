@@ -33,6 +33,7 @@ Future<bool> finishRound({
   bool? finishedEarly,
   String? uid,
   String? eventPath,
+  Map<String, Object?>? extraFields,
   required BuildContext context,
 }) async {
   changeLoadingState();
@@ -65,7 +66,7 @@ Future<bool> finishRound({
     await ScoreService().saveRound(
       newRound,
       context,
-      extraFields: eventPath != null ? {'eventPath': eventPath} : null,
+      extraFields: {'eventPath': ?eventPath, ...?extraFields},
     );
     changeLoadingState();
     return true;

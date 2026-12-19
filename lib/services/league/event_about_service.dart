@@ -342,6 +342,9 @@ class EventAboutService {
         note: winConditionDescription(cfg),
       ),
     );
+    if (cfg.savesToStats) {
+      items.add(const EventAboutItem('Player statistics', 'Rounds are saved'));
+    }
 
     switch (cfg.roundEnd) {
       case RoundEnd.allStations:

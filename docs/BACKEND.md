@@ -90,6 +90,30 @@ results. If you change one, change both, regenerate the vectors with
 `node functions/helpers/rating/generateVectors.js` and run
 `flutter test test/services/compete/rating_parity_test.dart`.
 
+## Stations rounds in personal statistics
+
+A Stations event whose format has `saveToStats` (needs a standard distance on
+every station) saves each player's round to `_dgputt2/{uid}`, as Stormputt
+does.
+
+- `game` is the win condition plus a variant id made from the rules and
+  stations, e.g. `stations_target0a1b2c3d4e5`. See
+  `lib/models/station_variant.dart`. **Ids are permanent**: changing how they
+  are made splits players' statistics.
+- `score` is the result the win condition ranks on. Which ones are best when
+  lowest is listed in `functions/helpers/statsGameRules.js`.
+- `stations` holds the format as played and the round station by station.
+- Global statistics add all formats of a win condition up under one name.
+- Bracket matches are saved when the match is confirmed, without tie-break
+  stations. `statsSaved/{round}/{matchId}/{uid}` on the event marks what is
+  saved, so confirming twice never counts twice.
+- The `Incomplete` tag keeps a round's putts in the totals but its result out
+  of the game's statistics: target or Gauntlet not finished, a bracket match
+  that ended before the player's own round did, or a result shared by a
+  doubles team.
+- Deploy `updateStats` and `updateStatsOnDelete` before an app version that
+  saves these rounds.
+
 ## Adding something new
 
 1. **New database node or collection:** add rules for it (everything is closed

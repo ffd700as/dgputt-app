@@ -1,3 +1,4 @@
+import 'package:dgputt/utils/stations_round_label.dart';
 import 'package:dgputt/services/data/convert_services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
@@ -24,6 +25,7 @@ class LastFiveRounds extends StatelessWidget {
               shrinkWrap: true,
               itemBuilder: (context, index) {
                 bool froysa = rounds[index]['game'].contains('froysa');
+                final stations = stationsRoundLabel(rounds[index]);
                 return Card(
                   elevation: 0,
                   child: Container(
@@ -67,11 +69,23 @@ class LastFiveRounds extends StatelessWidget {
                                       DateTime.parse(rounds[index]['dateTime']),
                                     ),
                                   ),
-                                  rounds[index]['tags'] == null
-                                      ? Container()
-                                      : AppText.label(
-                                          '${rounds[index]['tags'].reduce((value, element) => '$value, $element')}',
-                                        ),
+                                  if (stations != null)
+                                    SizedBox(
+                                      width: 200,
+                                      child: AppText.label(
+                                        [
+                                          if (stations.format.isNotEmpty)
+                                            stations.format,
+                                          ...?rounds[index]['tags'],
+                                        ].join(' · '),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    )
+                                  else if (rounds[index]['tags'] != null)
+                                    AppText.label(
+                                      '${rounds[index]['tags'].reduce((value, element) => '$value, $element')}',
+                                    ),
                                 ],
                               ),
                               SizedBox(
@@ -92,8 +106,9 @@ class LastFiveRounds extends StatelessWidget {
                                                           .contains('runsjo')
                                                   ? rounds[index]['putts']
                                                         .toString()
-                                                  : rounds[index]['score']
-                                                        .toString(),
+                                                  : stations?.value ??
+                                                        rounds[index]['score']
+                                                            .toString(),
                                               style:
                                                   rounds[index]['hits'] /
                                                           rounds[index]['putts'] ==
@@ -118,7 +133,10 @@ class LastFiveRounds extends StatelessWidget {
                                                 : Container(),
                                           ],
                                         ),
-                                        AppText.label('score'.toUpperCase()),
+                                        AppText.label(
+                                          (stations?.label ?? 'score')
+                                              .toUpperCase(),
+                                        ),
                                       ],
                                     ),
                                     Column(

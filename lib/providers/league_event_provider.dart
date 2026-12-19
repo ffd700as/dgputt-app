@@ -36,6 +36,8 @@ import 'package:dgputt/services/league/grouping_service.dart';
 import 'package:dgputt/services/league/grouping_coordinator_service.dart';
 import 'package:dgputt/services/league/round_save_planner.dart';
 import 'package:dgputt/services/league/round_save_result.dart';
+import 'package:dgputt/services/league/stations/bracket_stats_rounds.dart';
+import 'package:dgputt/services/league/stations/stations_stats_round.dart';
 import 'package:dgputt/services/league/score_entry_gate_service.dart';
 import 'package:dgputt/services/league/bracket_winner_propagation_service.dart';
 import 'package:dgputt/services/league/bracket_state_service.dart';
@@ -137,6 +139,7 @@ class LeagueEventProvider extends ChangeNotifier {
   final BracketScoreService _bracketScoreService = BracketScoreService();
   final BracketMatchResolutionService _bracketMatchResolutionService =
       BracketMatchResolutionService();
+  final BracketStatsRounds _bracketStatsRounds = BracketStatsRounds();
   final BracketPersistenceService _bracketPersistenceService =
       BracketPersistenceService();
   final BracketSyncService _bracketSyncService = BracketSyncService();
@@ -5258,6 +5261,7 @@ class LeagueEventProvider extends ChangeNotifier {
       // A draw belongs to the game it was drawn for.
       'bracket': null,
       'matches': null,
+      bracketStatsSavedField: null,
     };
     if (type == EventType.flex) {
       // Flex has no common start, so nobody checks in.
@@ -5463,11 +5467,17 @@ class LeagueEventProvider extends ChangeNotifier {
     }
 
     if (eventType == EventType.bracket) {
-      await _saveBracketMatchResults(
+      // The button that started the save can be gone before it is done.
+      final BuildContext host = Navigator.of(
+        context,
+        rootNavigator: true,
+      ).context;
+      final List<String> notSaved = await _saveBracketMatchResults(
         playersToSave: playersToSave,
         roundIndex: roundIndex,
+        host: host,
       );
-      return const RoundSaveResult();
+      return RoundSaveResult(notSaved: notSaved);
     }
 
     return _savePuttRounds(playersToSave, context, roundIndex, agreedDns);
@@ -5596,14 +5606,20 @@ class LeagueEventProvider extends ChangeNotifier {
 
     // Only the save that finished the round puts it on the player's profile,
     // so saving twice never counts it twice.
-    if ((player.isDummy ?? false) ||
-        isStations ||
-        saved.hits <= 0 ||
-        saved.dns ||
-        saved.dnf ||
-        !host.mounted) {
+    if ((player.isDummy ?? false) || saved.dns || saved.dnf || !host.mounted) {
       return true;
     }
+    if (isStations) {
+      final StationsStatsRound? stats = _statsRoundFor(
+        player,
+        saved,
+        roundIndex,
+      );
+      if (stats == null) return true;
+      await _finishStationsRound(player.uid!, stats, host);
+      return true;
+    }
+    if (saved.hits <= 0) return true;
     await finishRound(
       changeLoadingState: () {},
       chosenTags: ['League'],
@@ -5622,23 +5638,159 @@ class LeagueEventProvider extends ChangeNotifier {
     return true;
   }
 
-  Future<void> _saveBracketMatchResults({
+  /// Puts [stats] on [uid]'s profile. False when it couldn't be saved.
+  Future<bool> _finishStationsRound(
+    String uid,
+    StationsStatsRound stats,
+    BuildContext host,
+  ) => finishRound(
+    changeLoadingState: () {},
+    chosenTags: [
+      'League',
+      if (stats.incomplete) StationsStatsRound.incompleteTag,
+    ],
+    dst: '',
+    game: stats.game,
+    hits: stats.hits,
+    hitsPerDst: stats.hitsPerDst,
+    percentHits: (stats.hits / stats.putts) * 100,
+    putts: stats.putts,
+    puttsPerDst: stats.puttsPerDst,
+    score: stats.score,
+    uid: uid,
+    eventPath: eventRef!.path,
+    extraFields: {StationsStatsRound.detailsField: stats.details},
+    context: host,
+  );
+
+  /// [player]'s saved Stations round for their personal statistics, or null
+  /// when the round's format doesn't save there.
+  StationsStatsRound? _statsRoundFor(
+    LeaguePlayer player,
+    RoundSavePlan saved,
+    int roundIndex,
+  ) => inRound(roundIndex, () {
+    final FormatConfig? cfg = formatConfigForRound(roundIndex);
+    if (cfg == null || !cfg.savesToStats) return null;
+    final Round round = Round.fromJson(Map<String, dynamic>.from(saved.data));
+    return StationsStatsRound.from(
+      cfg: cfg,
+      round: round,
+      roundIndex: roundIndex,
+      progress: targetProgressFor(round, owner: player, roundIndex: roundIndex),
+      timeMs: isTimedRound ? roundTimeMs(round) : null,
+      // Doubles share the lives and the target; each player's own putts
+      // still count.
+      teamResult: isDoubles && (cfg.isHorse || cfg.isTargetRound),
+    );
+  });
+
+  /// Statistics rounds of the players in a decided bracket match, empty when
+  /// the round's format doesn't save there.
+  List<BracketStatsRound> _bracketStatsRoundsFor(
+    Map<String, dynamic> side1,
+    Map<String, dynamic> side2,
+    int roundIndex,
+  ) => inRound(roundIndex, () {
+    final FormatConfig? cfg = formatConfigForRound(roundIndex);
+    if (eventFormat != EventFormat.stations ||
+        cfg == null ||
+        !cfg.savesToStats) {
+      return const <BracketStatsRound>[];
+    }
+    return _bracketStatsRounds.forMatch(
+      cfg: cfg,
+      side1: side1,
+      side2: side2,
+      doubles: isDoubles,
+      roundIndex: roundIndex,
+      timeFor: _matchTimeFor(cfg, roundIndex),
+      clockMsFor: (String uid) {
+        final Round? round = _roundOfUid(uid, roundIndex);
+        return round == null ? 0 : roundTimeMs(round);
+      },
+    );
+  });
+
+  /// Puts a bracket match's [rounds] on the players' profiles, each only
+  /// once: a match can be confirmed again, on this phone or another.
+  ///
+  /// Returns the names of the players it couldn't be confirmed for.
+  Future<List<String>> _saveBracketStatsRounds(
+    List<BracketStatsRound> rounds, {
+    required int roundIndex,
+    required String matchId,
+    required BuildContext host,
+  }) async {
+    final DatabaseReference ref = eventRef!;
+    final List<String> notSaved = <String>[];
+    await Future.wait(<Future<void>>[
+      for (final BracketStatsRound r in rounds)
+        () async {
+          LeaguePlayer? player;
+          for (final LeaguePlayer p in players) {
+            if (p.uid == r.uid) player = p;
+          }
+          if (player == null || (player.isDummy ?? false)) return;
+          try {
+            await _saveBracketStatsRound(
+              r,
+              ref.child(
+                '$bracketStatsSavedField/$roundIndex/$matchId/${r.uid}',
+              ),
+              host,
+            ).timeout(_roundSaveTimeout);
+          } catch (error) {
+            _log('match $matchId not in statistics for ${r.uid}: $error');
+            notSaved.add(player.displayName ?? 'Unknown player');
+          }
+        }(),
+    ]);
+    return notSaved;
+  }
+
+  Future<void> _saveBracketStatsRound(
+    BracketStatsRound round,
+    DatabaseReference marker,
+    BuildContext host,
+  ) async {
+    // Whoever sets the marker saves the round; everyone else finds it set.
+    final TransactionResult claim = await marker.runTransaction(
+      (Object? saved) =>
+          saved == null ? Transaction.success(true) : Transaction.abort(),
+      applyLocally: false,
+    );
+    if (!claim.committed) return;
+    final bool saved =
+        host.mounted &&
+        await _finishStationsRound(round.uid, round.stats, host);
+    if (!saved) {
+      // Let the next confirm try again.
+      await marker.remove();
+      throw StateError('The round was not saved.');
+    }
+  }
+
+  /// Saves the match [playersToSave] played. Returns the names of players
+  /// whose personal statistics couldn't be saved.
+  Future<List<String>> _saveBracketMatchResults({
     required List<LeaguePlayer> playersToSave,
     required int roundIndex,
+    required BuildContext host,
   }) async {
-    if (eventRef == null) return;
-    if (playersToSave.isEmpty) return;
+    if (eventRef == null) return const <String>[];
+    if (playersToSave.isEmpty) return const <String>[];
 
     final Set<String> targetUids = {
       for (final p in playersToSave)
         if (p.uid != null && p.uid!.isNotEmpty) p.uid!,
     };
-    if (targetUids.isEmpty) return;
+    if (targetUids.isEmpty) return const <String>[];
 
     final List<CornholeMatch> roundMatches = List<CornholeMatch>.from(
       matchesPerRound[roundIndex] ?? const <CornholeMatch>[],
     );
-    if (roundMatches.isEmpty) return;
+    if (roundMatches.isEmpty) return const <String>[];
 
     final String forcedMatchId = adminRegisterScoreView
         ? adminRegisterScoreMatchId.trim()
@@ -5653,11 +5805,11 @@ class LeagueEventProvider extends ChangeNotifier {
     final CornholeMatch? targetMatch = selected.match;
     if (targetMatch == null ||
         (forcedMatchId.isEmpty && selected.overlap <= 0)) {
-      return;
+      return const <String>[];
     }
 
     final String matchId = targetMatch.id?.toString() ?? '';
-    if (matchId.isEmpty) return;
+    if (matchId.isEmpty) return const <String>[];
 
     final Map<String, dynamic> p1Existing = Map<String, dynamic>.from(
       targetMatch.player1,
@@ -5702,6 +5854,11 @@ class LeagueEventProvider extends ChangeNotifier {
           clearPlayerRoundSnapshots: true,
         );
 
+    // Built before the update below clears the players' own rounds.
+    final List<BracketStatsRound> statsRounds = winnerId.isEmpty
+        ? const <BracketStatsRound>[]
+        : _bracketStatsRoundsFor(side1, side2, roundIndex);
+
     await eventRef!.update(updates);
     if (winnerId.isNotEmpty) {
       await _propagateBracketWinnerToNextMatch(
@@ -5713,6 +5870,13 @@ class LeagueEventProvider extends ChangeNotifier {
       );
     }
     await syncBracketProgressionFromMatches();
+    if (!host.mounted) return const <String>[];
+    return _saveBracketStatsRounds(
+      statsRounds,
+      roundIndex: roundIndex,
+      matchId: matchId,
+      host: host,
+    );
   }
 
   Future<void> _propagateBracketWinnerToNextMatch({

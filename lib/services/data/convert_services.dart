@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:dgputt/models/station_variant.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/foundation.dart';
 
@@ -70,6 +71,9 @@ class ConvertServices {
 
   // Converts the game string from the database (typically shuffle018 or runsjo4) to the plain gamename
   String convertDbGameString(String game) {
+    final String? stations = StationVariant.nameOf(game);
+    if (stations != null) return stations;
+    if (game == 'stations') return 'Stations';
     if (game == 'stormputt') {
       return 'StormPutt';
     } else if (game == 'stormputt18') {
@@ -111,6 +115,7 @@ class ConvertServices {
   }
 
   String convertDstIndexToMeterFeet(String game) {
+    if (StationVariant.isStationsGame(game)) return '';
     final String normalizedGame = game.toLowerCase();
     if (normalizedGame.startsWith('sevens')) {
       final String suffix = normalizedGame.substring('sevens'.length);
