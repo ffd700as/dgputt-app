@@ -10,6 +10,7 @@ import 'package:dgputt/models/league_models.dart';
 import 'package:dgputt/models/round.dart';
 import 'package:dgputt/models/round_timer.dart';
 import 'package:dgputt/services/data/finish_round.dart';
+import 'package:dgputt/services/data/save_round.dart';
 import 'package:dgputt/services/league/league_event_service.dart';
 import 'package:dgputt/services/league/league_next_event_service.dart';
 import 'package:dgputt/services/league/swiss_feasibility_controller.dart';
@@ -3209,7 +3210,12 @@ class LeagueEventProvider extends ChangeNotifier {
     });
   }
 
+  /// Goes up each time an event is opened, so a save that lands late can
+  /// tell that the state here is no longer its own event's.
+  int _eventSession = 0;
+
   void resetData() {
+    _eventSession++;
     _bracketMatchesSubscription?.cancel();
     _bracketMatchesSubscription = null;
     players = [];
@@ -5467,15 +5473,9 @@ class LeagueEventProvider extends ChangeNotifier {
     }
 
     if (eventType == EventType.bracket) {
-      // The button that started the save can be gone before it is done.
-      final BuildContext host = Navigator.of(
-        context,
-        rootNavigator: true,
-      ).context;
       final List<String> notSaved = await _saveBracketMatchResults(
         playersToSave: playersToSave,
         roundIndex: roundIndex,
-        host: host,
       );
       return RoundSaveResult(notSaved: notSaved);
     }
@@ -5485,7 +5485,8 @@ class LeagueEventProvider extends ChangeNotifier {
 
   /// How long a save waits for the database before the user is told it was
   /// not confirmed. The save itself may still land later, which is safe: it
-  /// always works on the round as stored at that moment.
+  /// always works on the round as stored at that moment, and gives up if
+  /// another event has been opened since.
   static const Duration _roundSaveTimeout = Duration(seconds: 15);
 
   /// Saves Stormputt and Stations rounds.
@@ -5553,16 +5554,23 @@ class LeagueEventProvider extends ChangeNotifier {
   }) async {
     final bool isStations = eventFormat == EventFormat.stations;
     final DatabaseReference ref = eventRef!;
+    final int session = _eventSession;
     final bool isStormPutt18 =
         activeEvent?.format == EventFormat.stormputt &&
         (activeEvent?.stormPuttPutts ?? 36) == 18;
     RoundSavePlan? plan;
+    StationsStatsRound? stats;
     Object? planError;
     final TransactionResult result = await ref
         .child('_players/${player.uid}/rounds/$roundIndex')
         .runTransaction((Object? stored) {
           plan = null;
+          stats = null;
           planError = null;
+          if (session != _eventSession) {
+            planError = 'another event was opened before the save landed';
+            return Transaction.abort();
+          }
           // Null can just mean "not loaded here yet". Handing it back makes
           // the database answer with the real round and run this again.
           if (stored == null) return Transaction.success(null);
@@ -5587,7 +5595,13 @@ class LeagueEventProvider extends ChangeNotifier {
                   : null,
               roundTimeMs: isTimedRound ? roundTimeMs : null,
             );
+            final RoundSavePlan? p = plan;
+            // Worked out here, while the event's format is still at hand.
+            if (isStations && p != null && !p.dns && !p.dnf) {
+              stats = _statsRoundFor(player, p, roundIndex);
+            }
           } catch (error) {
+            plan = null;
             planError = error;
           }
           final RoundSavePlan? planned = plan;
@@ -5610,13 +5624,9 @@ class LeagueEventProvider extends ChangeNotifier {
       return true;
     }
     if (isStations) {
-      final StationsStatsRound? stats = _statsRoundFor(
-        player,
-        saved,
-        roundIndex,
-      );
-      if (stats == null) return true;
-      await _finishStationsRound(player.uid!, stats, host);
+      final StationsStatsRound? statsRound = stats;
+      if (statsRound == null) return true;
+      await _finishStationsRound(player.uid!, statsRound, ref.path, host);
       return true;
     }
     if (saved.hits <= 0) return true;
@@ -5638,17 +5648,20 @@ class LeagueEventProvider extends ChangeNotifier {
     return true;
   }
 
+  List<String> _statsTags(StationsStatsRound stats) => <String>[
+    'League',
+    if (stats.incomplete) StationsStatsRound.incompleteTag,
+  ];
+
   /// Puts [stats] on [uid]'s profile. False when it couldn't be saved.
   Future<bool> _finishStationsRound(
     String uid,
     StationsStatsRound stats,
+    String eventPath,
     BuildContext host,
   ) => finishRound(
     changeLoadingState: () {},
-    chosenTags: [
-      'League',
-      if (stats.incomplete) StationsStatsRound.incompleteTag,
-    ],
+    chosenTags: _statsTags(stats),
     dst: '',
     game: stats.game,
     hits: stats.hits,
@@ -5658,7 +5671,7 @@ class LeagueEventProvider extends ChangeNotifier {
     puttsPerDst: stats.puttsPerDst,
     score: stats.score,
     uid: uid,
-    eventPath: eventRef!.path,
+    eventPath: eventPath,
     extraFields: {StationsStatsRound.detailsField: stats.details},
     context: host,
   );
@@ -5718,27 +5731,27 @@ class LeagueEventProvider extends ChangeNotifier {
   /// Returns the names of the players it couldn't be confirmed for.
   Future<List<String>> _saveBracketStatsRounds(
     List<BracketStatsRound> rounds, {
+    required DatabaseReference event,
+    required List<LeaguePlayer> eventPlayers,
     required int roundIndex,
     required String matchId,
-    required BuildContext host,
   }) async {
-    final DatabaseReference ref = eventRef!;
     final List<String> notSaved = <String>[];
     await Future.wait(<Future<void>>[
       for (final BracketStatsRound r in rounds)
         () async {
           LeaguePlayer? player;
-          for (final LeaguePlayer p in players) {
+          for (final LeaguePlayer p in eventPlayers) {
             if (p.uid == r.uid) player = p;
           }
           if (player == null || (player.isDummy ?? false)) return;
           try {
             await _saveBracketStatsRound(
               r,
-              ref.child(
+              event: event,
+              marker: event.child(
                 '$bracketStatsSavedField/$roundIndex/$matchId/${r.uid}',
               ),
-              host,
             ).timeout(_roundSaveTimeout);
           } catch (error) {
             _log('match $matchId not in statistics for ${r.uid}: $error');
@@ -5749,25 +5762,54 @@ class LeagueEventProvider extends ChangeNotifier {
     return notSaved;
   }
 
+  /// The marker first holds the key the round will be stored under, then
+  /// turns true in the same write as the round. A save that stops half way is
+  /// picked up by the next confirm, under the same key, and the rules turn
+  /// down a second round there.
   Future<void> _saveBracketStatsRound(
-    BracketStatsRound round,
-    DatabaseReference marker,
-    BuildContext host,
-  ) async {
-    // Whoever sets the marker saves the round; everyone else finds it set.
+    BracketStatsRound round, {
+    required DatabaseReference event,
+    required DatabaseReference marker,
+  }) async {
+    final DatabaseReference root = event.root;
+    final String newKey = root.child('_dgputt2/${round.uid}').push().key!;
     final TransactionResult claim = await marker.runTransaction(
-      (Object? saved) =>
-          saved == null ? Transaction.success(true) : Transaction.abort(),
+      (Object? saved) => saved == true
+          ? Transaction.abort()
+          : Transaction.success(saved ?? newKey),
       applyLocally: false,
     );
+    // Already in the statistics.
     if (!claim.committed) return;
-    final bool saved =
-        host.mounted &&
-        await _finishStationsRound(round.uid, round.stats, host);
-    if (!saved) {
-      // Let the next confirm try again.
-      await marker.remove();
-      throw StateError('The round was not saved.');
+    final String key = claim.snapshot.value.toString();
+
+    final StationsStatsRound stats = round.stats;
+    final Map<String, Object?> data = <String, Object?>{
+      ...ScoreService().buildRoundData(
+        Round(
+          game: stats.game,
+          dst: '',
+          score: stats.score,
+          hits: stats.hits,
+          putts: stats.putts,
+          hitsPerDst: stats.hitsPerDst,
+          puttsPerDst: stats.puttsPerDst,
+          tags: _statsTags(stats),
+        ),
+        DateTime.now(),
+      ),
+      'eventPath': event.path,
+      StationsStatsRound.detailsField: stats.details,
+    };
+    try {
+      await root.update(<String, Object?>{
+        marker.path: true,
+        '_dgputt2/${round.uid}/$key': data,
+        '_dgputt2/_rounds/$key': <String, Object?>{...data, 'user': round.uid},
+      });
+    } catch (_) {
+      // Turned down because another phone saved it first is fine.
+      if ((await marker.get()).value != true) rethrow;
     }
   }
 
@@ -5776,7 +5818,6 @@ class LeagueEventProvider extends ChangeNotifier {
   Future<List<String>> _saveBracketMatchResults({
     required List<LeaguePlayer> playersToSave,
     required int roundIndex,
-    required BuildContext host,
   }) async {
     if (eventRef == null) return const <String>[];
     if (playersToSave.isEmpty) return const <String>[];
@@ -5854,12 +5895,15 @@ class LeagueEventProvider extends ChangeNotifier {
           clearPlayerRoundSnapshots: true,
         );
 
-    // Built before the update below clears the players' own rounds.
+    // Built before the update below clears the players' own rounds, and
+    // before another event can be opened.
+    final DatabaseReference event = eventRef!;
+    final List<LeaguePlayer> eventPlayers = List<LeaguePlayer>.of(players);
     final List<BracketStatsRound> statsRounds = winnerId.isEmpty
         ? const <BracketStatsRound>[]
         : _bracketStatsRoundsFor(side1, side2, roundIndex);
 
-    await eventRef!.update(updates);
+    await event.update(updates);
     if (winnerId.isNotEmpty) {
       await _propagateBracketWinnerToNextMatch(
         roundIndex: roundIndex,
@@ -5870,12 +5914,12 @@ class LeagueEventProvider extends ChangeNotifier {
       );
     }
     await syncBracketProgressionFromMatches();
-    if (!host.mounted) return const <String>[];
     return _saveBracketStatsRounds(
       statsRounds,
+      event: event,
+      eventPlayers: eventPlayers,
       roundIndex: roundIndex,
       matchId: matchId,
-      host: host,
     );
   }
 

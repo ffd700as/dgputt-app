@@ -108,6 +108,13 @@ class StationsStatsRound {
     final bool needsFinish =
         cfg.roundEnd == RoundEnd.targetScore ||
         cfg.roundEnd == RoundEnd.gauntlet;
+    // Survival ends for everyone once one player is left, who could have
+    // gone on.
+    final bool stillIn =
+        cfg.isHorse &&
+        progress != null &&
+        !progress.eliminated &&
+        progress.entered < cfg.maxSequences;
 
     return StationsStatsRound(
       game: StationVariant.gameKeyFor(cfg),
@@ -124,6 +131,7 @@ class StationsStatsRound {
       incomplete:
           teamResult ||
           cutShort ||
+          stillIn ||
           (needsFinish && !(progress?.reached ?? false)),
       details: <String, Object?>{
         'variantId': StationVariant.idFor(cfg),

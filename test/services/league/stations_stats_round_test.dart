@@ -90,6 +90,29 @@ void main() {
     expect(r.incomplete, isFalse);
   });
 
+  test('survival: the last player still in has no result', () {
+    final cfg = _cfg(RoundEnd.survival).copyWith(
+      survivalPutting: SurvivalPutting.fixedPutts,
+      survivalLives: 2,
+      maxLaps: 2,
+    );
+    // The other player went out on station 2, which ended the round.
+    StationsStatsRound build(List<int> hits, List<int> putts, int endAt) =>
+        StationsStatsRound.from(
+          cfg: cfg,
+          round: Round(hitsPerSequence: hits, puttsPerSequence: putts),
+          roundIndex: 0,
+          progress: cfg.targetProgress(hits, putts, endAt: endAt),
+        )!;
+    final winner = build([3, 2], [3, 2], 2);
+    expect((winner.putts, winner.incomplete), (5, true));
+    final loser = build([2, 1], [3, 2], 2);
+    expect((loser.score, loser.incomplete), (2, false));
+    // Staying in to the lap limit is a full round.
+    final full = build([3, 2, 3, 2], [3, 2, 3, 2], 4);
+    expect((full.score, full.incomplete), (4, false));
+  });
+
   test('survival: increasing distance stays at the longest', () {
     final r = _build(
       _cfg(RoundEnd.survival, stations: const [(10, 1)]).copyWith(
