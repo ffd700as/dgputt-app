@@ -25,6 +25,10 @@ on:
       - "firestore.rules"
       - "storage.rules"
       - ".github/ISSUE_TEMPLATE/**"
+      # A push that only changes pubspec.yaml is a version bump before a
+      # release. Skip it: the code was built on develop already, and main
+      # builds it for production.
+      - "pubspec.yaml"
   workflow_dispatch:
     inputs:
       target:
@@ -168,8 +172,10 @@ jobs:
     name: iOS (${{ matrix.scheme }})
     needs: prepare
     if: needs.prepare.outputs.run_ios == 'true'
-    # macOS 26 has Xcode 26 with the watchOS 26.4+ SDK the watch app targets.
-    runs-on: macos-26
+    # The xcode-27 image (macOS 27) has the iOS 27 SDK, which App Store
+    # Connect requires from April 2027 (ITMS-90725). It also has the
+    # watchOS SDK the watch app targets (watchOS 26.4+).
+    runs-on: xcode-27
     timeout-minutes: 90
     environment: ${{ needs.prepare.outputs.environment }}
     strategy:

@@ -2,7 +2,7 @@ import 'package:dgputt/screens/admin/head2head/chat/message_bubble.dart';
 import 'package:dgputt/services/time/time_service.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_database/firebase_database.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/widgets.dart';
 
 class Messages extends StatelessWidget {

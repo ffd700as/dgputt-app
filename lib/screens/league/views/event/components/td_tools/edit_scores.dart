@@ -1,7 +1,7 @@
 import 'package:dgputt/components/default_dialog.dart';
 import 'package:dgputt/design_system/app_button.dart';
 import 'package:dgputt/providers/league_event_provider.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../views/register_score/register_score_view.dart';
 

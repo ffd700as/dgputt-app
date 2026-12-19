@@ -5,7 +5,7 @@ import 'package:dgputt/models/routine.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ProfileProvider extends ChangeNotifier {
   String displayName = '';
@@ -151,7 +151,7 @@ class ProfileProvider extends ChangeNotifier {
     }
   }
 
-  Future saveRoutine(uid, List<Routine> routine) async {
+  Future saveRoutine(dynamic uid, List<Routine> routine) async {
     try {
       await dbUsersRef.child(uid).update({
         'routine': routine.map((e) => e.toJson()).toList(),
@@ -163,7 +163,7 @@ class ProfileProvider extends ChangeNotifier {
     }
   }
 
-  resetData() {
+  dynamic resetData() {
     displayName = '';
     memberSince = DateTime.now();
     totalPutts = 0;

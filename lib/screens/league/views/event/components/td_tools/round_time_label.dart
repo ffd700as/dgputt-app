@@ -4,7 +4,7 @@ import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/models/round_timer.dart';
 import 'package:dgputt/providers/league_event_provider.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Play time of a round: counts up while running, frozen when paused or done.
 /// Renders nothing for a round that has not been started.

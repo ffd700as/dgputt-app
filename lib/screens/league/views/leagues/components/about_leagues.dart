@@ -1,6 +1,6 @@
 import 'package:dgputt/components/bottomsheet_scrollcontrolled.dart';
 import 'package:dgputt/components/subscribe_button.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class AboutLeagues extends StatelessWidget {
   const AboutLeagues({super.key});
@@ -13,7 +13,7 @@ class AboutLeagues extends StatelessWidget {
     );
   }
 
-  showAboutLeagueSheet(BuildContext context) {
+  dynamic showAboutLeagueSheet(BuildContext context) {
     return bottomSheetScrollcontrolled(
       context: context,
       header: 'About dgputt League',

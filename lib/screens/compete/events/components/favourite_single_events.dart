@@ -5,7 +5,7 @@ import 'package:dgputt/models/single_event_models.dart';
 import 'package:dgputt/providers/single_events_provider.dart';
 import 'package:dgputt/design_system/section_header.dart';
 import 'package:dgputt/screens/compete/events/components/single_event_row.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:implicitly_animated_reorderable_list_2/implicitly_animated_reorderable_list_2.dart';
 import 'package:implicitly_animated_reorderable_list_2/transitions.dart';
 import 'package:provider/provider.dart';

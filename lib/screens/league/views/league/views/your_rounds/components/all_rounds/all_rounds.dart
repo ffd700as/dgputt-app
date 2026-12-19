@@ -1,7 +1,7 @@
 import 'package:dgputt/screens/league/views/league/views/your_rounds/components/all_rounds/all_rounds_content.dart';
 import 'package:dgputt/screens/league/views/league/views/your_rounds/components/all_rounds/all_rounds_header_row.dart';
 import 'package:dgputt/screens/more/components/list_header.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class AllRounds extends StatelessWidget {
   final List<String> dst;

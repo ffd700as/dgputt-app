@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:dgputt/constants/constants.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/design_system/app_text.dart';

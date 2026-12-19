@@ -7,7 +7,7 @@ import 'package:dgputt/screens/admin/components/station_formats_admin.dart';
 import 'package:dgputt/screens/more/components/list_header.dart';
 import 'package:dgputt/screens/more/components/more_tile.dart';
 import 'package:dgputt/screens/admin/global_stats/global_numbers.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';

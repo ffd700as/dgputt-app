@@ -19,6 +19,7 @@
  */
 
 const admin = require("./firebaseAdmin");
+const { getPushTargets, sendToTargets } = require("./push");
 
 const STANDALONE_LEAGUE_ID = "__single_events__";
 
@@ -89,18 +90,10 @@ async function sendPlayerAddedNotification(data, context) {
     leagueTitle = leagueTitleSnapshot.val() || null;
   }
 
-  // 3. Get the player's FCM tokens
-  const firestore = admin.firestore();
-  const tokensSnapshot = await firestore
-    .collection("users")
-    .doc(playerUid)
-    .collection("fcm_tokens")
-    .get();
-  const tokens = tokensSnapshot.docs
-    .map((doc) => doc.data().token)
-    .filter((token) => typeof token === "string" && token.length > 0);
+  // 3. Get the player's push targets (FIDs and tokens)
+  const targets = await getPushTargets(playerUid);
 
-  if (tokens.length === 0) {
+  if (targets.length === 0) {
     return { success: true, sent: 0, message: "No FCM tokens for player" };
   }
 
@@ -145,38 +138,12 @@ async function sendPlayerAddedNotification(data, context) {
     },
   };
 
-  // 5. Send to every device, pruning tokens FCM no longer recognises
-  const results = await Promise.all(
-    tokens.map(async (token) => {
-      try {
-        await admin.messaging().send({ ...message, token });
-        return true;
-      } catch (error) {
-        console.log(`Failed to send to ${playerUid}:`, error.message);
-        if (
-          error.code === "messaging/invalid-registration-token" ||
-          error.code === "messaging/registration-token-not-registered"
-        ) {
-          try {
-            const stale = await firestore
-              .collection("users")
-              .doc(playerUid)
-              .collection("fcm_tokens")
-              .where("token", "==", token)
-              .get();
-            await Promise.all(stale.docs.map((doc) => doc.ref.delete()));
-          } catch (deleteError) {
-            console.log("Could not delete invalid token:", deleteError.message);
-          }
-        }
-        return false;
-      }
-    }),
-  );
+  // 5. Send to every device, pruning identifiers FCM no longer recognises
+  const results = await sendToTargets(targets, message);
 
-  const delivered = results.filter(Boolean).length;
+  const delivered = results.filter((r) => r.success).length;
   console.log(
-    `Player-added notification for ${playerUid} in ${eventPath}: ${delivered}/${tokens.length} devices`,
+    `Player-added notification for ${playerUid} in ${eventPath}: ${delivered}/${targets.length} devices`,
   );
   return { success: true, sent: delivered > 0 ? 1 : 0, tokensDelivered: delivered };
 }

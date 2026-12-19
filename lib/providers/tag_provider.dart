@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:dgputt/components/games/tag_sheet.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class TagProvider with ChangeNotifier {

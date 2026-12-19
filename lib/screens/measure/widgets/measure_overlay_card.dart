@@ -1,5 +1,5 @@
 import 'package:dgputt/design_system/app_theme_extension.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Translucent card scaffold shared by the Measure overlay widgets (banner,
 /// warnings, distance readout, surface control) - one home for the

@@ -4,7 +4,7 @@ import 'package:dgputt/design_system/app_button.dart';
 import 'package:dgputt/models/entitlement.dart';
 import 'package:dgputt/providers/revenuecat_provider.dart';
 import 'package:dgputt/screens/league/views/leagues/components/create_league_form.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 class CreateLeague extends StatefulWidget {
@@ -42,7 +42,7 @@ class _CreateLeagueState extends State<CreateLeague> {
     );
   }
 
-  showCreateLeagueForm(BuildContext context) {
+  dynamic showCreateLeagueForm(BuildContext context) {
     bottomSheetScrollcontrolled(
       context: context,
       height: 0.9,

@@ -7,7 +7,7 @@ import 'package:dgputt/screens/league/views/league/league.dart';
 import 'package:dgputt/services/league/league_event_service.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:dgputt/utils/navigator_key.dart';
 import 'package:dgputt/design_system/app_button.dart';

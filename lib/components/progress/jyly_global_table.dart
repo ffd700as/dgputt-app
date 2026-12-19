@@ -1,6 +1,6 @@
 import 'package:dgputt/constants/constants.dart';
 import 'package:dgputt/design_system/horizontal_gap.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:dgputt/utils/launch_url.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:intl/intl.dart';

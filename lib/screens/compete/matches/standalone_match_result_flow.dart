@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/screens/compete/matches/widgets/compete_match_result_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class StandaloneMatchResultFlowController {
   bool isPreparingPreview = false;

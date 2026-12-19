@@ -1,6 +1,6 @@
 import 'package:dgputt/components/games/share/share_card_data.dart';
 import 'package:dgputt/models/league_event_enums.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// One player's finished league event, as the share card needs it.
 ///

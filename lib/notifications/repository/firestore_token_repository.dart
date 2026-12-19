@@ -5,18 +5,22 @@ import 'notification_token_repository.dart';
 
 /// Firestore implementation of [NotificationTokenRepository].
 ///
-/// Token storage structure:
+/// Storage, as read by `functions/helpers/push.js`:
 /// ```
-/// /fcm_tokens/{token}
-///   - token: string
-///   - userId: string? (null if device-level)
+/// /fcm_tokens/{fid}
+///   - type: "fid"
+///   - fid: string
+///   - userId: string
 ///   - platform: string (ios/android)
 ///   - createdAt: timestamp
 ///   - updatedAt: timestamp
 ///
-/// /users/{userId}/fcm_tokens/{token}
-///   - (same structure, for user-specific queries)
+/// /users/{userId}/fcm_tokens/{fid}
+///   - (same fields)
 /// ```
+///
+/// Older app versions wrote `{ token, userId, platform, ... }` (no `type`)
+/// under the token as doc id. Those docs are only deleted here.
 class FirestoreTokenRepository implements NotificationTokenRepository {
   final FirebaseFirestore _firestore;
 
@@ -25,152 +29,80 @@ class FirestoreTokenRepository implements NotificationTokenRepository {
 
   FirestoreTokenRepository({
     FirebaseFirestore? firestore,
-    String tokensCollection = 'fcm_tokens',
-  }) : _firestore = firestore ?? FirebaseFirestore.instance,
-       _tokensCollection = tokensCollection;
+    this._tokensCollection = 'fcm_tokens',
+  }) : _firestore = firestore ?? FirebaseFirestore.instance;
 
-  @override
-  Future<void> saveToken({required String token, String? userId}) async {
-    try {
-      final deviceInfo = DeviceInfo.current();
-      final now = FieldValue.serverTimestamp();
+  DocumentReference<Map<String, dynamic>> _globalDoc(String id) =>
+      _firestore.collection(_tokensCollection).doc(id);
 
-      final tokenData = {
-        'token': token,
-        'userId': userId,
-        'platform': deviceInfo.platform,
-        'updatedAt': now,
-      };
-
-      // Save to global tokens collection
-      await _firestore.collection(_tokensCollection).doc(token).set({
-        ...tokenData,
-        'createdAt': now,
-      }, SetOptions(merge: true));
-
-      // If user is logged in, also save under user's subcollection
-      if (userId != null && userId.isNotEmpty) {
-        await _firestore
-            .collection('users')
-            .doc(userId)
-            .collection('fcm_tokens')
-            .doc(token)
-            .set({...tokenData, 'createdAt': now}, SetOptions(merge: true));
-      }
-
-      if (kDebugMode) {
-        debugPrint(
-          '📬 FirestoreTokenRepository: Token saved for user: $userId',
-        );
-      }
-    } catch (e) {
-      if (kDebugMode) {
-        debugPrint('🔴 FirestoreTokenRepository: Error saving token: $e');
-      }
-      rethrow;
-    }
-  }
-
-  @override
-  Future<void> deleteToken(String token) async {
-    try {
-      // Get the token document to find associated userId
-      final tokenDoc = await _firestore
-          .collection(_tokensCollection)
-          .doc(token)
-          .get();
-
-      if (tokenDoc.exists) {
-        final data = tokenDoc.data();
-        final userId = data?['userId'] as String?;
-
-        // Delete from global collection
-        await _firestore.collection(_tokensCollection).doc(token).delete();
-
-        // Delete from user's subcollection if exists
-        if (userId != null && userId.isNotEmpty) {
-          await _firestore
-              .collection('users')
-              .doc(userId)
-              .collection('fcm_tokens')
-              .doc(token)
-              .delete();
-        }
-      }
-
-      if (kDebugMode) {
-        debugPrint('📬 FirestoreTokenRepository: Token deleted');
-      }
-    } catch (e) {
-      if (kDebugMode) {
-        debugPrint('🔴 FirestoreTokenRepository: Error deleting token: $e');
-      }
-      rethrow;
-    }
-  }
-
-  @override
-  Future<List<String>> getTokensForUser(String userId) async {
-    try {
-      final snapshot = await _firestore
+  DocumentReference<Map<String, dynamic>> _userDoc(String userId, String id) =>
+      _firestore
           .collection('users')
           .doc(userId)
           .collection('fcm_tokens')
-          .get();
+          .doc(id);
 
-      return snapshot.docs
-          .map((doc) => doc.data()['token'] as String?)
-          .whereType<String>()
-          .toList();
-    } catch (e) {
-      if (kDebugMode) {
-        debugPrint('🔴 FirestoreTokenRepository: Error getting tokens: $e');
-      }
-      return [];
-    }
-  }
+  @override
+  Future<void> saveFid({required String fid, required String userId}) async {
+    final now = FieldValue.serverTimestamp();
+    final data = {
+      'type': 'fid',
+      'fid': fid,
+      'userId': userId,
+      'platform': DeviceInfo.current().platform,
+      'createdAt': now,
+      'updatedAt': now,
+    };
 
-  /// Clean up stale tokens (tokens not updated in X days).
-  ///
-  /// Call this periodically to remove invalid tokens.
-  Future<void> cleanupStaleTokens({int daysOld = 30}) async {
     try {
-      final cutoff = DateTime.now().subtract(Duration(days: daysOld));
-
-      final snapshot = await _firestore
-          .collection(_tokensCollection)
-          .where('updatedAt', isLessThan: Timestamp.fromDate(cutoff))
-          .get();
-
-      final batch = _firestore.batch();
-
-      for (final doc in snapshot.docs) {
-        batch.delete(doc.reference);
-
-        // Also delete from user subcollection
-        final userId = doc.data()['userId'] as String?;
-        if (userId != null && userId.isNotEmpty) {
-          batch.delete(
-            _firestore
-                .collection('users')
-                .doc(userId)
-                .collection('fcm_tokens')
-                .doc(doc.id),
-          );
-        }
-      }
-
+      final batch = _firestore.batch()
+        ..set(_globalDoc(fid), data, SetOptions(merge: true))
+        ..set(_userDoc(userId, fid), data, SetOptions(merge: true));
       await batch.commit();
 
       if (kDebugMode) {
-        debugPrint(
-          '📬 FirestoreTokenRepository: Cleaned up ${snapshot.docs.length} stale tokens',
-        );
+        debugPrint('📬 FirestoreTokenRepository: FID saved for user: $userId');
       }
     } catch (e) {
       if (kDebugMode) {
-        debugPrint('🔴 FirestoreTokenRepository: Error cleaning up tokens: $e');
+        debugPrint('🔴 FirestoreTokenRepository: Error saving FID: $e');
       }
+      rethrow;
+    }
+  }
+
+  @override
+  Future<void> deleteFid({required String fid, required String userId}) =>
+      _deleteBoth(id: fid, userId: userId, what: 'FID');
+
+  @override
+  Future<void> deleteLegacyToken({
+    required String token,
+    required String userId,
+  }) => _deleteBoth(id: token, userId: userId, what: 'legacy token');
+
+  /// Deletes one id from both collections, each on its own: the rules refuse
+  /// deleting a global doc that is missing or belongs to another user, and
+  /// that must not stop the user's own doc from going.
+  Future<void> _deleteBoth({
+    required String id,
+    required String userId,
+    required String what,
+  }) async {
+    for (final ref in [_userDoc(userId, id), _globalDoc(id)]) {
+      try {
+        await ref.delete();
+      } catch (e) {
+        if (kDebugMode) {
+          debugPrint(
+            '🔴 FirestoreTokenRepository: Could not delete $what at ${ref.path}: $e',
+          );
+        }
+      }
+    }
+
+    if (kDebugMode) {
+      debugPrint('📬 FirestoreTokenRepository: Deleted $what docs');
     }
   }
 }

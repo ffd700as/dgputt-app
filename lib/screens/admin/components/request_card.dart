@@ -4,7 +4,7 @@ import 'package:dgputt/components/loading_dialog.dart';
 import 'package:dgputt/components/success_snackbar.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:cloud_functions/cloud_functions.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/horizontal_gap.dart';

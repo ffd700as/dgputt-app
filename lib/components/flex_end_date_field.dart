@@ -2,7 +2,7 @@ import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/utils/flex_window_format.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The "Ends" field of a Flex event: when it stops taking new rounds.
 ///

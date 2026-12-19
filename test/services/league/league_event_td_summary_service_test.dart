@@ -7,13 +7,9 @@ import 'package:flutter_test/flutter_test.dart';
 Map<String, dynamic> _side(String uid, {List<int>? putts}) => {
   'uid': uid,
   'displayName': uid,
-  if (putts != null) 'puttsPerSequence': putts,
+  'puttsPerSequence': ?putts,
   'members': [
-    {
-      'uid': uid,
-      'displayName': uid,
-      if (putts != null) 'puttsPerSequence': putts,
-    },
+    {'uid': uid, 'displayName': uid, 'puttsPerSequence': ?putts},
   ],
 };
 

@@ -8,7 +8,7 @@ import 'package:dgputt/models/league_models.dart';
 import 'package:dgputt/providers/league_event_provider.dart';
 import 'package:dgputt/services/league/rating_balanced_pairing_service.dart';
 import 'package:dgputt/screens/league/views/event/views/registration/components/join_pair_view.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 class TeamsSetup extends StatelessWidget {
@@ -374,7 +374,7 @@ class _TeamsSetupSheet extends StatelessWidget {
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 itemCount: entries.length,
-                separatorBuilder: (_, __) => const VerticalGap.tiny(),
+                separatorBuilder: (_, _) => const VerticalGap.tiny(),
                 itemBuilder: (context, index) {
                   final group = entries[index];
                   final LeaguePlayer first = group.first;

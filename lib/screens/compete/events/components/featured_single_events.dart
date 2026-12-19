@@ -7,7 +7,7 @@ import 'package:dgputt/models/single_event_models.dart';
 import 'package:dgputt/providers/single_events_provider.dart';
 import 'package:dgputt/design_system/section_header.dart';
 import 'package:dgputt/screens/compete/events/components/single_event_row.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 /// Featured events, shown one at a time.
@@ -119,10 +119,7 @@ class _FeaturedSingleEventsState extends State<FeaturedSingleEvents> {
                     layoutBuilder: (currentChild, previousChildren) {
                       return Stack(
                         alignment: Alignment.topCenter,
-                        children: <Widget>[
-                          ...previousChildren,
-                          if (currentChild != null) currentChild,
-                        ],
+                        children: <Widget>[...previousChildren, ?currentChild],
                       );
                     },
                     transitionBuilder: (child, animation) {

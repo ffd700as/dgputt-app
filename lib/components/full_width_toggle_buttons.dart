@@ -1,5 +1,5 @@
 import 'package:dgputt/design_system/app_theme_extension.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Single-select [ToggleButtons] that stretch to fill the available width,
 /// with every option the same width. Use this instead of [SegmentedButton],

@@ -6,7 +6,7 @@ import 'package:dgputt/providers/setting_provider.dart';
 import 'package:dgputt/screens/league/views/leagues/components/league_row.dart';
 import 'package:dgputt/services/league/league_activity_service.dart';
 import 'package:dgputt/utils/distance_format.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 

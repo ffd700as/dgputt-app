@@ -7,7 +7,7 @@ import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/models/league_models.dart';
 import 'package:dgputt/providers/league/leagues_provider.dart';
 import 'package:dgputt/screens/league/views/leagues/components/league_row.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 /// Featured leagues, shown one at a time across the full width.
@@ -120,10 +120,7 @@ class _FeaturedLeaguesState extends State<FeaturedLeagues> {
                     layoutBuilder: (currentChild, previousChildren) {
                       return Stack(
                         alignment: Alignment.topCenter,
-                        children: <Widget>[
-                          ...previousChildren,
-                          if (currentChild != null) currentChild,
-                        ],
+                        children: <Widget>[...previousChildren, ?currentChild],
                       );
                     },
                     transitionBuilder: (child, animation) {

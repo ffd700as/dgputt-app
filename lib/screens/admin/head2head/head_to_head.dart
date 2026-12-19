@@ -1,5 +1,5 @@
 import 'package:dgputt/screens/admin/head2head/chat/chat.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/app_text.dart';
 
@@ -22,7 +22,16 @@ class _HeadToHeadState extends State<HeadToHead> {
             onPressed: () {
               showModalBottomSheet(
                 context: context,
-                builder: (_) => const Chat(),
+                // Scroll-controlled and padded by the keyboard height so the
+                // message field stays above the keyboard.
+                isScrollControlled: true,
+                useSafeArea: true,
+                builder: (sheetContext) => Padding(
+                  padding: EdgeInsets.only(
+                    bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
+                  ),
+                  child: const Chat(),
+                ),
               );
             },
             icon: Icon(Icons.chat, color: context.appColors.surface),

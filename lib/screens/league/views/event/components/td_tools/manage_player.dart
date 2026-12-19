@@ -2,7 +2,7 @@ import 'package:dgputt/components/error_snackbar.dart';
 import 'package:dgputt/models/league_models.dart';
 import 'package:dgputt/providers/league/active_league/active_league_provider.dart';
 import 'package:dgputt/providers/league_event_provider.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_simple_treeview/flutter_simple_treeview.dart';
 import 'package:provider/provider.dart';
 import 'package:dgputt/design_system/app_text.dart';

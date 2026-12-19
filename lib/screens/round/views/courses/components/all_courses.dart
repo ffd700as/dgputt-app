@@ -2,7 +2,7 @@ import 'package:dgputt/models/leagues_enums.dart';
 import 'package:dgputt/models/round/course.dart';
 import 'package:dgputt/providers/round/course_provider.dart';
 import 'package:dgputt/services/countries/countries.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'course_tile.dart';

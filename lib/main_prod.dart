@@ -11,7 +11,7 @@ import 'main.dart';
 import 'package:dgputt/startup_failure.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:dgputt/firebase/prod/firebase_options.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:dgputt/notifications/notifications.dart';
 

@@ -3,7 +3,7 @@ import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/models/event_message.dart';
 import 'package:dgputt/providers/league_event_provider.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 /// Page displaying TD messages for the current event.
@@ -63,7 +63,7 @@ class _EventMessagesPageState extends State<EventMessagesPage> {
           return ListView.separated(
             padding: const EdgeInsets.all(16),
             itemCount: messages.length,
-            separatorBuilder: (_, __) => const VerticalGap.small(),
+            separatorBuilder: (_, _) => const VerticalGap.small(),
             itemBuilder: (context, index) {
               final message = messages[index];
               final bool isHighlighted =

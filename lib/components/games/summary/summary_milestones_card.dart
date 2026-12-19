@@ -5,7 +5,7 @@ import 'package:dgputt/design_system/horizontal_gap.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/services/data/round_summary_service.dart';
 import 'package:dgputt/models/game_identity.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Progress that outlives the round: the daily putt goal and the game's level
 /// ladder, both already counting the round just played.

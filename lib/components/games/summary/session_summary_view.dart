@@ -7,7 +7,7 @@ import 'package:dgputt/design_system/horizontal_gap.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/models/game_identity.dart';
 import 'package:dgputt/services/data/round_summary_service.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The post-round summary body: how the round compares with the player's
 /// norm, and what it moved forward.
@@ -155,10 +155,7 @@ class SessionSummaryHero extends StatelessWidget {
     final outOf = this.outOf;
     final valueCaption = this.valueCaption;
     final distance = distanceLabel;
-    final parts = [
-      if (valueCaption != null) valueCaption,
-      if (showHitRate) '$percent% made',
-    ];
+    final parts = [?valueCaption, if (showHitRate) '$percent% made'];
     var caption = parts.join(' · ');
     if (distance != null && distance.isNotEmpty) {
       caption = caption.isEmpty ? 'from $distance' : '$caption from $distance';

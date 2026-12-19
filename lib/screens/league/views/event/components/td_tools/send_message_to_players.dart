@@ -7,7 +7,7 @@ import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/providers/league_event_provider.dart';
 import 'package:dgputt/providers/league/active_league/active_league_provider.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 /// Widget for sending a push notification message to all registered players.

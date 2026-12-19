@@ -1,5 +1,5 @@
 import 'package:dgputt/design_system/app_theme_extension.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A labelled dropdown for picking a whole number from [min] to [max].
 ///

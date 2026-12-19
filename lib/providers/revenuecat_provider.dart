@@ -1,5 +1,5 @@
 import 'package:dgputt/models/entitlement.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 
 class RevenueCatProvider extends ChangeNotifier {

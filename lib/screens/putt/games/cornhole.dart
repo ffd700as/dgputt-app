@@ -27,7 +27,7 @@ import 'package:dgputt/services/data/session_highlight_service.dart';
 import 'package:dgputt/theme/size_config.dart';
 import 'package:dgputt/utils/string_extensions.dart';
 import 'package:dgputt/models/game_identity.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:dgputt/services/data/finish_round.dart';
 import 'package:dgputt/components/success_snackbar.dart';
@@ -366,7 +366,7 @@ class _CornholeState extends State<Cornhole> with GameSessionMixin<Cornhole> {
 
     return SizeTransition(
       sizeFactor: animation,
-      axisAlignment: -1.0,
+      alignment: AlignmentDirectional.topStart,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 6.0, horizontal: 8),
         child: LayoutBuilder(
@@ -509,7 +509,7 @@ class _CornholeState extends State<Cornhole> with GameSessionMixin<Cornhole> {
     _listKey.currentState?.removeItem(lastIndex, (context, animation) {
       return SizeTransition(
         sizeFactor: animation,
-        axisAlignment: -1.0,
+        alignment: AlignmentDirectional.topStart,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 4.0),
           child: SizedBox(
@@ -1120,7 +1120,7 @@ class _CornholeState extends State<Cornhole> with GameSessionMixin<Cornhole> {
     return TweenAnimationBuilder<Color?>(
       duration: const Duration(milliseconds: 400),
       tween: ColorTween(begin: base, end: base.withValues(alpha: 0)),
-      builder: (_, color, __) => Container(
+      builder: (_, color, _) => Container(
         decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,

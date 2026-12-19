@@ -34,15 +34,12 @@ import 'package:dgputt/utils/stats_keys.dart';
 /// fails and every fixed-count game meets.
 class PlayerDistanceCurve {
   const PlayerDistanceCurve._({
-    required List<int> windowHits,
-    required List<int> windowPutts,
-    required List<int> lifetimeHits,
-    required List<int> lifetimePutts,
+    required this._windowHits,
+    required this._windowPutts,
+    required this._lifetimeHits,
+    required this._lifetimePutts,
     required this.skillOffset,
-  }) : _windowHits = windowHits,
-       _windowPutts = windowPutts,
-       _lifetimeHits = lifetimeHits,
-       _lifetimePutts = lifetimePutts;
+  });
 
   final List<int> _windowHits;
   final List<int> _windowPutts;

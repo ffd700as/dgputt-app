@@ -53,7 +53,7 @@ import 'package:dgputt/utils/map_utils.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:dgputt/providers/league/active_league/active_league_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:dgputt/models/format_config.dart';

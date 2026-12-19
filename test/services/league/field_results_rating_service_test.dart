@@ -468,8 +468,8 @@ void main() {
         'id': 'e1',
         'title': 'Tuesday Night',
         'format': 'stormputt',
-        if (ratingEnabled != null) 'ratingEnabled': ratingEnabled,
-        if (players != null) '_players': players,
+        'ratingEnabled': ?ratingEnabled,
+        '_players': ?players,
       };
     }
 

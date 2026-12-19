@@ -5,7 +5,7 @@ import 'package:dgputt/services/league/league_next_event_service.dart';
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:geolocator/geolocator.dart';
 
 class SingleEventsProvider extends ChangeNotifier {
@@ -168,8 +168,10 @@ class SingleEventsProvider extends ChangeNotifier {
           permission == LocationPermission.whileInUse) {
         _locationPermissionDeniedForever = false;
         final pos = await Geolocator.getCurrentPosition(
-          desiredAccuracy: LocationAccuracy.high,
-          timeLimit: const Duration(seconds: 10),
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.high,
+            timeLimit: Duration(seconds: 10),
+          ),
         );
         _userLat = pos.latitude;
         _userLng = pos.longitude;
@@ -201,8 +203,10 @@ class SingleEventsProvider extends ChangeNotifier {
       if (permission == LocationPermission.always ||
           permission == LocationPermission.whileInUse) {
         final pos = await Geolocator.getCurrentPosition(
-          desiredAccuracy: LocationAccuracy.high,
-          timeLimit: const Duration(seconds: 5),
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.high,
+            timeLimit: Duration(seconds: 5),
+          ),
         );
         _locationPermissionDeniedForever = false;
         _userLat = pos.latitude;

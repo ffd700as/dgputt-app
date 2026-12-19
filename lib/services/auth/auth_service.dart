@@ -1,14 +1,14 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dgputt/components/error_snackbar.dart';
 import 'package:dgputt/components/success_snackbar.dart';
+import 'package:dgputt/notifications/notifications.dart';
 import 'package:dgputt/root.dart';
 import 'package:dgputt/services/auth/display_name_service.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:dgputt/utils/navigator_key.dart';
 
@@ -285,6 +285,18 @@ class AuthService {
 
   Future<void> signOut() async {
     try {
+      // Delete this device's push registration while still signed in (the
+      // rules need the user), so the signed-out device gets no more pushes.
+      // Best effort: logout must never wait on or fail because of push.
+      try {
+        await NotificationService.instance.unregister().timeout(
+          const Duration(seconds: 5),
+        );
+      } catch (e) {
+        if (kDebugMode) {
+          debugPrint('🔴 signOut: push unregister failed or timed out: $e');
+        }
+      }
       await _firebaseAuth.signOut();
       navigatorKey.currentState?.pushAndRemoveUntil(
         MaterialPageRoute(builder: (_) => const Root()),

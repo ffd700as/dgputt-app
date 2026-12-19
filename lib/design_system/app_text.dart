@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'app_theme_extension.dart';
 
@@ -8,13 +8,13 @@ class AppText extends StatelessWidget {
   const AppText._(
     this.text, {
     super.key,
-    required _AppTextVariant variant,
+    required this._variant,
     this.textAlign = TextAlign.start,
     this.color,
     this.fontWeight,
     this.maxLines,
     this.overflow,
-  }) : _variant = variant;
+  });
 
   factory AppText.heading1(
     String text, {

@@ -3,7 +3,7 @@ import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/horizontal_gap.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/services/data/aim_insight_service.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The single loudest thing an aim round's hit pattern says, as one card:
 /// a bold claim, a sentence of what it means, and a pointer to the full hit

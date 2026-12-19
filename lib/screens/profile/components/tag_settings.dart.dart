@@ -12,7 +12,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/foundation.dart';
 import 'package:dgputt/utils/string_extensions.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/design_system/app_text.dart';
@@ -324,7 +324,7 @@ class _TagSettingsState extends State<TagSettings> {
     );
   }
 
-  showAboutTagsSheet() {
+  dynamic showAboutTagsSheet() {
     return bottomSheetScrollcontrolled(
       context: context,
       header: 'About Tags',
@@ -352,7 +352,7 @@ class _TagSettingsState extends State<TagSettings> {
     );
   }
 
-  showAddTagSheet() {
+  dynamic showAddTagSheet() {
     return bottomSheetScrollcontrolled(
       context: context,
       header: 'Create Tag',

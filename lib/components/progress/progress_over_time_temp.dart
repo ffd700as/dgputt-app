@@ -1,5 +1,5 @@
 import 'package:dgputt/design_system/app_theme_extension.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 //import 'package:syncfusion_flutter_charts/charts.dart';
 import 'package:dgputt/components/progress/progress_over_time_graph.dart';
 import 'package:dgputt/design_system/app_text.dart';

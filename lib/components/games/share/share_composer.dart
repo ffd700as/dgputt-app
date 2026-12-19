@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:screenshot/screenshot.dart';
 
 /// Separate background + sticker PNG layers for the Story deep links. Both are

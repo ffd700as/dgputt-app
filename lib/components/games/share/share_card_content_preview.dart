@@ -3,7 +3,7 @@ import 'package:dgputt/components/games/share/share_card_data.dart';
 import 'package:dgputt/components/games/share/share_card_shell.dart';
 import 'package:dgputt/design_system/app_colors_theme.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A share card's middle block, shown in-app at whatever width it is given.
 ///

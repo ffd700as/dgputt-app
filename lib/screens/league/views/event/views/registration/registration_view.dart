@@ -8,7 +8,7 @@ import 'package:dgputt/providers/league_event_provider.dart';
 import 'package:dgputt/screens/league/views/event/views/registration/components/enter_pin_dialog.dart';
 import 'package:dgputt/screens/league/views/event/views/registration/components/division_selection_dialog.dart';
 import 'package:dgputt/utils/launch_url.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';

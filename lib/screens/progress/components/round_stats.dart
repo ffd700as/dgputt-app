@@ -7,7 +7,7 @@ import 'package:dgputt/components/progress/period_selector.dart';
 import 'package:dgputt/components/hits_misses_card.dart';
 import 'package:dgputt/components/games/statscard.dart';
 import 'package:dgputt/providers/aim_point_provider.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:dgputt/utils/putt_points.dart';
 
 import 'package:provider/provider.dart';

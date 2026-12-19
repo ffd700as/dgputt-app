@@ -1,5 +1,5 @@
 import 'package:dgputt/screens/league/views/league/views/your_rounds/components/all_rounds/all_rounds_table.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:dgputt/design_system/app_text.dart';
 

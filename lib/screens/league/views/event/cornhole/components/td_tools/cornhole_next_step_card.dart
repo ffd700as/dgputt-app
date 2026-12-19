@@ -9,7 +9,7 @@ import 'package:dgputt/screens/league/views/event/components/td_tools/finish_eve
 import 'package:dgputt/screens/league/views/event/cornhole/components/td_tools/cornhole_create_new_round.dart';
 import 'package:dgputt/services/league/cornhole_round_guidance.dart';
 import 'package:dgputt/services/league/swiss_rematch_planner.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Shown once the newest round is fully scored: says whether this is a good
 /// place to stop, and offers the next round and Finish event side by side.

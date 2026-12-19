@@ -7,7 +7,7 @@
 
 	    <!-- Permissions options for the `storage` group -->
 	    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/>
-	    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"/>
+	    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
 	    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 	    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 
@@ -42,6 +42,12 @@
         android:requestLegacyExternalStorage="true"
         android:enableOnBackInvokedCallback="true"
         android:icon="@mipmap/ic_launcher">
+
+        <!-- Push: register with FCM by Firebase Installation ID (FID) instead
+             of registration tokens. Turns off getToken()/deleteToken(). -->
+        <meta-data
+            android:name="firebase_messaging_installation_id_enabled"
+            android:value="true" />
 
         <!-- Google Maps SDK key for the event location picker. Filled in from
              googleMapsApiKey in android/local.properties (gitignored) by

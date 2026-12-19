@@ -9,7 +9,7 @@ import 'package:dgputt/screens/more/components/list_header.dart';
 import 'package:dgputt/screens/more/news/news_view.dart';
 import 'package:dgputt/utils/launch_url.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';

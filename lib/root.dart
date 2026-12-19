@@ -5,7 +5,7 @@ import 'package:dgputt/screens/auth/auth_screen.dart';
 import 'package:dgputt/screens/home/home.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/notifications/notifications.dart';
@@ -20,7 +20,7 @@ class Root extends StatefulWidget {
 class _RootState extends State<Root> {
   bool _pendingNotificationHandled = false;
 
-  readyRevenueCat() async {
+  dynamic readyRevenueCat() async {
     await PurchaseApi.init();
 
     if (!mounted) return;
@@ -41,14 +41,14 @@ class _RootState extends State<Root> {
       final granted = await NotificationService.instance.requestPermission();
 
       if (granted) {
-        // Get and register token
-        await NotificationService.instance.getToken();
+        // Register with FCM; the FID is saved when FCM reports it
+        await NotificationService.instance.register();
       }
 
       if (kDebugMode) {
         debugPrint('📬 Notifications initialized for user: $userId');
         debugPrint('   Permission granted: $granted');
-        debugPrint('   Token: ${NotificationService.instance.fcmToken}');
+        debugPrint('   FID: ${NotificationService.instance.fid}');
       }
     } catch (e) {
       if (kDebugMode) {

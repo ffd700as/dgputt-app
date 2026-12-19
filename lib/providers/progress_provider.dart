@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:dgputt/services/data/db_service.dart';
 
@@ -83,7 +83,7 @@ class ProgressProvider with ChangeNotifier {
   }
 
   // Setters
-  void changeTotalsDefaultView(view) {
+  void changeTotalsDefaultView(dynamic view) {
     _totalsDefaultView = view;
     notifyListeners();
     saveTotalsDefaultView();
@@ -100,7 +100,7 @@ class ProgressProvider with ChangeNotifier {
     if (view != null) changeTotalsDefaultView(view);
   }
 
-  void changeProgressDefaultView(view) {
+  void changeProgressDefaultView(dynamic view) {
     _progressDefaultView = view;
     notifyListeners();
     saveProgressDefaultView();
@@ -117,7 +117,7 @@ class ProgressProvider with ChangeNotifier {
     if (view != null) changeProgressDefaultView(view);
   }
 
-  void changeGamesDefaultGame(view) {
+  void changeGamesDefaultGame(dynamic view) {
     _gamesDefaultGame = view;
     notifyListeners();
     saveGamesDefaultGame();

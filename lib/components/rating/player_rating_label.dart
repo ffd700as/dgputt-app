@@ -1,7 +1,7 @@
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/services/compete/rating/player_rating_lookup.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Inline `Rating 1523 (+12)` for one player.
 ///

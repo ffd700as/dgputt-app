@@ -1,7 +1,7 @@
 import 'package:dgputt/design_system/app_icons.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/services/data/badge_service.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
 /// How a badge is dressed and described, in the one place both the grid tile

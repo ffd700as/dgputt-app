@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class FlipReveal extends StatelessWidget {
   final bool revealed;
@@ -19,7 +19,7 @@ class FlipReveal extends StatelessWidget {
     return TweenAnimationBuilder<double>(
       duration: const Duration(milliseconds: 1000),
       tween: Tween(begin: 0, end: revealed ? 1 : 0),
-      builder: (_, t, __) {
+      builder: (_, t, _) {
         final isBack = t > 0.5;
         final angle = pi * t;
         return Transform(

@@ -5,7 +5,7 @@ import 'package:dgputt/services/data/convert_services.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:dgputt/utils/string_extensions.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/design_system/app_text.dart';
@@ -85,7 +85,7 @@ class _NewsViewState extends State<NewsView> {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               scrollDirection: Axis.horizontal,
               itemCount: filters.length,
-              separatorBuilder: (_, __) => const HorizontalGap.small(),
+              separatorBuilder: (_, _) => const HorizontalGap.small(),
               itemBuilder: (context, index) {
                 final f = filters[index];
                 final selected = chosenFilter == f;
@@ -145,7 +145,7 @@ class _NewsViewState extends State<NewsView> {
     );
   }
 
-  showCreateNewsForm(BuildContext context) {
+  dynamic showCreateNewsForm(BuildContext context) {
     bottomSheetScrollcontrolled(
       context: context,
       height: 0.69,
@@ -425,7 +425,7 @@ class _NewsFeedState extends State<NewsFeed> {
           return ListView.separated(
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 120),
             itemCount: allNews.length,
-            separatorBuilder: (_, __) => const VerticalGap.small(),
+            separatorBuilder: (_, _) => const VerticalGap.small(),
             itemBuilder: (context, index) {
               final ai = allNews[index];
               return NewsTile(

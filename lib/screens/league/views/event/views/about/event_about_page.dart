@@ -8,7 +8,7 @@ import 'package:dgputt/models/league_models.dart';
 import 'package:dgputt/providers/setting_provider.dart';
 import 'package:dgputt/screens/league/views/event/views/about/widgets/about_section_card.dart';
 import 'package:dgputt/services/league/event_about_service.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 /// About page for a league event, opened from the player menu.

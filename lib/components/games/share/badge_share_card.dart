@@ -1,7 +1,7 @@
 import 'package:dgputt/components/games/share/share_card_shell.dart';
 import 'package:dgputt/components/progress/badge_card.dart';
 import 'package:dgputt/services/data/badge_service.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A badge as a share card: the detail popup's own card, centred on the shell
 /// every other card wears.

@@ -16,7 +16,7 @@ import 'package:dgputt/services/data/session_highlight_service.dart';
 import 'package:dgputt/theme/size_config.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:dgputt/models/game_identity.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/components/games/summary/summary_guide.dart';
@@ -65,7 +65,7 @@ class _ShuffleState extends State<Shuffle>
     loadSessionStats();
   }
 
-  changeView() {
+  dynamic changeView() {
     setState(() {
       classicView = !classicView;
     });
@@ -131,7 +131,7 @@ class _ShuffleState extends State<Shuffle>
     });
   }
 
-  setScore(int btnValue) {
+  dynamic setScore(int btnValue) {
     setState(() {
       hitsPerRound.add(btnValue);
       puttsPerRound.add(1);
@@ -156,7 +156,7 @@ class _ShuffleState extends State<Shuffle>
     });
   }
 
-  goBack() {
+  dynamic goBack() {
     setState(() {
       if (gameInit <= 1) {
         putts = 0;
@@ -198,7 +198,7 @@ class _ShuffleState extends State<Shuffle>
     });
   }
 
-  canPop(canItPop) {
+  dynamic canPop(dynamic canItPop) {
     if (gameInit == 0) {
       Navigator.pushAndRemoveUntil(
         context,

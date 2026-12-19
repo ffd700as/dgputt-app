@@ -287,7 +287,7 @@ class WatchConnectivityProvider extends ChangeNotifier {
   Future<void> _pushContext() async {
     try {
       await _watch.updateApplicationContext({
-        if (_activeConfig != null) ..._activeConfig!,
+        ...?_activeConfig,
         'type': _activeConfig != null ? 'config' : 'clear',
         if (_userState != null) 'userState': _userState,
         if (_roundStats != null) 'roundStats': _roundStats,

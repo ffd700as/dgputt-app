@@ -6,7 +6,7 @@ import 'package:dgputt/design_system/horizontal_gap.dart';
 import 'package:dgputt/providers/league_event_provider.dart';
 import 'package:dgputt/screens/league/views/event/components/td_tools/group_setup/group_setup_body.dart';
 import 'package:dgputt/screens/league/views/event/components/td_tools/group_setup/group_setup_confirm.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 /// Full-screen group setup for one round. A page rather than a bottom sheet:

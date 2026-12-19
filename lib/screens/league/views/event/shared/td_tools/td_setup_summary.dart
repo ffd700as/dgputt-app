@@ -5,7 +5,7 @@ import 'package:dgputt/design_system/horizontal_gap.dart';
 import 'package:dgputt/providers/league_event_provider.dart';
 import 'package:dgputt/screens/league/views/event/components/td_tools/group_setup/group_setup.dart';
 import 'package:dgputt/screens/league/views/event/components/td_tools/teams_setup/teams_setup.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// One thing that was set up before play, such as the groups or the teams.
 class TdSetupItem {

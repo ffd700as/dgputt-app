@@ -6,7 +6,7 @@ import 'package:dgputt/providers/single_events_provider.dart';
 import 'package:dgputt/design_system/section_header.dart';
 import 'package:dgputt/screens/compete/events/components/single_event_row.dart';
 import 'package:dgputt/services/league/league_next_event_service.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:provider/provider.dart';
 

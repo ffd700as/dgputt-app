@@ -4,7 +4,7 @@ import 'package:dgputt/models/league_models.dart';
 import 'package:dgputt/models/league_event_enums.dart';
 import 'package:dgputt/providers/league_event_provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/horizontal_gap.dart';
@@ -520,7 +520,7 @@ class MatchCard extends StatelessWidget {
                         (tieBreakSequenceCount > 0
                             ? tieBreakSequenceCount + 1
                             : 0),
-                    separatorBuilder: (_, __) => Divider(
+                    separatorBuilder: (_, _) => Divider(
                       height: 10,
                       thickness: 0.5,
                       color: context.appColors.textPrimary.withValues(

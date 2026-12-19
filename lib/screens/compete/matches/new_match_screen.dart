@@ -19,7 +19,7 @@ import 'package:dgputt/services/compete/match_setup_service.dart';
 import 'package:dgputt/services/compete/standalone_match_creator.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_database/firebase_database.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 /// How the match counts: rated affects the player rating, casual does not, and

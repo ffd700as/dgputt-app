@@ -1,5 +1,5 @@
 import 'package:dgputt/design_system/app_text.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:dgputt/components/games/cornhole/flip_reveal.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
@@ -51,7 +51,7 @@ class SetResultCard extends StatelessWidget {
     return TweenAnimationBuilder<Color?>(
       duration: const Duration(milliseconds: 350),
       tween: ColorTween(begin: neutral, end: colored ? resultColor : neutral),
-      builder: (_, bg, __) {
+      builder: (_, bg, _) {
         final onColor = on(bg!);
 
         return AnimatedContainer(

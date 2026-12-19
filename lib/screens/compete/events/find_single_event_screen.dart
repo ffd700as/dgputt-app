@@ -6,7 +6,7 @@ import 'package:dgputt/models/single_event_models.dart';
 import 'package:dgputt/providers/single_events_provider.dart';
 import 'package:dgputt/screens/compete/events/components/single_event_row.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 class FindSingleEventScreen extends StatefulWidget {

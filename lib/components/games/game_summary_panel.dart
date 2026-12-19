@@ -1,7 +1,7 @@
 import 'package:dgputt/design_system/app_button.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Panel shown when a game reaches its finished state.
 ///
@@ -64,7 +64,7 @@ class GameSummaryPanel extends StatelessWidget {
 
     return Column(
       children: [
-        if (header != null) header!,
+        ?header,
 
         // Scrollable summary content area. When a header is shown it already
         // sits flush above this, so the usual top page padding would just

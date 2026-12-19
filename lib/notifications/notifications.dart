@@ -11,7 +11,9 @@
 ///   tokenRepository: FirestoreTokenRepository(),
 /// );
 /// await NotificationService.instance.requestPermission();
-/// await NotificationService.instance.getToken();
+/// await NotificationService.instance.register(); // FID saved via onRegistered
+/// // On logout, before FirebaseAuth.signOut():
+/// await NotificationService.instance.unregister();
 /// ```
 ///
 /// 2. Register custom handlers:
@@ -26,7 +28,7 @@
 /// - **Registry**: Central handler registration
 /// - **Dispatcher**: Routes payloads to handlers
 /// - **Service**: FCM/local notification integration
-/// - **Repository**: Token persistence
+/// - **Repository**: FID persistence (Firestore)
 ///
 /// ## Adding New Notification Types
 ///
@@ -35,7 +37,7 @@
 /// 3. Register handler in app startup or [NotificationService.initialize]
 ///
 /// See NOTIFICATIONS.md for payload format and testing guide.
-library notifications;
+library;
 
 // Models
 export 'models/models.dart';

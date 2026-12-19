@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Minimum width for value text to appear inside the bar.
 const double kMinBarLabelWidth = 55.0;

@@ -4,7 +4,7 @@ import 'package:dgputt/providers/round/course_layout_provider.dart';
 import 'package:dgputt/screens/round/views/courses/components/create_course.dart';
 import 'package:dgputt/screens/round/views/courses/components/favourite_courses.dart';
 import 'package:dgputt/screens/round/views/courses/components/course_tile.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'dart:async';

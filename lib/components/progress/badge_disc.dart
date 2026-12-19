@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/models/badge_progress.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 /// A badge: a disc in the game's colour, with the level read off its rim.

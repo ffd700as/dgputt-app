@@ -26,7 +26,7 @@ import 'package:dgputt/screens/league/views/event/cornhole/components/league_set
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
@@ -3284,7 +3284,7 @@ class _CornholeRegisterScoreState extends State<CornholeRegisterScore> {
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 8),
               itemCount: _sets.length,
-              separatorBuilder: (_, __) => const HorizontalGap.tiny(),
+              separatorBuilder: (_, _) => const HorizontalGap.tiny(),
               itemBuilder: (context, i) {
                 final set = _sets[i];
                 final bool isActive = i == selectedSequenceIndex;

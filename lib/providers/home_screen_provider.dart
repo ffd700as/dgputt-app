@@ -14,7 +14,7 @@ import 'package:dgputt/screens/putt/games/twenty.dart';
 import 'package:dgputt/utils/show_subscribe_bodysheet.dart';
 import 'package:dgputt/utils/navigator_key.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class HomeScreenProvider extends ChangeNotifier {
   List<Game> get games {
@@ -22,7 +22,7 @@ class HomeScreenProvider extends ChangeNotifier {
   }
 }
 
-onPress(bool free, Widget game, String screenName) async {
+dynamic onPress(bool free, Widget game, String screenName) async {
   if (free) {
     await Future.delayed(const Duration(milliseconds: 300));
     navigatorKey.currentState?.push(MaterialPageRoute(builder: (_) => game));

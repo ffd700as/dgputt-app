@@ -1,6 +1,6 @@
 import 'package:dgputt/design_system/game_colors.dart';
 import 'package:dgputt/models/game.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Everything that says *which game* a surface is about: the key it is looked
 /// up by, the name it is called by, and the glyph and colour it wears.

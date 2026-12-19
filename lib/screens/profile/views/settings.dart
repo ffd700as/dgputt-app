@@ -3,7 +3,7 @@ import 'package:dgputt/screens/more/components/more_tile.dart';
 import 'package:dgputt/screens/profile/components/notification_settings_screen.dart';
 import 'package:dgputt/screens/profile/components/tag_settings.dart.dart';
 import 'package:dgputt/utils/string_extensions.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:dgputt/design_system/app_text.dart';

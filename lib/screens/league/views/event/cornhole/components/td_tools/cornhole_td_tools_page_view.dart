@@ -16,7 +16,7 @@ import 'package:dgputt/components/error_snackbar.dart';
 import 'package:dgputt/components/loading_dialog.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/design_system/app_text.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/horizontal_gap.dart';
@@ -88,7 +88,7 @@ class _CornholeTdToolsPageViewState extends State<CornholeTdToolsPageView> {
     return teamSizes.values.where((count) => count >= 1).length;
   }
 
-  void updatePageIndex(newPageIndex) {
+  void updatePageIndex(dynamic newPageIndex) {
     setState(() {
       pageIndex = newPageIndex;
     });

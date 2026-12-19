@@ -1,5 +1,5 @@
 import 'package:dgputt/design_system/app_text.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:dgputt/providers/league/active_league/active_league_provider.dart';
 import 'package:dgputt/providers/league/active_league/opponent_stats_provider.dart';

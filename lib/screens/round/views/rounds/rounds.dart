@@ -9,7 +9,7 @@ import 'package:dgputt/providers/setting_provider.dart';
 import 'package:dgputt/screens/round/views/round_page_view/components/scorecard/scorecard.dart';
 import 'package:dgputt/services/time/time_service.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:dgputt/screens/round/views/round_page_view/round_page_view.dart';

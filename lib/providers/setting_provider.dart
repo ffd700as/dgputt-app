@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:dgputt/models/round/round.dart';
 
@@ -205,7 +205,7 @@ class SettingsProvider with ChangeNotifier {
   }
 
   //Setters
-  setNormalDstListInGame(List<String> dstList) {
+  dynamic setNormalDstListInGame(List<String> dstList) {
     if (_units == 'Meter') {
       dstList = meterDstNormal;
     } else {
@@ -228,12 +228,12 @@ class SettingsProvider with ChangeNotifier {
     _saveThemeMode();
   }
 
-  saveUnits() async {
+  dynamic saveUnits() async {
     SharedPreferences prefs = await SharedPreferences.getInstance();
     prefs.setString('units', _units!);
   }
 
-  loadUnits() async {
+  dynamic loadUnits() async {
     SharedPreferences prefs = await SharedPreferences.getInstance();
     String? units = prefs.getString('units');
 
@@ -265,7 +265,7 @@ class SettingsProvider with ChangeNotifier {
     await prefs.setString('themeMode', _themeMode.name);
   }
 
-  void changeVibration(vibrate) {
+  void changeVibration(dynamic vibrate) {
     _vibrate = vibrate;
     notifyListeners();
     saveVibration();

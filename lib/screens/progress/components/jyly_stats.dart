@@ -1,6 +1,6 @@
 import 'package:dgputt/constants/constants.dart';
 import 'package:dgputt/models/hit_putt_data.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:syncfusion_flutter_charts/charts.dart';
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';

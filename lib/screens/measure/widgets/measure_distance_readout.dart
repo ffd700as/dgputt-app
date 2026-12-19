@@ -2,7 +2,7 @@ import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/horizontal_gap.dart';
 import 'package:dgputt/screens/measure/widgets/measure_overlay_card.dart';
 import 'package:dgputt/services/measure_geometry.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Live readout of the line-of-sight distance from the base of the basket
 /// to the marked ground point straight below the phone - tells the user

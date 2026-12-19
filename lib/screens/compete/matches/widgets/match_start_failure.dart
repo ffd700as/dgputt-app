@@ -1,5 +1,5 @@
 import 'package:dgputt/components/error_snackbar.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// What a format screen does when the match it was pushed to start doesn't
 /// start.

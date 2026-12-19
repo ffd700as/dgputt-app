@@ -3,7 +3,7 @@ import 'package:dgputt/providers/league/active_league/active_league_provider.dar
 import 'package:dgputt/providers/league_event_provider.dart';
 import 'package:dgputt/screens/compete/events/components/single_event_row.dart';
 import 'package:dgputt/screens/league/views/event/event.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:dgputt/design_system/app_button.dart';
 import 'package:dgputt/design_system/app_text.dart';

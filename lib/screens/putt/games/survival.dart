@@ -17,7 +17,7 @@ import 'package:dgputt/theme/size_config.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:dgputt/models/game_identity.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:dgputt/components/games/summary/summary_guide.dart';
 import 'package:dgputt/components/info_header.dart';
@@ -299,7 +299,7 @@ class _SurvivalState extends State<Survival>
     });
   }
 
-  finishEarly() {
+  dynamic finishEarly() {
     setState(() {
       finishedEarly = true;
       gameInit = 2;
@@ -308,7 +308,7 @@ class _SurvivalState extends State<Survival>
     });
   }
 
-  unFinishEarly() {
+  dynamic unFinishEarly() {
     setState(() {
       finishedEarly = false;
       gameInit = 1;
@@ -323,7 +323,7 @@ class _SurvivalState extends State<Survival>
     });
   }
 
-  canPop(canItPop) {
+  dynamic canPop(dynamic canItPop) {
     if (gameInit == 0) {
       Navigator.pushAndRemoveUntil(
         context,

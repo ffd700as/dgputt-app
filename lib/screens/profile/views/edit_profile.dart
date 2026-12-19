@@ -3,7 +3,7 @@ import 'package:dgputt/screens/more/components/more_tile.dart';
 import 'package:dgputt/screens/profile/components/pdga_link.dart';
 import 'package:dgputt/services/auth/auth_service.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 // import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_database/firebase_database.dart';
@@ -30,7 +30,7 @@ class _EditProfileState extends State<EditProfile> {
   String? selectedCountry;
   bool isSavingCountry = false;
 
-  updateDisplayName() async {
+  dynamic updateDisplayName() async {
     FocusScope.of(context).unfocus();
     setState(() {
       isLoading = true;

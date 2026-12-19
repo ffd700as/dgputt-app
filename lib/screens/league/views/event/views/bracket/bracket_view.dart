@@ -15,7 +15,7 @@ import 'package:dgputt/screens/league/views/event/cornhole/components/results/ma
 import 'package:dgputt/screens/league/views/event/views/results/components/player_identity_tokens.dart';
 import 'package:dgputt/services/league/bracket_view_service.dart';
 import 'package:firebase_database/firebase_database.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 class BracketView extends StatelessWidget {
@@ -559,7 +559,7 @@ class _BracketSummaryTabState extends State<_BracketSummaryTab> {
                               ],
                             );
                           },
-                          separatorBuilder: (_, __) =>
+                          separatorBuilder: (_, _) =>
                               const VerticalGap.custom(12),
                           itemCount: playerMatches.length,
                         ),

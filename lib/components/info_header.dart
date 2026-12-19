@@ -1,6 +1,6 @@
 import 'package:dgputt/design_system/app_button.dart';
 import 'package:dgputt/screens/more/components/list_header.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:dgputt/design_system/horizontal_gap.dart';
 
 class InfoHeader extends StatelessWidget {

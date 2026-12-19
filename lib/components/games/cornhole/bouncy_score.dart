@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class BouncyScore extends StatefulWidget {
   final int score;
@@ -45,7 +45,7 @@ class _BouncyScoreState extends State<BouncyScore>
       child: TweenAnimationBuilder<double>(
         duration: const Duration(milliseconds: 250),
         tween: Tween(begin: _old.toDouble(), end: widget.score.toDouble()),
-        builder: (_, value, __) =>
+        builder: (_, value, _) =>
             Text(value.toStringAsFixed(0), style: widget.style),
       ),
     );

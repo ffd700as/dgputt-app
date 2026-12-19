@@ -24,7 +24,7 @@ This document describes the push notification architecture for dgputt, including
 ┌─────────────────────────────────────────────────────────────┐
 │                   NotificationService                        │
 │  • Permission flow (iOS/Android 13+)                        │
-│  • Token management (get/refresh)                           │
+│  • FID registration (register/onRegistered/unregister)      │
 │  • Foreground display (local notifications)                 │
 │  • Background handler setup                                 │
 └─────────────────────────────────────────────────────────────┘
@@ -55,15 +55,16 @@ This document describes the push notification architecture for dgputt, including
 
 ### Key Components
 
-| Component                     | Location                        | Responsibility                       |
-| ----------------------------- | ------------------------------- | ------------------------------------ |
-| `NotificationService`         | `lib/notifications/services/`   | FCM integration, permissions, tokens |
-| `NotificationPayload`         | `lib/notifications/models/`     | Type-safe notification data model    |
-| `NotificationParser`          | `lib/notifications/models/`     | Parse RemoteMessage to payload       |
-| `NotificationHandler`         | `lib/notifications/handlers/`   | Abstract handler interface           |
-| `NotificationRegistry`        | `lib/notifications/handlers/`   | Handler registration & lookup        |
-| `NotificationDispatcher`      | `lib/notifications/handlers/`   | Route payload to correct handler     |
-| `NotificationTokenRepository` | `lib/notifications/repository/` | Token persistence interface          |
+| Component                     | Location                        | Responsibility                    |
+| ----------------------------- | ------------------------------- | --------------------------------- |
+| `NotificationService`         | `lib/notifications/services/`   | FCM integration, permissions, FID |
+| `PushRegistrationStore`       | `lib/notifications/services/`   | Local FID save time, legacy token |
+| `NotificationPayload`         | `lib/notifications/models/`     | Type-safe notification data model |
+| `NotificationParser`          | `lib/notifications/models/`     | Parse RemoteMessage to payload    |
+| `NotificationHandler`         | `lib/notifications/handlers/`   | Abstract handler interface        |
+| `NotificationRegistry`        | `lib/notifications/handlers/`   | Handler registration & lookup     |
+| `NotificationDispatcher`      | `lib/notifications/handlers/`   | Route payload to correct handler  |
+| `NotificationTokenRepository` | `lib/notifications/repository/` | FID persistence interface         |
 
 ---
 
@@ -216,110 +217,82 @@ export 'my_new_handler.dart';
 
 ## Backend Integration
 
-### Token Storage Structure (Firestore)
+### Device registration (FID)
+
+The app registers with FCM by **Firebase Installation ID (FID)**, not by
+registration token. This is switched on natively, and it turns off
+`getToken()` / `deleteToken()` on both platforms:
+
+- Android: `<meta-data android:name="firebase_messaging_installation_id_enabled" android:value="true" />` in `android/app/src/main/AndroidManifest.xml`
+- iOS: `FirebaseMessagingInstallationIdEnabled = YES` in `ios/Runner/Info.plist`
+
+Lifecycle (`NotificationService`):
+
+| When                           | What happens                                                                                                                                                                                                                            |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| App start / login (`Root`)     | `setUserId(uid)`, `requestPermission()`, then `register()`. FCM reports the FID on `onRegistered`, and the FID is saved for the user unless it was saved for the same user in the last 7 days (local timestamp in `SharedPreferences`). |
+| FID saved                      | If a legacy registration token for this device is known locally, its docs are deleted from both collections. If not, the backend prunes it when FCM answers `UNREGISTERED`.                                                             |
+| Logout (`AuthService.signOut`) | Before `FirebaseAuth.signOut()`: the FID docs are deleted from both collections, `unregister()` is called, and the local "saved" timestamp is cleared so the next login saves again.                                                    |
+
+The legacy token: older app versions never stored their token locally, and
+with FID registration on FCM refuses `getToken()`. The app tries once per
+install (5 s timeout) and keeps the token if it gets one; normally it does not,
+and the old token doc is removed by `functions/helpers/push.js` the first time
+a send to it fails with `UNREGISTERED`.
+
+### Storage Structure (Firestore)
+
+Written by the app, read by `functions/helpers/push.js`:
 
 ```
-/fcm_tokens/{token}
-  ├── token: string
-  ├── userId: string?
+/fcm_tokens/{fid}
+  ├── type: "fid"
+  ├── fid: string
+  ├── userId: string
   ├── platform: "ios" | "android"
   ├── createdAt: timestamp
   └── updatedAt: timestamp
 
+/users/{userId}/fcm_tokens/{fid}
+  └── (same fields)
+```
+
+Legacy docs from older app versions (doc id = token, no `type`):
+
+```
 /users/{userId}/fcm_tokens/{token}
-  └── (same structure for user-specific queries)
+  ├── token: string
+  ├── userId: string
+  ├── platform: "ios" | "android"
+  ├── createdAt: timestamp
+  └── updatedAt: timestamp
 ```
 
-### Sending Notifications (Firebase Admin SDK - Node.js)
+Both kinds live side by side until every user is on an FID app. `push.js`
+takes the kind only from `type`: `fid` → `send({ fid })`, otherwise
+`send({ token })`. Never guess the kind from the id.
+
+### Sending Notifications
+
+Every function that notifies a user goes through `functions/helpers/push.js`:
 
 ```javascript
-const admin = require("firebase-admin");
+const { getPushTargetsForUsers, sendToTargets } = require("./push");
 
-// Send to specific token
-async function sendToToken(token, payload) {
-  await admin.messaging().send({
-    token: token,
-    data: {
-      type: payload.type,
-      entityId: payload.entityId,
-      title: payload.title,
-      body: payload.body,
-      ...payload.metadata,
-    },
-    // Optional: notification for system tray display
-    notification: {
-      title: payload.title,
-      body: payload.body,
-    },
-    // Platform-specific options
-    android: {
-      priority: "high",
-      notification: {
-        channelId: "dgputt_default",
-      },
-    },
-    apns: {
-      payload: {
-        aps: {
-          sound: "default",
-          badge: 1,
-        },
-      },
-    },
-  });
-}
-
-// Send to user (all their devices)
-async function sendToUser(userId, payload) {
-  const tokensSnapshot = await admin
-    .firestore()
-    .collection("users")
-    .doc(userId)
-    .collection("fcm_tokens")
-    .get();
-
-  const tokens = tokensSnapshot.docs.map((doc) => doc.data().token);
-
-  if (tokens.length === 0) return;
-
-  await admin.messaging().sendEachForMulticast({
-    tokens: tokens,
-    data: payload,
-  });
-}
+const targets = await getPushTargetsForUsers(userIds); // FIDs and legacy tokens
+const results = await sendToTargets(targets, {
+  data: { type: "league_update", entityId: leagueId, title, body },
+  notification: { title, body },
+  android: { priority: "high", notification: { channelId: "dgputt_default" } },
+  apns: { payload: { aps: { sound: "default", badge: 1 } } },
+});
 ```
 
-### Cloud Function Example
-
-```javascript
-// functions/index.js
-exports.onLeagueEventCreated = functions.firestore
-  .document("leagues/{leagueId}/events/{eventId}")
-  .onCreate(async (snap, context) => {
-    const event = snap.data();
-    const leagueId = context.params.leagueId;
-
-    // Get league members
-    const membersSnapshot = await admin
-      .firestore()
-      .collection("leagues")
-      .doc(leagueId)
-      .collection("members")
-      .get();
-
-    // Send to each member
-    for (const member of membersSnapshot.docs) {
-      await sendToUser(member.id, {
-        type: "league_update",
-        entityId: leagueId,
-        title: "New Event",
-        body: event.name,
-        eventId: context.params.eventId,
-        action: "event_created",
-      });
-    }
-  });
-```
+`sendToTargets` addresses each message with `fid` or `token` and deletes a
+target from both collections when FCM says it is dead
+(`registration-token-not-registered`, `invalid-registration-token`,
+`installation-id-not-registered`). Do not read `fcm_tokens` and call
+`admin.messaging()` directly.
 
 ---
 
@@ -330,7 +303,8 @@ exports.onLeagueEventCreated = functions.firestore
 - [ ] **Foreground notification display**: App is open, notification appears as local notification
 - [ ] **Background tap navigation**: App in background, tap notification, correct screen opens
 - [ ] **Cold start (initialMessage)**: App killed, tap notification, app opens to correct screen
-- [ ] **Token refresh**: Delete app data, token is re-registered
+- [ ] **FID registration**: Fresh install + login writes `type: "fid"` docs in both collections
+- [ ] **Logout**: FID docs are deleted and the device gets no more pushes
 - [ ] **Permission denied**: Verify graceful handling when user denies permission
 
 ### Testing with Firebase Console
@@ -339,30 +313,28 @@ exports.onLeagueEventCreated = functions.firestore
 2. Click "Send your first message"
 3. Enter title and body
 4. Click "Send test message"
-5. Enter your FCM token (visible in debug logs)
+5. Enter the device's FID (visible in debug logs). If the console only takes registration tokens, test through a function instead (for example by creating a league event).
 6. Click "Test"
 
 **Note**: Console messages use notification payload, not data. For full testing, use the curl method below.
 
-### Testing with curl (Data-only message)
+### Testing with the HTTP v1 API
+
+The legacy `fcm/send` endpoint is gone. Send to an FID with the v1 API and an
+OAuth token from a service account that can send messages:
 
 ```bash
-# Get your server key from Firebase Console → Project Settings → Cloud Messaging
-
 curl -X POST \
-  -H "Authorization: key=YOUR_SERVER_KEY" \
+  -H "Authorization: Bearer $(gcloud auth print-access-token)" \
   -H "Content-Type: application/json" \
   -d '{
-    "to": "DEVICE_FCM_TOKEN",
-    "data": {
-      "type": "league_update",
-      "entityId": "test_league_123",
-      "title": "Test Notification",
-      "body": "This is a test",
-      "eventId": "test_event"
+    "message": {
+      "fid": "DEVICE_FID",
+      "notification": { "title": "Test", "body": "This is a test" },
+      "data": { "type": "league_update", "entityId": "test_league_123" }
     }
   }' \
-  https://fcm.googleapis.com/fcm/send
+  https://fcm.googleapis.com/v1/projects/PROJECT_ID/messages:send
 ```
 
 ### Emulator Limitations
@@ -372,20 +344,18 @@ curl -X POST \
 | iOS Simulator    | Cannot receive push notifications | Use physical device          |
 | Android Emulator | Works with Google Play Services   | Use emulator with Play Store |
 
-### Getting FCM Token for Testing
+### Getting the FID for Testing
 
-The token is logged on app startup in debug mode:
+The FID is logged in debug mode when FCM reports it:
 
 ```
-📬 Notifications initialized for user: xxx
-   Token: dXXXXXXX...
+📬 NotificationService: Registered FID: cXXXXXXX...
 ```
 
 Or access programmatically:
 
 ```dart
-final token = NotificationService.instance.fcmToken;
-print('FCM Token: $token');
+final fid = NotificationService.instance.fid;
 ```
 
 ---
@@ -394,12 +364,13 @@ print('FCM Token: $token');
 
 ### iOS Issues
 
-| Issue                  | Cause                         | Solution                                                       |
-| ---------------------- | ----------------------------- | -------------------------------------------------------------- |
-| No permission prompt   | Already denied or provisional | Reset in Settings → dgputt → Notifications                     |
-| Token is null          | APNs not configured           | Upload APNs key to Firebase Console                            |
-| Background not working | Background Modes missing      | Xcode → Capabilities → Background Modes → Remote notifications |
-| Production not working | Wrong APS environment         | Check entitlements: `production` for release                   |
+| Issue                  | Cause                          | Solution                                                       |
+| ---------------------- | ------------------------------ | -------------------------------------------------------------- |
+| No permission prompt   | Already denied or provisional  | Reset in Settings → dgputt → Notifications                     |
+| No FID / no pushes     | APNs not configured            | Upload APNs key to Firebase Console                            |
+| `register()` fails     | FID flag missing in Info.plist | Add `FirebaseMessagingInstallationIdEnabled = YES`             |
+| Background not working | Background Modes missing       | Xcode → Capabilities → Background Modes → Remote notifications |
+| Production not working | Wrong APS environment          | Check entitlements: `production` for release                   |
 
 **APNs Setup Checklist:**
 
@@ -441,10 +412,17 @@ await Firebase.initializeApp();
 await NotificationService.instance.initialize();
 ```
 
-**"Invalid registration token"**
+**`register()` / `unregister()` fail on Android**
 
-- Token may have expired - call `getToken(forceRefresh: true)`
-- User may have uninstalled - implement token cleanup
+- The `firebase_messaging_installation_id_enabled` meta-data is missing from `AndroidManifest.xml`
+
+**`getToken()` / `deleteToken()` fail**
+
+- Expected: they are turned off once FID registration is on. Use `register()` / `unregister()`
+
+**Dead FID or token**
+
+- `functions/helpers/push.js` deletes it from both collections on the next send
 
 ---
 
@@ -468,7 +446,8 @@ lib/notifications/
 │   └── league_notification_handler.dart
 ├── services/
 │   ├── services.dart            # Export barrel
-│   └── notification_service.dart # Main FCM service
+│   ├── notification_service.dart # Main FCM service
+│   └── push_registration_store.dart # Local FID save time, legacy token
 └── repository/
     ├── repository.dart          # Export barrel
     ├── notification_token_repository.dart # Interface
@@ -479,6 +458,7 @@ lib/notifications/
 
 ## Version History
 
-| Version | Date       | Changes                |
-| ------- | ---------- | ---------------------- |
-| 1.0.0   | 2026-02-14 | Initial implementation |
+| Version | Date       | Changes                                     |
+| ------- | ---------- | ------------------------------------------- |
+| 1.0.0   | 2026-02-14 | Initial implementation                      |
+| 2.0.0   | 2026-12-18 | Register by FID; legacy tokens only deleted |

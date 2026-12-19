@@ -1,5 +1,5 @@
 import 'package:intl/intl.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:syncfusion_flutter_charts/charts.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 
@@ -123,7 +123,7 @@ class JylyRoundScoresChart extends StatelessWidget {
                 return null;
               }
             },
-            yValueMapper: (_, __) => avg,
+            yValueMapper: (_, _) => avg,
             color: Colors.blue,
             width: 2,
             markerSettings: const MarkerSettings(isVisible: false),

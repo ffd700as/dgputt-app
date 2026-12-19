@@ -7,7 +7,7 @@ import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/models/league_models.dart';
 import 'package:dgputt/providers/league_event_provider.dart';
 import 'package:dgputt/services/league/player_copy_service.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 class CopyPlayersFromEvent extends StatefulWidget {

@@ -5,7 +5,7 @@ import 'package:dgputt/screens/compete/events/components/event_meta.dart';
 import 'package:dgputt/screens/compete/events/components/single_event_actions.dart';
 import 'package:dgputt/screens/compete/events/components/single_event_navigation.dart';
 import 'package:dgputt/services/league/league_next_event_service.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Visual treatment of a [SingleEventRow].
 enum SingleEventRowStyle {

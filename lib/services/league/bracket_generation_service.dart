@@ -7,8 +7,8 @@ import 'package:dgputt/utils/map_utils.dart';
 
 class BracketGenerationService {
   const BracketGenerationService({
-    BracketSeedingService seedingService = const BracketSeedingService(),
-  }) : _seedingService = seedingService;
+    this._seedingService = const BracketSeedingService(),
+  });
 
   final BracketSeedingService _seedingService;
 

@@ -5,11 +5,12 @@
  * 1. Trigger on new event creation in _leagues/{leagueId}/events/{eventId}
  * 2. Fetch all users who have this league as a favorite from _leagueFavorites/{leagueId}
  * 3. Filter to users who have newEventsInFavorites enabled in _userNotificationSettings
- * 4. Get FCM tokens for those users from Firestore users/{userId}/fcm_tokens
+ * 4. Get push targets (FIDs and tokens) for those users from users/{userId}/fcm_tokens
  * 5. Send FCM notification with deep link payload
  */
 
 const admin = require("./firebaseAdmin");
+const { getPushTargetsForUsers, sendToTargets } = require("./push");
 
 /**
  * Sends push notifications to users who have favorited a league when a new event is created.
@@ -107,41 +108,15 @@ async function sendLeagueEventNotification(snapshot, context) {
       `Found ${eligibleUserIds.length} users with newEventsInFavorites enabled.`,
     );
 
-    // 4. Get FCM tokens from Firestore for these users
-    const firestore = admin.firestore();
-    const tokens = [];
+    // 4. Get push targets (FIDs and tokens) for these users
+    const targets = await getPushTargetsForUsers(eligibleUserIds);
 
-    for (const userId of eligibleUserIds) {
-      try {
-        const tokensSnapshot = await firestore
-          .collection("users")
-          .doc(userId)
-          .collection("fcm_tokens")
-          .get();
-
-        tokensSnapshot.forEach((doc) => {
-          const tokenData = doc.data();
-          if (tokenData.token) {
-            tokens.push({
-              token: tokenData.token,
-              userId: userId,
-            });
-          }
-        });
-      } catch (err) {
-        console.log(
-          `Could not fetch FCM tokens for user ${userId}:`,
-          err.message,
-        );
-      }
-    }
-
-    if (tokens.length === 0) {
+    if (targets.length === 0) {
       console.log("No valid FCM tokens found for favorited users.");
       return null;
     }
 
-    console.log(`Found ${tokens.length} FCM tokens to send notifications to.`);
+    console.log(`Found ${targets.length} FCM tokens to send notifications to.`);
 
     // 4. Build the notification payload
     const formattedDate = eventDate ? formatEventDate(eventDate) : "";
@@ -188,50 +163,11 @@ async function sendLeagueEventNotification(snapshot, context) {
       },
     };
 
-    // 5. Send notifications to all tokens
-    const sendPromises = tokens.map(async ({ token, userId }) => {
-      try {
-        await admin.messaging().send({
-          ...message,
-          token: token,
-        });
-        console.log(`✅ Notification sent to user ${userId}`);
-        return { success: true, userId };
-      } catch (error) {
-        console.log(`❌ Failed to send to user ${userId}:`, error.message);
-
-        // If token is invalid, remove it from Firestore
-        if (
-          error.code === "messaging/invalid-registration-token" ||
-          error.code === "messaging/registration-token-not-registered"
-        ) {
-          try {
-            // Find and delete the invalid token
-            const tokenQuery = await firestore
-              .collection("users")
-              .doc(userId)
-              .collection("fcm_tokens")
-              .where("token", "==", token)
-              .get();
-
-            const deletePromises = tokenQuery.docs.map((doc) =>
-              doc.ref.delete(),
-            );
-            await Promise.all(deletePromises);
-            console.log(`🗑️ Removed invalid token for user ${userId}`);
-          } catch (deleteError) {
-            console.log(`Could not delete invalid token:`, deleteError.message);
-          }
-        }
-
-        return { success: false, userId, error: error.message };
-      }
-    });
-
-    const results = await Promise.all(sendPromises);
+    // 5. Send notifications to all devices, pruning dead ones
+    const results = await sendToTargets(targets, message);
     const successCount = results.filter((r) => r.success).length;
     console.log(
-      `Notifications complete: ${successCount}/${tokens.length} successful`,
+      `Notifications complete: ${successCount}/${targets.length} successful`,
     );
 
     return null;

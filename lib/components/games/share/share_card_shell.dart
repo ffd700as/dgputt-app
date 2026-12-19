@@ -1,7 +1,7 @@
 import 'package:dgputt/components/games/share/share_card_frame.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The chrome every share card wears: the raised light surface, the brand mark
 /// and nationality flag along the top, and the `@dgputt` / date footer under a

@@ -11,9 +11,9 @@ import 'package:dgputt/services/league/bracket_view_service.dart';
 import 'package:dgputt/services/league/bracket_match_context_service.dart';
 import 'package:dgputt/services/league/bracket_match_rule_service.dart';
 import 'package:dgputt/screens/league/views/event/views/register_score/components/register_score_scores.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:dgputt/components/default_dialog.dart';
 import 'package:dgputt/models/format_config.dart';
 import 'package:dgputt/design_system/app_button.dart';
@@ -878,7 +878,7 @@ class _RegisterScoreViewState extends State<RegisterScoreView> {
     return list.last;
   }
 
-  void updatePageIndex(newPageIndex) {
+  void updatePageIndex(dynamic newPageIndex) {
     setState(() {
       pageIndex = newPageIndex;
     });

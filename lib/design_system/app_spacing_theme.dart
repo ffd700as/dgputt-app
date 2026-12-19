@@ -1,6 +1,6 @@
 import 'dart:ui' show lerpDouble;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Captures shared spacing and motion tokens in the design system.
 class AppSpacingTheme extends ThemeExtension<AppSpacingTheme> {

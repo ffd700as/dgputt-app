@@ -4,7 +4,7 @@ import 'package:dgputt/screens/admin/global_stats/views/global_totals.dart';
 import 'package:dgputt/services/data/db_service.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:dgputt/utils/string_extensions.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/app_text.dart';

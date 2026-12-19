@@ -1,6 +1,6 @@
 import 'package:dgputt/screens/league/views/league/views/leaderboard/components/player_tile/rounds_row.dart';
 import 'package:dgputt/screens/league/views/league/views/leaderboard/components/player_tile/worst_best_row.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';

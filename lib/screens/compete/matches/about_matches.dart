@@ -2,7 +2,7 @@ import 'package:dgputt/components/bottomsheet_scrollcontrolled.dart';
 import 'package:dgputt/components/subscribe_button.dart';
 import 'package:dgputt/screens/compete/matches/match_format_registry.dart';
 import 'package:dgputt/screens/league/views/leagues/components/about_leagues.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class AboutMatches extends StatelessWidget {
   const AboutMatches({super.key});

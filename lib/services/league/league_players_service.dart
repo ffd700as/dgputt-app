@@ -22,9 +22,8 @@ import 'package:firebase_database/firebase_database.dart';
 /// [LeaguePlayerRating.ratedMatches]. It is the player's whole rated history,
 /// the same history their rating is built from, not only this league's share.
 class LeaguePlayersService {
-  LeaguePlayersService({DatabaseReference? db, ConvertServices? convert})
-    : _db = db,
-      _convert = convert ?? ConvertServices();
+  LeaguePlayersService({this._db, ConvertServices? convert})
+    : _convert = convert ?? ConvertServices();
 
   final DatabaseReference? _db;
   final ConvertServices _convert;

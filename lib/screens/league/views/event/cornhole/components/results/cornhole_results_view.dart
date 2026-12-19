@@ -1,7 +1,7 @@
 import 'package:dgputt/providers/league_event_provider.dart';
 import 'package:dgputt/screens/league/views/event/cornhole/components/results/cornhole_leaderboard.dart';
 import 'package:dgputt/screens/league/views/event/cornhole/components/results/cornhole_results.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 class CornholeResultsView extends StatelessWidget {

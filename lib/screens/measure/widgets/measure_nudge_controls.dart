@@ -1,6 +1,6 @@
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Screen-relative fine-tune direction for the ring origin: [away] is
 /// screen-up (farther from the user), [toward] is screen-down.

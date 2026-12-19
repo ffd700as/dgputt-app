@@ -1,6 +1,6 @@
 import 'package:dgputt/components/games/game_data_cards.dart';
 import 'package:dgputt/constants/constants.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:dgputt/components/progress/progress_over_time_temp.dart';
 import 'package:dgputt/components/progress/variant_labels.dart';
 import 'package:provider/provider.dart';

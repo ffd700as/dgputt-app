@@ -91,3 +91,6 @@ test/components/progress/preview_*.png
 android/app/.gradle/
 node_modules/
 .claude/
+
+# Kotlin compiler/daemon state (Gradle)
+android/.kotlin/

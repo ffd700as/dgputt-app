@@ -6,7 +6,7 @@ import 'package:dgputt/screens/league/views/event/views/register_score/register_
 import 'package:dgputt/screens/league/views/event/views/registration/components/what_now/what_now.dart';
 import 'package:dgputt/screens/league/views/event/views/registration/components/join_group_view.dart';
 import 'package:dgputt/screens/league/views/event/views/registration/components/join_pair_view.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:dgputt/screens/league/views/event/views/registration/components/paused_event.dart';
 import 'package:dgputt/models/league_event_enums.dart';

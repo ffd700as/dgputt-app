@@ -1,6 +1,6 @@
 # Releases
 
-Builds and uploads run on GitHub Actions (`.github/workflows/deploy.yml`). Anyone with write access can ship a test build; production builds need approval from an admin. No local keys are needed.
+Builds and uploads run on GitHub Actions (`.github/workflows/deploy.yml`). Anyone with write access can ship a test build. A merge to `main` is a production release; there is no separate approval step, so only merge to `main` when the release is ready. No local keys are needed.
 
 ## Overview
 
@@ -9,9 +9,9 @@ Builds and uploads run on GitHub Actions (`.github/workflows/deploy.yml`). Anyon
 | Push to `develop` (a merged PR) | iOS → TestFlight (prod scheme), Android → Play internal, Wear → Wear internal |
 | PR labelled `deploy:dev` merged to `develop` | Also the iOS dev app (`com.erlendjohnsen.dgputt.dev`) → TestFlight |
 | *Actions → Deploy → Run workflow* | Test build from any branch. Choose platforms (both/ios/android) and iOS scheme (prod/dev/both). |
-| Push to `main` (a merged release PR) | Waits for approval, then iOS → App Store Connect, Android and Wear → production drafts, tag `v<version>`, GitHub Release, PR `main → develop` |
+| Push to `main` (a merged release PR) | iOS → App Store Connect, Android and Wear → production drafts, tag `v<version>`, GitHub Release, PR `main → develop` |
 
-Changes to docs, Cloud Functions, rules and scripts do not trigger a build.
+Changes to docs, Cloud Functions, rules and scripts do not trigger a build. Neither does a push that only changes `pubspec.yaml` (a version bump), so bumping the version before a release does not cause an extra test build.
 
 ## Versions and build numbers
 
@@ -24,9 +24,9 @@ Bump `pubspec.yaml` on `develop` as soon as the next version is decided (for exa
 
 ## Releasing a version
 
-1. On `develop`, make sure `pubspec.yaml` has the new version (for example `5.11.0+1`; the `+build` part is ignored).
-2. Open a PR `develop → main` titled `Release 5.11.0` and merge it.
-3. In *Actions → Deploy*, approve the run waiting for the **production** environment.
+1. On `develop`, make sure `pubspec.yaml` has the new version (for example `5.11.0+1`; the `+build` part is ignored). A PR that only bumps the version does not start a deploy.
+2. Make sure the latest test build from `develop` is green and tested.
+3. Open a PR `develop → main` titled `Release 5.11.0` and merge it with a regular merge (not squash or rebase). The production deploy starts right away.
 4. When it is green:
    - **App Store Connect:** create version 5.11.0, pick the build, add *What's New*, submit for review.
    - **Play Console:** open the production drafts (phone and Wear), add release notes, roll out.
@@ -34,7 +34,7 @@ Bump `pubspec.yaml` on `develop` as soon as the next version is decided (for exa
 
 ## Hotfix
 
-Branch from `main` (`hotfix/...`), bump the patch version in `pubspec.yaml`, PR to `main`, approve the deploy. The back-merge PR brings the fix to `develop`.
+Branch from `main` (`hotfix/...`), bump the patch version in `pubspec.yaml`, PR to `main` and merge it. The back-merge PR brings the fix to `develop`.
 
 ## One-time setup (admins)
 
@@ -42,7 +42,7 @@ Branch from `main` (`hotfix/...`), bump the patch version in `pubspec.yaml`, PR 
 - *Settings → Actions → General → Workflow permissions*: allow GitHub Actions to create pull requests (for the back-merge PR).
 - *Settings → Environments*:
   - `testing`: no protection rules.
-  - `production`: required reviewers (the admins), deployment branches: `main` only.
+  - `production`: no required reviewers; deployment branches: `main` only.
 
 **Variables** (*Settings → Secrets and variables → Actions → Variables*)
 
@@ -50,7 +50,7 @@ Branch from `main` (`hotfix/...`), bump the patch version in `pubspec.yaml`, PR 
 | ---- | ----- |
 | `BUILD_OFFSET` | Start of the build numbers, above the last build in the stores (default `400`). Raise it if the repo is ever recreated. |
 | `WEAR_INTERNAL_TRACK` / `WEAR_PROD_TRACK` | Wear OS track names in Play (defaults `wear:internal` / `wear:production`) |
-| `XCODE_VERSION` | Optional, pins Xcode on the runner |
+| `XCODE_VERSION` | Optional. Pins the Xcode version on the iOS runner (`xcode-27` image). Unset means the latest stable Xcode on that image. |
 
 **Secrets** (*Settings → Secrets and variables → Actions → Secrets*)
 

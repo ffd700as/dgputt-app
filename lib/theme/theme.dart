@@ -20,7 +20,7 @@ import 'package:dgputt/theme/widgets/switch_theme.dart';
 import 'package:dgputt/theme/widgets/text_selection_theme.dart';
 import 'package:dgputt/theme/widgets/time_picker_theme.dart';
 import 'package:dgputt/theme/widgets/toggle_buttons_theme.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../design_system/app_dimensions_theme.dart';

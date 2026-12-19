@@ -3,7 +3,7 @@ import 'package:dgputt/components/games/share/share_sheet.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/screens/league/views/event/components/share/league_event_share.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A player's result card for a finished league event.
 ///

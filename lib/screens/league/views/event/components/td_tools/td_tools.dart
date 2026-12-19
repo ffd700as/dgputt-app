@@ -4,7 +4,7 @@ import 'package:dgputt/screens/league/views/event/cornhole/components/td_tools/c
 import 'package:dgputt/screens/league/views/event/components/td_tools/td_tools_event_actions.dart';
 import 'package:dgputt/screens/league/views/event/components/td_tools/td_tools_page_view.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 class TdTools extends StatelessWidget {

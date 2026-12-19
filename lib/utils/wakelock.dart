@@ -1,5 +1,5 @@
 import 'package:wakelock_plus/wakelock_plus.dart';
 
-initWakelock() async {
+dynamic initWakelock() async {
   await WakelockPlus.enable();
 }

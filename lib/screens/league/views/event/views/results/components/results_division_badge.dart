@@ -1,6 +1,6 @@
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The division a row competes in, shown under the name in every format.
 class ResultsDivisionBadge extends StatelessWidget {

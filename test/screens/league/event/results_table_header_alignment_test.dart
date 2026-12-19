@@ -1,7 +1,7 @@
 import 'package:dgputt/screens/league/views/event/views/results/components/results_row_tile.dart';
 import 'package:dgputt/screens/league/views/event/views/results/components/results_table_header.dart';
 import 'package:dgputt/theme/theme.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Every event table pairs [ResultsTableHeader] with [ResultsRowTile] rows,

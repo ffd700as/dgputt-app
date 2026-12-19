@@ -6,7 +6,7 @@ import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/models/points_system.dart';
 import 'package:dgputt/screens/league/views/league/components/edit_league/custom_points/custom_points_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Lets a league admin pick how events turn into standings points: the
 /// standard Formula 1 table or their own. Used by create and edit league.

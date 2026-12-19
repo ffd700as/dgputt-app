@@ -3,7 +3,7 @@ import 'package:dgputt/models/league_event_enums.dart';
 import 'package:dgputt/providers/league_event_provider.dart';
 import 'package:dgputt/screens/league/views/event/shared/td_tools/td_setup_checklist.dart';
 import 'package:dgputt/screens/league/views/event/shared/td_tools/td_setup_steps.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A bracket before it starts, as the shared setup checklist: check in, make
 /// teams (doubles), draw the bracket, start. How to seed is picked inside the

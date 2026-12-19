@@ -16,7 +16,7 @@ import 'package:dgputt/providers/league/active_league/your_rounds_provider.dart'
 import 'package:dgputt/screens/paywall/subscribe_body.dart';
 import 'package:dgputt/services/countries/countries.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/design_system/app_text.dart';
@@ -306,7 +306,7 @@ class League extends StatelessWidget {
       barrierLabel: 'Close',
       barrierColor: context.appColors.onBackground.withValues(alpha: 0.85),
       transitionDuration: const Duration(milliseconds: 200),
-      pageBuilder: (context, _, __) {
+      pageBuilder: (context, _, _) {
         return GestureDetector(
           onTap: () => Navigator.of(context).pop(),
           child: Scaffold(
