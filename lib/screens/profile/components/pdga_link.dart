@@ -31,7 +31,10 @@ class PdgaLink extends StatelessWidget {
                         isLinked: isLinked,
                       ),
                       !isLinked
-                          ? PdgaLinkStepper(value: value)
+                          // Expanded so the stepper scrolls: with the
+                          // keyboard up its Continue button would otherwise
+                          // sit below the keyboard, out of reach.
+                          ? Expanded(child: PdgaLinkStepper(value: value))
                           : Padding(
                               padding: const EdgeInsets.all(8.0),
                               child: AppButton.primary(
@@ -225,6 +228,8 @@ class _PdgaLinkStepperState extends State<PdgaLinkStepper> {
               TextField(
                 controller: pdgaNumberController,
                 keyboardType: TextInputType.number,
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) => onStepContinue(),
                 decoration: const InputDecoration(labelText: 'PDGA Number'),
               ),
               Text(
@@ -249,6 +254,8 @@ class _PdgaLinkStepperState extends State<PdgaLinkStepper> {
                     TextField(
                       controller: emailController,
                       keyboardType: TextInputType.emailAddress,
+                      textInputAction: TextInputAction.send,
+                      onSubmitted: (_) => onStepContinue(),
                       decoration: const InputDecoration(labelText: 'Email'),
                     ),
                     Text(
@@ -272,6 +279,8 @@ class _PdgaLinkStepperState extends State<PdgaLinkStepper> {
               TextField(
                 controller: codeController,
                 keyboardType: TextInputType.number,
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) => onStepContinue(),
                 decoration: const InputDecoration(
                   labelText: 'Verification Code',
                 ),

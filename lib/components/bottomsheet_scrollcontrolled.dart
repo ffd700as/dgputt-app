@@ -43,7 +43,14 @@ dynamic bottomSheetScrollcontrolled({
                   // Drive the ListView with the sheet's own drag controller so
                   // dragging the sheet scrolls its content (and vice-versa),
                   // instead of the two fighting each other.
-                  child: ListView(controller: controller, children: content!),
+                  child: ListView(
+                    controller: controller,
+                    // Multiline fields keep Enter for new lines, so a drag
+                    // is one of the ways to put the keyboard away.
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    children: content!,
+                  ),
                 ),
                 Positioned(
                   top: 0,
