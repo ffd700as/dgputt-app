@@ -262,6 +262,14 @@ class _TdToolsPageViewState extends State<TdToolsPageView> {
               index: index,
               pageController: pageController,
             )
+          else if (saved && isLast)
+            // Flex players finish whenever they like, so everyone being done
+            // must not stop the TD from opening another round.
+            CreateNewRound(
+              value: value,
+              index: index,
+              pageController: pageController,
+            )
           else if (!saved) ...[
             SaveRounds(value: value, index: index),
             if (!isFlexEvent && !live) ...[
