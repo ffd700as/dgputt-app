@@ -300,6 +300,22 @@ describe("RTDB _single_events", () => {
     await assertFails(db("alice").ref(`${s1}/isFeatured`).set(true));
     await assertSucceeds(db("alice").ref(`${s1}/matches/0/m1/score`).set(3));
   });
+  it("only registered players mark bracket rounds as saved in statistics", async () => {
+    await assertSucceeds(db("alice").ref(`${s1}/statsSaved/0/m-A01/alice`).set(true));
+    await assertSucceeds(db("alice").ref("_leagues/L1/events/E1/statsSaved/0/m-A01/bob2").set(true));
+    await assertFails(db("mallory").ref(`${s1}/statsSaved/0/m-A01/alice`).set(true));
+  });
+  it("a bracket round and its marker are saved together, and only once", async () => {
+    const marker = `${s1}/statsSaved/0/m-A01/alice`;
+    await assertSucceeds(db("alice").ref(marker).set("r-key"));
+    const save = () => db("alice").ref().update({
+      [marker]: true,
+      "_dgputt2/alice/r-key": { game: "stations_score0a", score: 1 },
+      "_dgputt2/_rounds/r-key": { game: "stations_score0a", score: 1, user: "alice" },
+    });
+    await assertSucceeds(save());
+    await assertFails(save());
+  });
   it("an outsider can register themselves", async () => {
     await assertSucceeds(db("mallory").ref(`${s1}/_players/mallory`).set({ name: "M" }));
   });

@@ -4,6 +4,7 @@ import 'package:dgputt/models/league_event_enums.dart';
 import 'package:dgputt/services/league/bracket_seeding_service.dart';
 import 'package:dgputt/utils/cornhole_starter.dart';
 import 'package:dgputt/utils/map_utils.dart';
+import 'package:dgputt/services/league/stations/bracket_stats_rounds.dart';
 
 class BracketGenerationService {
   const BracketGenerationService({
@@ -461,6 +462,8 @@ class BracketGenerationService {
       'seedingEnabled': applySeeding,
       'drawMode': drawMode.name,
       'matches': matchesTree,
+      // Match ids repeat from draw to draw.
+      bracketStatsSavedField: null,
       'status': 'bracket_generated',
       'started': true,
       'currentRound': 1,

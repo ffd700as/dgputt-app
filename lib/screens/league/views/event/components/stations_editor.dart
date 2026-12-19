@@ -90,6 +90,7 @@ class _StationsEditorState extends State<StationsEditor> {
   late int _missPenalty;
   late bool _scoreTiesOnTime;
   late int _timeLimitSeconds;
+  late bool _saveToStats;
   late TextEditingController _horseCtrl;
   late TextEditingController _targetCtrl;
   String? _nameError;
@@ -135,6 +136,7 @@ class _StationsEditorState extends State<StationsEditor> {
     _missPenalty = widget.initialConfig.missPenaltySeconds;
     _scoreTiesOnTime = widget.initialConfig.scoreTiesOnTime;
     _timeLimitSeconds = widget.initialConfig.timeLimitSeconds;
+    _saveToStats = widget.initialConfig.saveToStats;
     _horseCtrl = TextEditingController(text: _horseWord);
     _targetCtrl = TextEditingController(text: '$_targetScore');
   }
@@ -184,6 +186,7 @@ class _StationsEditorState extends State<StationsEditor> {
         _missPenalty = widget.initialConfig.missPenaltySeconds;
         _scoreTiesOnTime = widget.initialConfig.scoreTiesOnTime;
         _timeLimitSeconds = widget.initialConfig.timeLimitSeconds;
+        _saveToStats = widget.initialConfig.saveToStats;
       });
     }
   }
@@ -241,6 +244,7 @@ class _StationsEditorState extends State<StationsEditor> {
       scoreTiesOnTime: _scoreTiesOnTime,
       // Only Score in order plays to a time limit.
       timeLimitSeconds: _timeLimitOn ? _timeLimitSeconds : 0,
+      saveToStats: _saveToStats,
     ).normalizedForDistanceMode();
 
     // Name problems are shown inline under the name field. Station-level
@@ -1420,6 +1424,48 @@ class _StationsEditorState extends State<StationsEditor> {
     );
   }
 
+  /// Every station has a distance from the standard list, which personal
+  /// statistics need (see [FormatConfig.canSaveToStats]).
+  bool get _allStandardDistances =>
+      _distanceMode == StationDistanceMode.standard &&
+      _stations.isNotEmpty &&
+      _stations.every((s) {
+        final int di = s.distanceIndex ?? -1;
+        return di >= 0 && di < FormatConfig.standardDistanceCount;
+      });
+
+  /// Whether rounds go into the players' own statistics. Can only be turned
+  /// on with a standard distance on every station. If one goes missing
+  /// afterwards it stays on and says so, and the format can't be applied
+  /// until it is fixed or turned off.
+  Widget _buildSaveToStats(bool locked) {
+    final bool allowed = _allStandardDistances;
+    return SwitchListTile.adaptive(
+      key: const ValueKey('save_to_stats'),
+      activeTrackColor: context.appColors.secondary,
+      contentPadding: EdgeInsets.zero,
+      title: AppText.body('Save rounds to player statistics'),
+      subtitle: AppText.bodySmall(
+        !allowed
+            ? 'Needs a standard distance on every station.'
+            : _saveToStats
+            ? "Each player's round is saved to their own statistics when the "
+                  'round or bracket match is saved.'
+            : 'Off: rounds only count in the event.',
+        color: _saveToStats && !allowed
+            ? context.appColors.error
+            : context.appColors.textMuted,
+      ),
+      value: _saveToStats,
+      onChanged: locked || (!allowed && !_saveToStats)
+          ? null
+          : (on) {
+              setState(() => _saveToStats = on);
+              _emit();
+            },
+    );
+  }
+
   void _applyStationCount(int newCount) {
     if (widget.structureLocked) return;
     final int clamped = math.max(1, math.min(newCount, 36));
@@ -1463,6 +1509,7 @@ class _StationsEditorState extends State<StationsEditor> {
         _buildDistanceModeSection(locked),
         const VerticalGap.medium(),
         _buildRoundEndSection(locked),
+        _buildSaveToStats(locked),
         const VerticalGap.small(),
         if (_ladderOn)
           const SizedBox.shrink()
@@ -1534,7 +1581,7 @@ class _StationsEditorState extends State<StationsEditor> {
         customDistanceUnit: _distanceUnit,
         locked: locked,
         onChanged: (upd) {
-          _stations[index] = upd;
+          setState(() => _stations[index] = upd);
           _emit();
         },
       ),
