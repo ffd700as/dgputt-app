@@ -34,6 +34,8 @@ import 'package:dgputt/services/league/league_last_rated_event_service.dart';
 import 'package:dgputt/screens/league/views/event/components/share/league_event_share.dart';
 import 'package:dgputt/services/league/grouping_service.dart';
 import 'package:dgputt/services/league/grouping_coordinator_service.dart';
+import 'package:dgputt/services/league/round_save_planner.dart';
+import 'package:dgputt/services/league/round_save_result.dart';
 import 'package:dgputt/services/league/score_entry_gate_service.dart';
 import 'package:dgputt/services/league/bracket_winner_propagation_service.dart';
 import 'package:dgputt/services/league/bracket_state_service.dart';
@@ -51,6 +53,7 @@ import 'package:dgputt/models/cornhole_models.dart';
 import 'package:dgputt/constants/team_names.dart';
 import 'package:dgputt/utils/map_utils.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -284,13 +287,6 @@ class LeagueEventProvider extends ChangeNotifier {
     final int fromCfg = cfg?.stations.length ?? 0;
     // Fallback to requiredPuttsPerStation if config is missing
     return fromCfg > 0 ? fromCfg : requiredPuttsPerStation.length;
-  }
-
-  /// Ensures [src] is exactly [len] long, truncating or zero-padding as needed.
-  List<int> _normalizeLen(List<int> src, int len) {
-    if (src.length == len) return src;
-    if (src.length > len) return src.sublist(0, len);
-    return List<int>.from(src)..addAll(List<int>.filled(len - src.length, 0));
   }
 
   // --- Grouping behavior flags (event-scoped) ---
@@ -2864,6 +2860,7 @@ class LeagueEventProvider extends ChangeNotifier {
     _log('setupEventChangeListener subscribing to ${eventRef?.path}');
     _eventSubscription = eventRef!.onValue.listen((DatabaseEvent event) {
       _log('onValue snapshot received');
+      _listenerRetries = 0;
       if (event.snapshot.value != null && event.snapshot.value is Map) {
         final String? prevDateString = activeEvent?.date;
         final CheckInMode? prevCheckInMode = activeEvent?.resolvedCheckInMode;
@@ -3135,6 +3132,36 @@ class LeagueEventProvider extends ChangeNotifier {
         _log('notify after processing snapshot');
         notifyListeners();
       }
+    }, onError: _onListenerError);
+  }
+
+  static const int _maxListenerRetries = 5;
+  Timer? _listenerRetryTimer;
+  int _listenerRetries = 0;
+
+  /// A database listener that fails never delivers again, which would leave
+  /// old data on screen. Start both again, waiting longer each time.
+  void _onListenerError(Object error, StackTrace stack) {
+    _log('event listener failed: $error');
+    unawaited(
+      FirebaseCrashlytics.instance.recordError(
+        error,
+        stack,
+        reason: 'League event listener stopped',
+      ),
+    );
+    if (_listenerRetries >= _maxListenerRetries ||
+        (_listenerRetryTimer?.isActive ?? false)) {
+      return;
+    }
+    final Duration wait = Duration(seconds: 2 << _listenerRetries);
+    _listenerRetries++;
+    _listenerRetryTimer = Timer(wait, () async {
+      await _eventSubscription?.cancel();
+      await _bracketMatchesSubscription?.cancel();
+      _bracketMatchesSubscription = null;
+      _lastEventMetaSignature = null;
+      await setupEventChangeListener();
     });
   }
 
@@ -3445,7 +3472,7 @@ class LeagueEventProvider extends ChangeNotifier {
       } else {
         notifyListeners();
       }
-    });
+    }, onError: _onListenerError);
   }
 
   /// True where at least one checked-in player carries a placement from the
@@ -5331,18 +5358,30 @@ class LeagueEventProvider extends ChangeNotifier {
   /// Saves [playersToSave]'s scores for [roundIndex]. This runs for a whole
   /// round (the TD's Save) but also for one group or one finished match, so
   /// the round timer only ends once nobody is left playing the round.
-  Future finishAndSaveRoundsForPlayers(
+  ///
+  /// [agreedDns] holds the uids the TD agreed to mark as DNS. Anyone else
+  /// found without scores is left unsaved and reported back. Null means no
+  /// such check.
+  Future<RoundSaveResult> finishAndSaveRoundsForPlayers(
     List<LeaguePlayer> playersToSave,
     BuildContext context,
-    int roundIndex,
-  ) async {
+    int roundIndex, {
+    Set<String>? agreedDns,
+  }) async {
     // Decided before saving: the save itself reaches local state only
     // through the listener, so roundFinished can lag behind it.
     final bool endsRound = _saveEndsRound(playersToSave, roundIndex);
-    await _saveRoundsForPlayers(playersToSave, context, roundIndex);
+    final RoundSaveResult result = await _saveRoundsForPlayers(
+      playersToSave,
+      context,
+      roundIndex,
+      agreedDns,
+    );
+    if (!result.isComplete) return result;
     if (endsRound || roundFinished(roundIndex)) {
       await _stopRoundTimer(roundIndex, end: true);
     }
+    return result;
   }
 
   /// Whether saving [saving] leaves no one still playing [roundIndex]: every
@@ -5367,10 +5406,11 @@ class LeagueEventProvider extends ChangeNotifier {
     return hasRoundData;
   }
 
-  Future _saveRoundsForPlayers(
+  Future<RoundSaveResult> _saveRoundsForPlayers(
     List<LeaguePlayer> playersToSave,
     BuildContext context,
     int roundIndex,
+    Set<String>? agreedDns,
   ) async {
     if (eventFormat == EventFormat.cornhole) {
       // Delegate Cornhole save logic to service
@@ -5419,7 +5459,7 @@ class LeagueEventProvider extends ChangeNotifier {
         _log('finishAndSaveRoundsForPlayers (Cornhole) complete');
         notifyListeners();
       }
-      return;
+      return const RoundSaveResult();
     }
 
     if (eventType == EventType.bracket) {
@@ -5427,150 +5467,159 @@ class LeagueEventProvider extends ChangeNotifier {
         playersToSave: playersToSave,
         roundIndex: roundIndex,
       );
-      return;
+      return const RoundSaveResult();
     }
 
-    // Default (Stormputt/Classic) logic
+    return _savePuttRounds(playersToSave, context, roundIndex, agreedDns);
+  }
+
+  /// How long a save waits for the database before the user is told it was
+  /// not confirmed. The save itself may still land later, which is safe: it
+  /// always works on the round as stored at that moment.
+  static const Duration _roundSaveTimeout = Duration(seconds: 15);
+
+  /// Saves Stormputt and Stations rounds.
+  Future<RoundSaveResult> _savePuttRounds(
+    List<LeaguePlayer> playersToSave,
+    BuildContext context,
+    int roundIndex,
+    Set<String>? agreedDns,
+  ) async {
+    // The button that started the save can be gone before the last player is
+    // saved, so hold on to a context that outlives it.
+    final BuildContext host = Navigator.of(
+      context,
+      rootNavigator: true,
+    ).context;
+    final List<String> notSaved = <String>[];
+    final List<String> withoutScores = <String>[];
     isSaving = true;
+    saveProgress = 0.0;
     notifyListeners();
-    DatabaseReference playersRef = eventRef!.child('_players');
-    double progressIncrement = players.isNotEmpty ? 100.0 / players.length : 0;
+    final double progressIncrement = playersToSave.isEmpty
+        ? 0
+        : 100.0 / playersToSave.length;
     try {
-      for (LeaguePlayer player in playersToSave) {
-        final List<Round>? roundsList = player.rounds;
-        if (roundsList == null || roundsList.length <= roundIndex) {
-          // Player has no data for this round yet; skip saving
-          continue;
-        }
-        if ((roundsList[roundIndex].finished ?? false) == true) {
-          continue;
-        }
-
-        final Round playerRound = roundsList[roundIndex];
-        final List<int> hitsPerDst = (playerRound.hitsPerDst as List)
-            .cast<int>();
-        final List<int> puttsPerDst = (playerRound.puttsPerDst as List)
-            .cast<int>();
-
-        // NEW: include per-sequence arrays when present
-        final List<int> hitsPerSequence =
-            (playerRound.hitsPerSequence)?.cast<int>() ?? const <int>[];
-        final List<int> puttsPerSequence =
-            (playerRound.puttsPerSequence)?.cast<int>() ?? const <int>[];
-
-        // If stations count changed during the event, resize per-sequence arrays
-        List<int> hitsPerSeqNorm = hitsPerSequence;
-        List<int> puttsPerSeqNorm = puttsPerSequence;
-        if (eventFormat == EventFormat.stations) {
-          // A target round runs past the last station; keep its extra laps.
-          final int sc = isTargetRound
-              ? max(
-                  inRound(roundIndex, _currentStationsCount),
-                  max(hitsPerSequence.length, puttsPerSequence.length),
-                )
-              : inRound(roundIndex, _currentStationsCount);
-          hitsPerSeqNorm = _normalizeLen(hitsPerSeqNorm, sc);
-          puttsPerSeqNorm = _normalizeLen(puttsPerSeqNorm, sc);
-        }
-
-        final int hitsSeqSum = _pointsInRound(
-          roundIndex,
-          hitsPerSeqNorm,
-          playerRound.madePerSequence,
-        );
-        final int puttsSeqSum = puttsPerSeqNorm.isNotEmpty
-            ? puttsPerSeqNorm.reduce((a, b) => a + b)
-            : 0;
-
-        // Combined totals used for DNS/DNF and persisted round fields
-        final int hits = hitsSeqSum;
-        final int putts = puttsSeqSum;
-
-        final DatabaseReference playerRef = playersRef
-            .child(player.uid!)
-            .child('rounds')
-            .child((roundIndex).toString());
-        final Map<String, dynamic> roundUpdates = {
-          'hits': hits,
-          'putts': putts,
-          'finished': true,
-          'hitsPerSequence': hitsPerSeqNorm,
-          'puttsPerSequence': puttsPerSeqNorm,
-        };
-
-        // Time: saving is the Confirm that fixes the round's time. It stays
-        // locked even if scores are edited later.
-        if (isTimedRound && playerRound.timeTotalMs == null) {
-          final int total = roundTimeMs(playerRound);
-          playerRound
-            ..timeTotalMs = total
-            ..timerStartedAt = null
-            ..timeBankedMs = null;
-          roundUpdates.addAll({
-            'timeTotalMs': total,
-            'timerStartedAt': null,
-            'timeBankedMs': null,
-          });
-        }
-
-        final int required = inRound(roundIndex, () => totalPuttsRequired);
-        // Target and HORSE rounds end on their own station, not after a
-        // fixed number of putts.
-        final bool unfinished = isTargetRound
-            ? !isRoundComplete(
-                playerRound,
-                owner: player,
-                roundIndex: roundIndex,
-              )
-            : putts < required;
-        if (putts == 0) {
-          // Did Not Start
-          roundUpdates.addAll({'dns': true, 'dnf': false});
-        } else if (putts > 0 && unfinished) {
-          // Did Not Finish (entered some putts but not all required)
-          roundUpdates.addAll({'dns': false, 'dnf': true});
-        } else {
-          // Finished normally (or dummy with zero hits) → push stats if real player.
-          // NOTE: We currently send only per-distance arrays to stats service;
-          // per-sequence is included in totals but not pushed downstream yet.
-          if (player.isDummy == false &&
-              hits > 0 &&
-              eventFormat != EventFormat.stations) {
-            if (context.mounted) {
-              final bool isStormPutt18 =
-                  (activeEvent?.format == EventFormat.stormputt) &&
-                  ((activeEvent?.stormPuttPutts ?? 36) == 18);
-              await finishRound(
-                changeLoadingState: () {},
-                chosenTags: ['League'],
-                dst: '',
-                game: isStormPutt18 ? 'stormputt18' : 'stormputt',
-                hits: hits,
-                hitsPerDst: hitsPerDst,
-                percentHits: (putts > 0) ? (hits / putts) * 100 : 0,
-                putts: putts,
-                puttsPerDst: puttsPerDst,
-                score: hits,
-                uid: player.uid!,
-                eventPath: eventRef!.path,
-                context: context,
-              );
-            }
-          }
-          roundUpdates.addAll({'dns': false, 'dnf': false});
-        }
-        await playerRef.update(roundUpdates);
-        saveProgress += progressIncrement;
-        notifyListeners();
-      }
+      await Future.wait(<Future<void>>[
+        for (final LeaguePlayer player in playersToSave)
+          if (player.uid?.isNotEmpty ?? false)
+            () async {
+              try {
+                final bool handled = await _savePuttRound(
+                  player,
+                  host,
+                  roundIndex,
+                  allowDns: agreedDns?.contains(player.uid) ?? true,
+                ).timeout(_roundSaveTimeout);
+                if (!handled) {
+                  withoutScores.add(player.displayName ?? 'Unknown player');
+                }
+              } catch (error) {
+                _log('round $roundIndex not saved for ${player.uid}: $error');
+                notSaved.add(player.displayName ?? 'Unknown player');
+              }
+              saveProgress += progressIncrement;
+              notifyListeners();
+            }(),
+      ]);
+    } finally {
       isSaving = false;
       saveProgress = 0.0;
       notifyListeners();
-    } catch (error) {
-      if (kDebugMode) {
-        print(error);
-      }
     }
+    return RoundSaveResult(notSaved: notSaved, withoutScores: withoutScores);
+  }
+
+  /// Saves one player's round from what the database holds, never from this
+  /// phone's copy, which may be older than the scores it would replace.
+  ///
+  /// False when the round was left alone because it has no scores and
+  /// [allowDns] is off.
+  Future<bool> _savePuttRound(
+    LeaguePlayer player,
+    BuildContext host,
+    int roundIndex, {
+    required bool allowDns,
+  }) async {
+    final bool isStations = eventFormat == EventFormat.stations;
+    final DatabaseReference ref = eventRef!;
+    final bool isStormPutt18 =
+        activeEvent?.format == EventFormat.stormputt &&
+        (activeEvent?.stormPuttPutts ?? 36) == 18;
+    RoundSavePlan? plan;
+    Object? planError;
+    final TransactionResult result = await ref
+        .child('_players/${player.uid}/rounds/$roundIndex')
+        .runTransaction((Object? stored) {
+          plan = null;
+          planError = null;
+          // Null can just mean "not loaded here yet". Handing it back makes
+          // the database answer with the real round and run this again.
+          if (stored == null) return Transaction.success(null);
+          try {
+            plan = planRoundSave(
+              stored,
+              stationCount: isStations
+                  ? inRound(roundIndex, _currentStationsCount)
+                  : null,
+              keepExtraStations: isTargetRound,
+              requiredPutts: inRound(roundIndex, () => totalPuttsRequired),
+              pointsFor: (List<int> hits, List<int>? masks) =>
+                  _pointsInRound(roundIndex, hits, masks),
+              // Target and HORSE rounds end on their own station, not after
+              // a fixed number of putts.
+              isComplete: isTargetRound
+                  ? (Round round) => isRoundComplete(
+                      round,
+                      owner: player,
+                      roundIndex: roundIndex,
+                    )
+                  : null,
+              roundTimeMs: isTimedRound ? roundTimeMs : null,
+            );
+          } catch (error) {
+            planError = error;
+          }
+          final RoundSavePlan? planned = plan;
+          if (planned == null || (planned.dns && !allowDns)) {
+            return Transaction.abort();
+          }
+          return Transaction.success(planned.data);
+        }, applyLocally: false);
+
+    if (planError != null) throw StateError('$planError');
+    final RoundSavePlan? saved = plan;
+    // Nothing to save: no such round, or somebody saved it already.
+    if (saved == null) return true;
+    if (saved.dns && !allowDns) return false;
+    if (!result.committed) throw StateError('The save was not committed.');
+
+    // Only the save that finished the round puts it on the player's profile,
+    // so saving twice never counts it twice.
+    if ((player.isDummy ?? false) ||
+        isStations ||
+        saved.hits <= 0 ||
+        saved.dns ||
+        saved.dnf ||
+        !host.mounted) {
+      return true;
+    }
+    await finishRound(
+      changeLoadingState: () {},
+      chosenTags: ['League'],
+      dst: '',
+      game: isStormPutt18 ? 'stormputt18' : 'stormputt',
+      hits: saved.hits,
+      hitsPerDst: saved.round.hitsPerDst ?? const <int>[],
+      percentHits: (saved.hits / saved.putts) * 100,
+      putts: saved.putts,
+      puttsPerDst: saved.round.puttsPerDst ?? const <int>[],
+      score: saved.hits,
+      uid: player.uid!,
+      eventPath: ref.path,
+      context: host,
+    );
+    return true;
   }
 
   Future<void> _saveBracketMatchResults({
@@ -6473,6 +6522,8 @@ class LeagueEventProvider extends ChangeNotifier {
 
   Future stopListeningToEventChanges() async {
     _log('stopListeningToEventChanges called');
+    _listenerRetryTimer?.cancel();
+    _listenerRetries = 0;
     try {
       await _eventSubscription?.cancel();
       await _bracketMatchesSubscription?.cancel();
@@ -6496,6 +6547,7 @@ class LeagueEventProvider extends ChangeNotifier {
   @override
   void dispose() {
     _log('dispose called');
+    _listenerRetryTimer?.cancel();
     _timerService.cancelTimers();
     _flexEndTimer?.cancel();
     _stopAutoCheckIn();

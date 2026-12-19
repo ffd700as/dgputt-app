@@ -1,14 +1,16 @@
-import 'package:dgputt/components/default_dialog.dart';
+import 'package:dgputt/components/error_snackbar.dart';
 import 'package:dgputt/design_system/app_button.dart';
+import 'package:dgputt/design_system/app_text.dart';
+import 'package:dgputt/design_system/app_theme_extension.dart';
+import 'package:dgputt/design_system/vertical_gap.dart';
+import 'package:dgputt/models/league_event_enums.dart';
+import 'package:dgputt/models/league_models.dart';
 import 'package:dgputt/providers/league_event_provider.dart';
+import 'package:dgputt/screens/league/views/event/components/td_tools/save_round_message.dart';
+import 'package:dgputt/services/league/round_save_result.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-import 'package:dgputt/models/league_models.dart';
-import 'package:dgputt/models/league_event_enums.dart';
-import 'package:dgputt/design_system/vertical_gap.dart';
-import 'package:dgputt/design_system/app_text.dart';
-import 'package:dgputt/design_system/app_theme_extension.dart';
 
 class SaveRounds extends StatelessWidget {
   final LeagueEventProvider value;
@@ -17,120 +19,160 @@ class SaveRounds extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    bool isCurrentRound = value.currentRound == index + 1;
-    List<LeaguePlayer> playerList = value.checkedInPlayers.toList();
+    final bool isCurrentRound = value.currentRound == index + 1;
     return AppButton.primary(
       icon: Icons.save,
       disabled: value.eventType == EventType.flex
           ? value.roundFinished(index)
           : value.areCurrentRoundFinished || !isCurrentRound,
       label: 'Save Scores for Round ${index + 1}',
-      onPressed: () {
-        showDefaultDialog(
-          context: context,
-          title: 'Confirm',
-          content: const Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'Are you sure you are ready to save all scores?\nThis can\'t be undone.',
+      // Saving the last scores finishes the round, and the TD tools then swap
+      // this button for the "Round saved" card. Its context is gone by the
+      // time the save returns, so everything runs on the navigator instead.
+      onPressed: () => _confirmAndSave(Navigator.of(context)),
+    );
+  }
+
+  /// Asks, saves, and asks again for as long as players without scores turn
+  /// up that the TD has not seen and agreed to.
+  Future<void> _confirmAndSave(NavigatorState navigator) async {
+    while (navigator.mounted) {
+      final Set<String>? agreedDns = await _confirm(navigator.context);
+      if (agreedDns == null || !navigator.mounted) return;
+
+      final RoundSaveResult result = await _save(navigator, agreedDns);
+      if (!navigator.mounted) return;
+      if (result.notSaved.isNotEmpty) {
+        showErrorSnackbar(
+          'Not all scores were saved',
+          'Check your connection and save again. '
+              'Missing: ${result.notSaved.join(', ')}',
+          navigator.context,
+        );
+        return;
+      }
+      if (result.withoutScores.isEmpty) return;
+    }
+  }
+
+  /// The uids of the players the TD agreed to mark as DNS, or null when the
+  /// TD cancelled. The dialog follows the event while it is open.
+  Future<Set<String>?> _confirm(BuildContext context) {
+    return showDialog<Set<String>>(
+      context: context,
+      builder: (BuildContext dialogContext) => Consumer<LeagueEventProvider>(
+        builder: (BuildContext context, LeagueEventProvider event, _) {
+          final List<LeaguePlayer> missing = playersWithoutScores(
+            event.checkedInPlayers,
+            index,
+          );
+          return AlertDialog(
+            title: AppText.heading2('Save round ${index + 1}?'),
+            content: SingleChildScrollView(
+              child: SaveRoundMessage(
+                namesWithoutScores: [
+                  for (final LeaguePlayer p in missing)
+                    p.displayName ?? 'Unknown player',
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: AppText.body(
+                  'Cancel',
+                  fontWeight: FontWeight.bold,
+                  color: context.appColors.error,
+                ),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(<String>{
+                  for (final LeaguePlayer p in missing)
+                    if (p.uid != null) p.uid!,
+                }),
+                style: TextButton.styleFrom(
+                  backgroundColor: missing.isEmpty
+                      ? context.appColors.success
+                      : context.appColors.error,
+                ),
+                child: AppText.body(
+                  missing.isEmpty ? 'Save Scores' : 'Save with DNS',
+                  fontWeight: FontWeight.bold,
+                  color: missing.isEmpty
+                      ? context.appColors.onSecondary
+                      : context.appColors.onError,
+                ),
               ),
             ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text(
-                'Cancel',
-                style: context.appText.body
-                    .copyWith(fontWeight: FontWeight.bold)
-                    .copyWith(color: context.appColors.error),
-              ),
-            ),
-            TextButton(
-              onPressed: () async {
-                // Saving the last scores finishes the round, and the TD tools
-                // then swap this button for the "Round saved" card. Its
-                // context is gone by the time the save returns, so hold on to
-                // the navigator to close the progress dialog.
-                final NavigatorState navigator = Navigator.of(context);
-                navigator.pop();
-                showDialog(
-                  context: context,
-                  barrierDismissible: false,
-                  builder: (BuildContext context) {
-                    return Dialog(
-                      child: Padding(
-                        padding: const EdgeInsets.all(8.0),
-                        child: Consumer<LeagueEventProvider>(
-                          builder: (context, value, _) {
-                            return Column(
-                              mainAxisSize: MainAxisSize.min,
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.center,
-                              children: [
-                                CupertinoActivityIndicator(
-                                  color: context.appColors.success,
-                                  radius: 36,
-                                ),
-                                const VerticalGap.small(),
-                                AppText.body(
-                                  'Saving Round ${value.currentRound}',
-                                  textAlign: TextAlign.center,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                                AppText.bodySmall(
-                                  'Keep this window open until complete.',
-                                  textAlign: TextAlign.center,
-                                ),
-                                TweenAnimationBuilder(
-                                  tween: Tween<double>(
-                                    begin: 0,
-                                    end: value.saveProgress,
-                                  ),
-                                  duration: const Duration(milliseconds: 400),
-                                  builder:
-                                      (
-                                        BuildContext context,
-                                        double progressValue,
-                                        Widget? child,
-                                      ) {
-                                        return AppText.heading2(
-                                          '${progressValue.toInt()}%',
-                                        );
-                                      },
-                                ),
-                              ],
-                            );
-                          },
-                        ),
-                      ),
-                    );
-                  },
-                );
+          );
+        },
+      ),
+    );
+  }
 
-                try {
-                  await value.finishAndSaveRoundsForPlayers(
-                    playerList,
-                    context,
-                    index,
-                  );
-                } finally {
-                  if (navigator.mounted) navigator.pop();
-                }
-              },
-              style: TextButton.styleFrom(
-                backgroundColor: context.appColors.success,
-              ),
-              child: AppText.body(
-                'Save Scores',
-                fontWeight: FontWeight.bold,
-                color: context.appColors.onSecondary,
-              ),
+  Future<RoundSaveResult> _save(
+    NavigatorState navigator,
+    Set<String> agreedDns,
+  ) async {
+    showDialog<void>(
+      context: navigator.context,
+      barrierDismissible: false,
+      builder: (_) => _SavingDialog(index: index),
+    );
+    try {
+      return await value.finishAndSaveRoundsForPlayers(
+        List<LeaguePlayer>.of(value.checkedInPlayers),
+        navigator.context,
+        index,
+        agreedDns: agreedDns,
+      );
+    } finally {
+      if (navigator.mounted) navigator.pop();
+    }
+  }
+}
+
+class _SavingDialog extends StatelessWidget {
+  const _SavingDialog({required this.index});
+
+  final int index;
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: false,
+      child: Dialog(
+        child: Padding(
+          padding: context.appDimensions.paddingCard,
+          child: Consumer<LeagueEventProvider>(
+            builder: (context, value, _) => Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CupertinoActivityIndicator(
+                  color: context.appColors.success,
+                  radius: 36,
+                ),
+                const VerticalGap.small(),
+                AppText.body(
+                  'Saving Round ${index + 1}',
+                  textAlign: TextAlign.center,
+                  fontWeight: FontWeight.bold,
+                ),
+                AppText.bodySmall(
+                  'Keep this window open until complete.',
+                  textAlign: TextAlign.center,
+                ),
+                TweenAnimationBuilder<double>(
+                  tween: Tween<double>(begin: 0, end: value.saveProgress),
+                  duration: const Duration(milliseconds: 400),
+                  builder: (_, double progress, _) =>
+                      AppText.heading2('${progress.toInt()}%'),
+                ),
+              ],
             ),
-          ],
-        );
-      },
+          ),
+        ),
+      ),
     );
   }
 }
