@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dgputt/constants/constants.dart';
+import 'package:dgputt/models/profile_data.dart';
 import 'package:dgputt/models/routine.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_database/firebase_database.dart';
@@ -60,44 +61,34 @@ class ProfileProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future fetchProfileData() async {
-    String uid = FirebaseAuth.instance.currentUser!.uid;
+  Future<void> fetchProfileData() async {
+    final User user = FirebaseAuth.instance.currentUser!;
     try {
-      DatabaseEvent userDbEvent = await dbUsersRef.child(uid).once();
-      DatabaseEvent statsDbEvent = await dbStatsRef.child(uid).once();
-      // initialize userData
-      if (userDbEvent.snapshot.value != null &&
-          userDbEvent.snapshot.value is Map) {
-        Map<String, dynamic> userData = Map<String, dynamic>.from(
-          userDbEvent.snapshot.value as Map,
-        );
-        displayName = userData['displayName'];
-        memberSince = DateTime.parse(userData['created']);
-        country = userData['country'];
-        notifyListeners();
-
-        // set routine if the field exiats in the database
-        if (userData['routine'] != null && userData['routine'] is List) {
-          List<dynamic> routineData = userData['routine'] as List;
-          routine = routineData
-              .map((e) => Routine.fromJson(Map<String, dynamic>.from(e as Map)))
-              .toList();
-        }
-
-        // initialize statsData
-        if (statsDbEvent.snapshot.value != null &&
-            statsDbEvent.snapshot.value is Map) {
-          Map<String, dynamic> statsData = Map<String, dynamic>.from(
-            statsDbEvent.snapshot.value as Map,
-          );
-          totalPutts = statsData['putts'] ?? 0;
-          totalHits = statsData['hits'] ?? 0;
-          totalRounds = statsData['rounds'] ?? 0;
-          hitPercentage = totalHits / totalPutts * 100;
-          jylyRating =
-              statsData['advancedGameStats']['jyly']['liveRating'] ?? 0;
-        }
-      }
+      final List<DatabaseEvent> events = await Future.wait(
+        <Future<DatabaseEvent>>[
+          dbUsersRef.child(user.uid).once(),
+          dbStatsRef.child(user.uid).once(),
+        ],
+      );
+      // Someone else may have signed in while this was loading.
+      if (FirebaseAuth.instance.currentUser?.uid != user.uid) return;
+      final ProfileData data = ProfileData.fromJson(
+        events[0].snapshot.value,
+        events[1].snapshot.value,
+        loginName: FirebaseAuth.instance.currentUser?.displayName,
+        loginCreated: user.metadata.creationTime,
+      );
+      displayName = data.displayName;
+      memberSince = data.memberSince ?? DateTime.now();
+      country = data.country;
+      // Never replace a routine that is being edited.
+      if (!editMode) routine = data.routine;
+      totalPutts = data.totalPutts;
+      totalHits = data.totalHits;
+      totalRounds = data.totalRounds;
+      hitPercentage = data.hitPercentage;
+      jylyRating = data.jylyRating;
+      notifyListeners();
     } catch (e) {
       if (kDebugMode) {
         print('An error occured while fetching data: $e');
@@ -170,6 +161,7 @@ class ProfileProvider extends ChangeNotifier {
     totalHits = 0;
     totalRounds = 0;
     hitPercentage = 0.0;
+    jylyRating = 0;
     routine = [];
     country = null;
     isLoading = false;
