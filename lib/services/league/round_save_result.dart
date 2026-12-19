@@ -18,6 +18,21 @@ class RoundSaveResult {
   bool get isComplete => notSaved.isEmpty && withoutScores.isEmpty;
 }
 
+/// True once [player]'s round [roundIndex] is confirmed and saved.
+bool isRoundSaved(LeaguePlayer player, int roundIndex) {
+  final List<Round>? rounds = player.rounds;
+  if (rounds == null || roundIndex < 0 || roundIndex >= rounds.length) {
+    return false;
+  }
+  return rounds[roundIndex].finished ?? false;
+}
+
+/// True once round [roundIndex] is saved for every one of [players]. False
+/// for no players at all.
+bool areRoundsSaved(Iterable<LeaguePlayer> players, int roundIndex) =>
+    players.isNotEmpty &&
+    players.every((LeaguePlayer p) => isRoundSaved(p, roundIndex));
+
 /// The [players] whose round [roundIndex] is still open with no putts
 /// entered. Saving the round marks them as DNS.
 List<LeaguePlayer> playersWithoutScores(

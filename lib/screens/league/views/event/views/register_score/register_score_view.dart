@@ -55,6 +55,13 @@ class _RegisterScoreViewState extends State<RegisterScoreView> {
   int _selectedGroup = _adminAllGroup;
   bool _teamAssignmentBlocked = false;
 
+  /// Opened from the TD tools. The TD may still correct confirmed scores.
+  late final bool _openedAsAdmin;
+
+  /// This phone is confirming, so it closes the screen itself when done.
+  bool _confirming = false;
+  bool _leavingConfirmed = false;
+
   bool get _isBracketNonCornhole =>
       leagueEventProvider.eventType == EventType.bracket &&
       leagueEventProvider.eventFormat != EventFormat.cornhole;
@@ -89,6 +96,33 @@ class _RegisterScoreViewState extends State<RegisterScoreView> {
       Navigator.of(context).maybePop();
     });
     return false;
+  }
+
+  /// Everyone on this screen has their round confirmed. Brackets save on the
+  /// match and have their own flow.
+  bool get _groupRoundSaved =>
+      !_openedAsAdmin &&
+      !_isBracketNonCornhole &&
+      areRoundsSaved(playersInMyGroup, regRound);
+
+  /// Closes the screen, and any dialog on top of it, once someone else has
+  /// confirmed the round. The event's results are right underneath.
+  void _leaveIfConfirmed() {
+    if (_confirming || _leavingConfirmed || !_groupRoundSaved) return;
+    _leavingConfirmed = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final ModalRoute<dynamic>? route = ModalRoute.of(context);
+      // Already on its way out, e.g. the player just tapped back.
+      if (route == null || !route.isActive) return;
+      // Plain Text so the SnackBar theme picks the readable colour.
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Round ${regRound + 1} is confirmed')),
+      );
+      Navigator.of(context)
+        ..popUntil((Route<dynamic> r) => r == route)
+        ..pop();
+    });
   }
 
   /// Admin view: a player waiting for a group has no card to score on, so
@@ -1328,6 +1362,7 @@ class _RegisterScoreViewState extends State<RegisterScoreView> {
       context,
       listen: false,
     );
+    _openedAsAdmin = leagueEventProvider.adminRegisterScoreView;
     // Stations can change between rounds: read the entered round's format.
     leagueEventProvider.setRegisterScope(true);
     _ensureTeamAssignedOrExit();
@@ -1584,6 +1619,7 @@ class _RegisterScoreViewState extends State<RegisterScoreView> {
           }
         }
         playersInMyGroup = _groupDoublesPlayers(playersInMyGroup);
+        _leaveIfConfirmed();
 
         return Scaffold(
           appBar: AppBar(
@@ -2077,10 +2113,11 @@ class _RegisterScoreViewState extends State<RegisterScoreView> {
                 }
                 return true;
               });
-    int roundIndex = isFlex
-        ? value.currentPlayerRound - 1
-        : value.currentRound - 1;
-    if (roundIndex < 0) roundIndex = 0;
+    // Always the round on screen. The current round can move on while this
+    // screen is open, and confirming that one would save it as DNS.
+    final int roundIndex = _isBracketNonCornhole
+        ? max(0, value.currentRound - 1)
+        : regRound;
     final bool allowAdminConfirmForPuttFormats =
         value.adminRegisterScoreView &&
         (value.eventFormat == EventFormat.stormputt ||
@@ -2089,6 +2126,7 @@ class _RegisterScoreViewState extends State<RegisterScoreView> {
     return Visibility(
       visible:
           showSaveButton &&
+          !_groupRoundSaved &&
           (!value.adminRegisterScoreView || allowAdminConfirmForPuttFormats),
       maintainSize: true,
       maintainAnimation: true,
@@ -2126,6 +2164,9 @@ class _RegisterScoreViewState extends State<RegisterScoreView> {
                   TextButton(
                     onPressed: () async {
                       Navigator.of(context).pop();
+                      // Someone else got there first: the screen is closing.
+                      if (_groupRoundSaved) return;
+                      _confirming = true;
                       showDialog(
                         context: context,
                         barrierDismissible: false,
@@ -2195,6 +2236,7 @@ class _RegisterScoreViewState extends State<RegisterScoreView> {
                       Navigator.of(context).pop();
                       if (result.notSaved.isNotEmpty) {
                         // Stay here so the group can confirm again.
+                        setState(() => _confirming = false);
                         showErrorSnackbar(
                           'Not all scores were saved',
                           'Check your connection and confirm again. '
