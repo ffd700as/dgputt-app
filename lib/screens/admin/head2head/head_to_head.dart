@@ -22,7 +22,16 @@ class _HeadToHeadState extends State<HeadToHead> {
             onPressed: () {
               showModalBottomSheet(
                 context: context,
-                builder: (_) => const Chat(),
+                // Scroll-controlled and padded by the keyboard height so the
+                // message field stays above the keyboard.
+                isScrollControlled: true,
+                useSafeArea: true,
+                builder: (sheetContext) => Padding(
+                  padding: EdgeInsets.only(
+                    bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
+                  ),
+                  child: const Chat(),
+                ),
               );
             },
             icon: Icon(Icons.chat, color: context.appColors.surface),
