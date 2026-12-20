@@ -39,6 +39,32 @@ String roundsLabel(List<int> rounds) {
 
 String _key(FormatConfig format) => jsonEncode(format.toJson());
 
+/// True when [a] and [b] are the same format.
+bool sameRoundFormat(FormatConfig? a, FormatConfig? b) =>
+    identical(a, b) || (a != null && b != null && _key(a) == _key(b));
+
+/// What [event] stores once the rounds in [changed] play those formats and
+/// every other round keeps its own.
+///
+/// The newest of the [roundCount] rounds always plays the event's format, so
+/// the next round starts with it; rounds that differ are in `own`.
+({FormatConfig? format, Map<int, FormatConfig> own}) assignRoundFormats(
+  LeagueEvent event, {
+  required int roundCount,
+  Map<int, FormatConfig> changed = const <int, FormatConfig>{},
+}) {
+  FormatConfig? at(int i) => changed[i] ?? event.formatConfigForRound(i);
+  final FormatConfig? newest = at(max(roundCount - 1, 0));
+  return (
+    format: newest,
+    own: <int, FormatConfig>{
+      for (int i = 0; i < roundCount - 1; i++)
+        if (at(i) case final FormatConfig f when !sameRoundFormat(f, newest))
+          i: f,
+    },
+  );
+}
+
 /// The rounds of [event] grouped by the format they play, in the order the
 /// formats first appear.
 List<RoundFormatGroup> groupRoundFormats(LeagueEvent event) {

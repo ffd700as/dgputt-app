@@ -2,7 +2,10 @@ import 'package:dgputt/design_system/app_button.dart';
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/horizontal_gap.dart';
+import 'package:dgputt/models/format_config.dart';
 import 'package:dgputt/providers/league_event_provider.dart';
+import 'package:dgputt/screens/league/views/event/components/td_tools/round_format_editor.dart';
+import 'package:dgputt/services/league/stations/round_format_groups.dart';
 import 'package:dgputt/screens/league/views/event/components/td_tools/group_setup/group_setup.dart';
 import 'package:dgputt/screens/league/views/event/components/td_tools/teams_setup/teams_setup.dart';
 import 'package:material_ui/material_ui.dart';
@@ -16,6 +19,7 @@ class TdSetupItem {
     required this.fixLabel,
     required this.onOpen,
     this.editLabel = 'Edit',
+    this.detail,
   });
 
   final IconData icon;
@@ -33,6 +37,50 @@ class TdSetupItem {
 
   /// The quiet link while nothing needs doing, such as Edit or Redo.
   final String editLabel;
+
+  /// A second, quieter line under [summary].
+  final String? detail;
+
+  /// The station format of [roundIndex], edited for that round only until
+  /// it has scores.
+  factory TdSetupItem.format(
+    BuildContext context,
+    LeagueEventProvider value,
+    int roundIndex,
+  ) {
+    final FormatConfig? format = value.formatConfigForRound(roundIndex);
+    final bool locked = value.roundHasScores(roundIndex);
+    final bool sameAsBefore =
+        roundIndex > 0 &&
+        sameRoundFormat(format, value.formatConfigForRound(roundIndex - 1));
+    return TdSetupItem(
+      icon: Icons.flag_outlined,
+      summary: format == null
+          ? 'No format'
+          : 'Format: ${formatSummary(format)}',
+      detail: locked
+          ? 'Locked, the round has scores'
+          : sameAsBefore
+          ? 'Same as round $roundIndex'
+          : null,
+      issue: null,
+      fixLabel: 'Edit',
+      editLabel: locked ? 'View' : 'Edit',
+      onOpen: () => locked
+          ? viewRoundFormat(context, value, roundIndex)
+          : editRoundFormat(context, value, rounds: [roundIndex]),
+    );
+  }
+
+  /// "Long, 5 stations, 25 putts".
+  static String formatSummary(FormatConfig format) {
+    final int stations = format.stations.length;
+    final int putts = format.totalPutts;
+    final String name = format.name.trim();
+    return '${name.isEmpty ? 'Stations' : name}, '
+        '$stations ${stations == 1 ? 'station' : 'stations'}, '
+        '$putts ${putts == 1 ? 'putt' : 'putts'}';
+  }
 
   /// The groups of [roundIndex]. Flags checked-in players with no group,
   /// which is how a late arrival shows up.
@@ -156,7 +204,14 @@ class _ItemRow extends StatelessWidget {
           Expanded(
             child: needsFix
                 ? AppText.bodySmall(item.issue!, fontWeight: FontWeight.bold)
-                : AppText.bodySmall(item.summary, color: colors.textMuted),
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      AppText.bodySmall(item.summary, color: colors.textMuted),
+                      if (item.detail != null)
+                        AppText.label(item.detail!, color: colors.textMuted),
+                    ],
+                  ),
           ),
           if (needsFix)
             Padding(

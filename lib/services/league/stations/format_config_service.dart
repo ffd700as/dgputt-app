@@ -92,25 +92,13 @@ FormatConfig formatConfigFromFlatDoc(Map<String, dynamic> data) {
 /// Return true when the index is valid.
 typedef DistanceIndexValidator = bool Function(int index);
 
-/// Signature for a function that can determine if any scores
-/// have been saved for an event. Return true if scores exist.
-typedef HasScoresCheck = Future<bool> Function(
-  FirebaseFirestore db,
-  String leagueId,
-  String eventId,
-);
-
 /// Service for validating and persisting Stations `FormatConfig` to Firestore,
 /// and managing reusable templates under the global/user scopes.
 class FormatConfigService {
-  FormatConfigService({
-    FirebaseFirestore? firestore,
-    FirebaseDatabase? realtimeDb,
-  }) : _db = firestore ?? FirebaseFirestore.instance,
-       _rt = realtimeDb ?? FirebaseDatabase.instance;
+  FormatConfigService({FirebaseFirestore? firestore})
+    : _db = firestore ?? FirebaseFirestore.instance;
 
   final FirebaseFirestore _db;
-  final FirebaseDatabase _rt;
 
   static const List<String> _defaultGlobalTags = <String>[
     'Elevated',
@@ -167,49 +155,18 @@ class FormatConfigService {
   // Event persistence (UNCHANGED semantics)
   // ---------------------------------------------------------------------------
 
-  /// Save Stations format to an event document. This will refuse to write
-  /// if scores exist unless [allowStructuralOverride] is true.
-  Future<void> saveEventConfig({
-    required String leagueId,
-    required String eventId,
-    required FormatConfig config,
-    HasScoresCheck? hasScoresCheck,
-    bool allowStructuralOverride = false,
-    Map<int, FormatConfig>? roundFormats,
-  }) async {
-    // Guard: block saving if any scores exist (unless explicitly allowed).
-    // A per-round change passes a check for the newest round only.
-    if (!allowStructuralOverride) {
-      final bool hasScores = await _hasScores(
-        leagueId: leagueId,
-        eventId: eventId,
-        hasScoresCheck: hasScoresCheck,
-      );
-      if (hasScores) {
-        throw StateError(
-          'Stations structure is locked after scoring begins. '
-          'Use an explicit override that resets scores if you really need to.',
-        );
-      }
-    }
-
-    // Update Realtime Database (source of truth for events)
-    final DatabaseReference rtdbEventRef = _rt
-        .ref('_leagues')
-        .child(leagueId)
-        .child('events')
-        .child(eventId);
-    await rtdbEventRef.update({
-      'format': 'stations',
-      'formatConfig': config.toJson(),
-      // Formats of earlier rounds that play other stations: an empty map
-      // clears them, null leaves them as they are.
-      if (roundFormats != null)
-        'roundFormats': roundFormats.isEmpty
-            ? null
-            : LeagueEvent.roundFormatsToJson(roundFormats),
-    });
-  }
+  /// Saves the station formats of the event at [eventRef]: [format] for the
+  /// newest round, [roundFormats] for the rounds that play another one.
+  Future<void> saveEventFormats(
+    DatabaseReference eventRef, {
+    required FormatConfig format,
+    required Map<int, FormatConfig> roundFormats,
+  }) => eventRef.update(<String, Object?>{
+    'formatConfig': format.toJson(),
+    'roundFormats': roundFormats.isEmpty
+        ? null
+        : LeagueEvent.roundFormatsToJson(roundFormats),
+  });
 
   // ---------------------------------------------------------------------------
   // Templates storage
@@ -415,42 +372,6 @@ class FormatConfigService {
         'A format named "$candidateName" already exists. Choose a different name.',
       );
     }
-  }
-
-  // ---------------------------------------------------------------------------
-  // Internals
-  // ---------------------------------------------------------------------------
-
-  Future<bool> _hasScores({
-    required String leagueId,
-    required String eventId,
-    HasScoresCheck? hasScoresCheck,
-  }) async {
-    if (hasScoresCheck != null) {
-      return hasScoresCheck(_db, leagueId, eventId);
-    }
-
-    // Default slow-path: read all players and look for any putts > 0.
-    final playersSnap = await _db
-        .collection('_leagues')
-        .doc(leagueId)
-        .collection('events')
-        .doc(eventId)
-        .collection('_players')
-        .get();
-
-    for (final doc in playersSnap.docs) {
-      final data = doc.data();
-      final rounds = data['rounds'];
-      if (rounds is List) {
-        for (final r in rounds) {
-          if (r is Map && (r['putts'] is num) && (r['putts'] as num) > 0) {
-            return true;
-          }
-        }
-      }
-    }
-    return false;
   }
 }
 

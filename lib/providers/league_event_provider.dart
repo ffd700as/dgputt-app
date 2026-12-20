@@ -64,6 +64,7 @@ import 'package:dgputt/providers/league/active_league/active_league_provider.dar
 import 'package:provider/provider.dart';
 import 'package:dgputt/models/format_config.dart';
 import 'package:dgputt/services/league/stations/format_config_service.dart';
+import 'package:dgputt/services/league/stations/round_format_groups.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /*
@@ -2574,22 +2575,24 @@ class LeagueEventProvider extends ChangeNotifier {
     return false;
   }
 
-  /// First round a format change applies to: the round after the last one
-  /// with scores (0 when none has). Rounds before it keep their format.
-  int get formatChangeRoundIndex {
-    for (int i = newestRoundIndex; i >= 0; i--) {
-      if (roundHasScores(i)) return i + 1;
-    }
-    return 0;
-  }
+  /// The starting format in Edit event can't change once the event is under
+  /// way; each round's format is then edited on its own page.
+  bool get startingFormatLocked =>
+      started ||
+      [for (int i = 0; i <= newestRoundIndex; i++) i].any(roundHasScores);
 
-  /// Stations format can't change: the newest round has scores. Adding a
-  /// round opens it again, from that round on.
-  bool get stationsFormatLocked => formatChangeRoundIndex > newestRoundIndex;
+  /// Rounds playing the same format as round 1: the ones the starting
+  /// format is for.
+  List<int> get startingFormatRounds => <int>[
+    for (int i = 0; i <= newestRoundIndex; i++)
+      if (sameRoundFormat(formatConfigForRound(i), formatConfigForRound(0))) i,
+  ];
 
-  /// Earlier rounds have scores, so a format change keeps their format for
-  /// them and can't change the win condition (scores add up across rounds).
-  bool get earlierRoundsHaveScores => formatChangeRoundIndex > 0;
+  /// Every round plays to the same win condition so scores add up, so it
+  /// can't change for [rounds] while the event has others.
+  bool winConditionLockedFor(List<int> rounds) =>
+      [for (int i = 0; i <= newestRoundIndex; i++) i]
+          .any((i) => !rounds.contains(i));
 
   bool _sideHasScoring(Map<String, dynamic> side) {
     final dynamic seq = side['sequences'];
@@ -2613,65 +2616,69 @@ class LeagueEventProvider extends ChangeNotifier {
     return false;
   }
 
-  /// Update Stations FormatConfig on the event (structure locked after scoring).
-  Future<void> updateFormatConfig({
-    required String leagueId,
-    required String eventId,
+  /// Gives [rounds] (0-based) the format [config]; every other round keeps
+  /// its own. A round with scores can't change.
+  Future<void> updateRoundFormat({
+    required List<int> rounds,
     required FormatConfig config,
     DistanceIndexValidator? isDistanceIndexValid,
-    bool allowStructuralOverride = false,
   }) async {
-    // Validate locally first
-    final errors = _formatCfgService.validate(
+    final LeagueEvent? event = activeEvent;
+    if (event == null || eventRef == null) {
+      throw StateError('The event is not loaded. Try again.');
+    }
+    final List<String> errors = _formatCfgService.validate(
       config,
       isDistanceIndexValid: isDistanceIndexValid,
     );
-    if (errors.isNotEmpty) {
-      throw StateError(errors.first);
-    }
-
-    // The change applies from the newest round on. Earlier rounds with
-    // scores keep the format they were played with, and every round plays
-    // to the same win condition so the scores add up for the event.
-    final LeagueEvent? event = activeEvent;
-    final FormatConfig? current = event?.formatConfig;
-    final bool keepEarlier = earlierRoundsHaveScores;
-    Map<int, FormatConfig> roundFormats = const <int, FormatConfig>{};
-    if (keepEarlier && event != null) {
-      if (current != null && current.roundEnd != config.roundEnd) {
+    if (errors.isNotEmpty) throw StateError(errors.first);
+    for (final int i in rounds) {
+      if (roundHasScores(i)) {
         throw StateError(
-          'Earlier rounds have scores, so the win condition must stay '
-          '${current.roundEnd.label}.',
+          'Round ${i + 1} has scores, so its format can\'t change.',
         );
       }
-      roundFormats = <int, FormatConfig>{
-        for (int i = 0; i < formatChangeRoundIndex; i++)
-          if (event.roundFormats[i] != null || current != null)
-            i: event.roundFormats[i] ?? current!,
-      };
-      // Rounds playing the new format need no copy of their own.
-      final String newJson = jsonEncode(config.toJson());
-      roundFormats.removeWhere((_, f) => jsonEncode(f.toJson()) == newJson);
+    }
+    final FormatConfig? current = formatConfigForRound(rounds.first);
+    if (current != null &&
+        current.roundEnd != config.roundEnd &&
+        winConditionLockedFor(rounds)) {
+      throw StateError(
+        'Every round plays to the same win condition, so it must stay '
+        '${current.roundEnd.label}.',
+      );
     }
 
-    // Save via service (blocks while the newest round has scores unless
-    // overridden).
-    await _formatCfgService.saveEventConfig(
-      leagueId: leagueId,
-      eventId: eventId,
-      config: config,
-      hasScoresCheck: (db, lId, eId) async => stationsFormatLocked,
-      allowStructuralOverride: allowStructuralOverride,
-      roundFormats: roundFormats,
+    await _saveRoundFormats(
+      event,
+      roundCount: newestRoundIndex + 1,
+      changed: <int, FormatConfig>{for (final int i in rounds) i: config},
+    );
+  }
+
+  Future<void> _saveRoundFormats(
+    LeagueEvent event, {
+    required int roundCount,
+    Map<int, FormatConfig> changed = const <int, FormatConfig>{},
+  }) async {
+    final next = assignRoundFormats(
+      event,
+      roundCount: roundCount,
+      changed: changed,
+    );
+    final FormatConfig? format = next.format;
+    if (format == null) return;
+    await _formatCfgService.saveEventFormats(
+      eventRef!,
+      format: format,
+      roundFormats: next.own,
     );
 
     // Update local cache so UI reflects changes immediately.
-    if (event != null) {
-      event.formatConfig = config;
-      event.roundFormats = Map<int, FormatConfig>.of(roundFormats);
-      event.invalidateFormatCache();
-      notifyListeners();
-    }
+    event.formatConfig = format;
+    event.roundFormats = next.own;
+    event.invalidateFormatCache();
+    notifyListeners();
   }
 
   // Cached, cheap getter for UI (don’t recompute during build)
@@ -4783,6 +4790,12 @@ class LeagueEventProvider extends ChangeNotifier {
       players: players,
       roundIndex: removeIndex,
     );
+    // The next round starts with the format of the round before it, not
+    // with the deleted round's.
+    final LeagueEvent? event = activeEvent;
+    if (event != null && event.hasRoundFormats && removeIndex > 0) {
+      await _saveRoundFormats(event, roundCount: removeIndex);
+    }
   }
 
   /// Makes sure [uid] has a round entry at [roundIndex], and every one

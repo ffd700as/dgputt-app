@@ -42,7 +42,7 @@ class StationsEditor extends StatefulWidget {
   /// If true, add/delete/reorder, distances and putts are locked.
   final bool structureLocked;
 
-  /// If true, the win condition can't change: earlier rounds have scores,
+  /// If true, the win condition can't change: the event has other rounds,
   /// and every round's scores add up under the same one.
   final bool winConditionLocked;
 
@@ -451,8 +451,8 @@ class _StationsEditorState extends State<StationsEditor> {
         const VerticalGap.tiny(),
         AppText.bodySmall(
           widget.winConditionLocked
-              ? 'Earlier rounds have scores, so the win condition stays '
-                    'the same for every round. ${_winConditionHelp()}'
+              ? 'The win condition is the same for every round, so it '
+                    'can\'t change for one of them. ${_winConditionHelp()}'
               : _winConditionHelp(),
           color: context.appColors.textMuted,
         ),
