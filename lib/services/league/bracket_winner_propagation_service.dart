@@ -95,8 +95,10 @@ class BracketWinnerPropagationService {
     return matchId.isNotEmpty ? matchId : null;
   }
 
-  /// [keepStarted] leaves a next match alone when the winner is already in it
-  /// and play has begun, so confirming a match again can't wipe its scores.
+  /// Puts the winner in their next match.
+  ///
+  /// A next match the winner is already in is left alone once play has begun
+  /// there: finishing the same match again must not wipe its scores.
   Future<void> propagateWinnerToNextMatch({
     required int roundIndex,
     required String currentMatchKey,
@@ -105,7 +107,6 @@ class BracketWinnerPropagationService {
     required String winnerUid,
     required String winnerName,
     required List<Map<String, dynamic>> winnerMembers,
-    bool keepStarted = false,
   }) async {
     if (winnerUid.isEmpty || winnerUid == 'BYE') return;
     if (currentMatchKey.isEmpty) return;
@@ -351,16 +352,14 @@ class BracketWinnerPropagationService {
         .child('matches')
         .child('$targetRoundIndex')
         .child(targetKey);
-    if (keepStarted) {
-      final Map<String, dynamic> target = _toMap((await targetRef.get()).value);
-      final bool alreadyIn =
-          _toMap(target[sidePath])['uid']?.toString() == winnerUid;
-      if (alreadyIn &&
-          (target['finished'] == true ||
-              _hasScores(target['player1']) ||
-              _hasScores(target['player2']))) {
-        return;
-      }
+    final Map<String, dynamic> target = _toMap((await targetRef.get()).value);
+    final bool alreadyIn =
+        _toMap(target[sidePath])['uid']?.toString() == winnerUid;
+    if (alreadyIn &&
+        (target['finished'] == true ||
+            _hasScores(target['player1']) ||
+            _hasScores(target['player2']))) {
+      return;
     }
     await targetRef.child(sidePath).set(sidePayload);
     // The opponent may have started already: a corrected result swaps only

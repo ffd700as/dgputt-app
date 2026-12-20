@@ -6013,7 +6013,6 @@ class LeagueEventProvider extends ChangeNotifier {
       winnerUid: winnerId,
       winnerName: winnerName,
       winnerMembers: winnerMembers,
-      keepStarted: true,
     );
   }
 
