@@ -246,7 +246,7 @@ Everything a league admin (Tournament Director) needs to know about running leag
 
 - Create custom station layouts with per-station distance, putt count, and weights.
 - Write a short description per station. Players see it in About event and in the station guide.
-- **Station guide:** the info button in score entry explains the station on screen: a drawing with the distance (and a raised basket when the station is tagged Elevated), what to do, the description, distance, putts, points, bonuses, tags and how the round works.
+- **Station guide:** the info button in score entry explains the station on screen: a drawing with the distance (the tags Elevated, Uphill, Downhill and Obstacle change it: tall pole, grassy hill, brick wall), what to do, the description, distance, putts, points, bonuses, tags and how the round works.
 - **Format per round:** the format in Create and Edit event is the starting format, for round 1. It locks once the event starts. Each round's page in TD Tools shows its format and edits it for that round only, until the round has scores. A new round starts with the format of the round before it. The win condition is the same for every round. About event shows the rules and stations of each round when they differ.
 - Save as templates for reuse across events.
 - Use league templates, global templates, or your personal templates.

@@ -2,25 +2,39 @@ import 'dart:math' as math;
 
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
+import 'package:dgputt/services/league/stations/station_guide_service.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Line drawing of the station: a player putting at the basket, with the
-/// distance between them. An [elevatedBasket] stands on a tall pole.
+/// distance between them. An [elevatedBasket] stands on a tall pole, uphill
+/// and downhill [ground] is a grassy hill, and an [obstacle] is a brick wall.
 class StationDrawing extends StatelessWidget {
   const StationDrawing({
     super.key,
     required this.distance,
     this.elevatedBasket = false,
+    this.ground = StationGround.flat,
+    this.obstacle = false,
   });
 
   /// "7 m", or null to leave out the distance arrow.
   final String? distance;
   final bool elevatedBasket;
+  final StationGround ground;
+  final bool obstacle;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
-    final Rect bounds = _StationPainter.bounds(elevated: elevatedBasket);
+    final _StationPainter painter = _StationPainter(
+      ink: colors.textPrimary,
+      accent: colors.primary,
+      showDistance: distance != null,
+      elevated: elevatedBasket,
+      ground: ground,
+      obstacle: obstacle,
+    );
+    final Rect bounds = painter.bounds;
     // The text below the drawing says the same to a screen reader.
     return ExcludeSemantics(
       child: AspectRatio(
@@ -30,28 +44,17 @@ class StationDrawing extends StatelessWidget {
             final double scale = box.maxWidth / bounds.width;
             return Stack(
               children: [
-                Positioned.fill(
-                  child: CustomPaint(
-                    painter: _StationPainter(
-                      ink: colors.textPrimary,
-                      accent: colors.primary,
-                      showDistance: distance != null,
-                      elevated: elevatedBasket,
-                    ),
-                  ),
-                ),
+                Positioned.fill(child: CustomPaint(painter: painter)),
                 if (distance != null)
-                  // On top of the arrow, between the player and the basket.
                   Positioned.fromRect(
                     rect: Rect.fromLTRB(
-                      (_StationPainter.arrowLeft + 30 - bounds.left) * scale,
+                      (_StationPainter.arrowLeft - bounds.left) * scale,
                       (_StationPainter.labelTop - bounds.top) * scale,
-                      (_StationPainter.arrowRight - 30 - bounds.left) * scale,
+                      (_StationPainter.arrowRight - bounds.left) * scale,
                       (_StationPainter.labelBottom - bounds.top) * scale,
                     ),
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
-                      alignment: Alignment.bottomCenter,
                       child: AppText.heading2(distance!),
                     ),
                   ),
@@ -64,21 +67,29 @@ class StationDrawing extends StatelessWidget {
   }
 }
 
-/// Draws in its own units, scaled to the width. The ground is at [_ground].
+/// Draws in its own units, scaled to the width. The lowest ground is at
+/// [_ground].
 class _StationPainter extends CustomPainter {
   const _StationPainter({
     required this.ink,
     required this.accent,
     required this.showDistance,
     required this.elevated,
+    required this.ground,
+    required this.obstacle,
   });
 
   final Color ink;
   final Color accent;
   final bool showDistance;
   final bool elevated;
+  final StationGround ground;
+  final bool obstacle;
 
   static const double _ground = 363;
+
+  /// Height of a hill.
+  static const double _hill = 130;
 
   /// Middle of the basket.
   static const double _basketX = 1005;
@@ -86,36 +97,168 @@ class _StationPainter extends CustomPainter {
   /// How much higher an elevated basket hangs.
   static const double _raise = 231;
 
+  static const double _wallLeft = 690;
+  static const double _wallWidth = 100;
+  static const double _brickHeight = 35;
+
   static const double arrowLeft = 396;
   static const double arrowRight = 961;
-  static const double labelTop = 250;
-  static const double labelBottom = 345;
+  static const double _arrowY = 412;
+  static const double labelTop = 428;
+  static const double labelBottom = 496;
 
-  static Rect bounds({required bool elevated}) =>
-      Rect.fromLTRB(145, elevated ? 90 - _raise : 26, 1093, 382);
+  double get _playerY => ground == StationGround.downhill ? -_hill : 0;
+  double get _basketY => ground == StationGround.uphill ? -_hill : 0;
+
+  /// Top of the wall and its rows of bricks: high enough to be in the way,
+  /// and down to the lowest ground it stands on.
+  (double, int) get _wall => switch ((ground, elevated)) {
+    (StationGround.flat, false) => (83, 8),
+    (StationGround.flat, true) => (13, 10),
+    (StationGround.uphill, false) => (-40, 10),
+    (StationGround.uphill, true) => (-75, 11),
+    (StationGround.downhill, false) => (-22, 11),
+    (StationGround.downhill, true) => (-57, 12),
+  };
+
+  Rect get bounds => Rect.fromLTRB(
+    145,
+    <double>[
+      _playerY + 26,
+      _basketY + 90 - (elevated ? _raise : 0),
+      if (obstacle) _wall.$1 - 10,
+    ].reduce(math.min),
+    1093,
+    showDistance ? labelBottom : 382,
+  );
 
   @override
   void paint(Canvas canvas, Size size) {
-    final Rect b = bounds(elevated: elevated);
+    final Rect b = bounds;
     canvas.scale(size.width / b.width);
     canvas.translate(-b.left, -b.top);
-    _player(canvas);
-    _disc(canvas);
-    _basket(canvas);
+    if (obstacle) _brickWall(canvas);
+    canvas.drawPath(_groundLine(), _line(10));
+    _grass(canvas);
     if (showDistance) {
       _arrow(
         canvas,
-        const Offset(arrowLeft, _ground),
-        const Offset(arrowRight, _ground),
+        const Offset(arrowLeft, _arrowY),
+        const Offset(arrowRight, _arrowY),
       );
     }
+    canvas.save();
+    canvas.translate(0, _playerY);
+    _player(canvas);
+    _disc(canvas);
+    canvas.restore();
+    canvas.save();
+    canvas.translate(0, _basketY);
+    _basket(canvas);
     if (elevated) {
       _arrow(
         canvas,
         const Offset(_basketX + 56, 61),
-        const Offset(_basketX + 56, 353),
+        const Offset(_basketX + 56, 350),
       );
     }
+    canvas.restore();
+  }
+
+  Path _groundLine() {
+    const double top = _ground - _hill;
+    final Path p = Path();
+    switch (ground) {
+      case StationGround.flat:
+        p.moveTo(290, _ground);
+      case StationGround.uphill:
+        p
+          ..moveTo(290, _ground)
+          ..lineTo(420, _ground)
+          ..cubicTo(600, _ground, 640, top, 820, top);
+      case StationGround.downhill:
+        p
+          ..moveTo(290, top)
+          ..lineTo(410, top)
+          ..cubicTo(600, top, 640, _ground, 820, _ground);
+    }
+    return p..lineTo(1070, _ground + _basketY);
+  }
+
+  void _grass(Canvas canvas) {
+    final List<Offset> tufts = switch (ground) {
+      StationGround.flat => const <Offset>[Offset(480, 361), Offset(870, 361)],
+      StationGround.uphill => const <Offset>[
+        Offset(480, 358),
+        Offset(870, 231),
+      ],
+      StationGround.downhill => const <Offset>[
+        Offset(460, 234),
+        Offset(870, 361),
+      ],
+    };
+    final Path p = Path();
+    for (final Offset(:double dx, :double dy) in tufts) {
+      p
+        ..moveTo(dx - 5, dy)
+        ..quadraticBezierTo(dx - 8, dy - 18, dx - 22, dy - 26)
+        ..moveTo(dx, dy)
+        ..lineTo(dx, dy - 40)
+        ..moveTo(dx + 5, dy)
+        ..quadraticBezierTo(dx + 8, dy - 18, dx + 22, dy - 26);
+    }
+    canvas.drawPath(p, _line(7));
+  }
+
+  void _brickWall(Canvas canvas) {
+    final (double top, int rows) = _wall;
+    const double right = _wallLeft + _wallWidth;
+    const double middle = _wallLeft + _wallWidth / 2;
+    const double quarter = _wallWidth / 4;
+    Rect row(int i, double left, double right) => Rect.fromLTRB(
+      left,
+      top + i * _brickHeight,
+      right,
+      top + (i + 1) * _brickHeight,
+    );
+    canvas.save();
+    // Follow the hill: nothing below the ground.
+    canvas.clipPath(
+      _groundLine()
+        ..lineTo(1070, top - 20)
+        ..lineTo(290, top - 20)
+        ..close(),
+    );
+    final Paint yellow = Paint()..color = accent;
+    canvas
+      ..drawRect(row(1, middle - quarter, middle + quarter), yellow)
+      ..drawRect(row(4, _wallLeft, middle), yellow)
+      ..drawRect(row(6, middle, right), yellow);
+    final Path joints = Path();
+    for (int i = 0; i < rows; i++) {
+      final Rect r = row(i, _wallLeft, right);
+      if (i > 0) {
+        joints
+          ..moveTo(r.left, r.top)
+          ..lineTo(r.right, r.top);
+      }
+      for (final double x in <double>[
+        if (i.isEven)
+          middle
+        else ...<double>[middle - quarter, middle + quarter],
+      ]) {
+        joints
+          ..moveTo(x, r.top)
+          ..lineTo(x, r.bottom);
+      }
+    }
+    canvas
+      ..drawPath(joints, _line(6))
+      ..drawRect(
+        Rect.fromLTRB(_wallLeft, top, right, top + rows * _brickHeight),
+        _line(10),
+      )
+      ..restore();
   }
 
   Paint _line(double width) => Paint()
@@ -161,9 +304,16 @@ class _StationPainter extends CustomPainter {
 
   void _disc(Canvas canvas) {
     canvas.save();
-    canvas.translate(579, elevated ? 69 : 93);
-    // Aimed up at an elevated basket.
-    if (elevated) canvas.rotate(-11 * math.pi / 180);
+    // Aimed at the basket.
+    final double degrees =
+        (elevated ? 11 : 0) +
+        switch (ground) {
+          StationGround.flat => 0,
+          StationGround.uphill => 13,
+          StationGround.downhill => -9,
+        };
+    canvas.translate(579, 93 - degrees * 1.6);
+    canvas.rotate(-degrees * math.pi / 180);
     _filled(
       canvas,
       Path()
@@ -283,5 +433,7 @@ class _StationPainter extends CustomPainter {
       old.ink != ink ||
       old.accent != accent ||
       old.showDistance != showDistance ||
-      old.elevated != elevated;
+      old.elevated != elevated ||
+      old.ground != ground ||
+      old.obstacle != obstacle;
 }

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dgputt/models/format_config.dart';
 import 'package:dgputt/models/league_models.dart';
+import 'package:dgputt/services/league/stations/station_guide_service.dart';
 import 'package:firebase_database/firebase_database.dart';
 
 /// Converts a FormatConfig into a flat document for Firestore.
@@ -102,6 +103,7 @@ class FormatConfigService {
 
   static const List<String> _defaultGlobalTags = <String>[
     'Elevated',
+    'Uphill',
     'Downhill',
     'Marksman',
     'ChampCap',
@@ -182,23 +184,21 @@ class FormatConfigService {
   CollectionReference<Map<String, dynamic>> _userFlatCol(String uid) =>
       _db.collection('_leaguestations').doc('users').collection(uid);
 
-  /// Load globally available station tags. Seeds defaults if none exist.
+  /// Load globally available station tags, always with the ones that change the
+  /// station drawing. Seeds defaults if none exist.
   Future<List<String>> loadGlobalTags() async {
-    final snap = await _globalTagsCol.orderBy('name').get();
+    var snap = await _globalTagsCol.orderBy('name').get();
     if (snap.docs.isEmpty) {
       await _seedDefaultGlobalTags();
-      final seeded = await _globalTagsCol.orderBy('name').get();
-      return seeded.docs
+      snap = await _globalTagsCol.orderBy('name').get();
+    }
+    return StationGuideService.withDrawingTags(
+      snap.docs
           .map((d) => (d.data()['name'] as String?)?.trim())
           .whereType<String>()
           .where((name) => name.isNotEmpty)
-          .toList();
-    }
-    return snap.docs
-        .map((d) => (d.data()['name'] as String?)?.trim())
-        .whereType<String>()
-        .where((name) => name.isNotEmpty)
-        .toList();
+          .toList(),
+    );
   }
 
   Future<void> _seedDefaultGlobalTags() async {

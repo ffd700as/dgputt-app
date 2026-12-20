@@ -102,6 +102,8 @@ class _GuideCard extends StatelessWidget {
         StationDrawing(
           distance: guide.distance,
           elevatedBasket: guide.elevatedBasket,
+          ground: guide.ground,
+          obstacle: guide.obstacle,
         ),
         const VerticalGap.medium(),
         AppText.body(guide.whatToDo),

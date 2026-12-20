@@ -1,4 +1,5 @@
 import 'package:dgputt/screens/league/views/event/views/register_score/components/station_drawing.dart';
+import 'package:dgputt/services/league/stations/station_guide_service.dart';
 import 'package:dgputt/theme/theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,6 +9,8 @@ void main() {
     WidgetTester tester, {
     String? distance,
     bool elevated = false,
+    StationGround ground = StationGround.flat,
+    bool obstacle = false,
   }) => tester.pumpWidget(
     MaterialApp(
       theme: theme(tester.view),
@@ -15,7 +18,12 @@ void main() {
         body: Center(
           child: SizedBox(
             width: 300,
-            child: StationDrawing(distance: distance, elevatedBasket: elevated),
+            child: StationDrawing(
+              distance: distance,
+              elevatedBasket: elevated,
+              ground: ground,
+              obstacle: obstacle,
+            ),
           ),
         ),
       ),
@@ -24,7 +32,7 @@ void main() {
 
   testWidgets('shows the distance inside the drawing', (tester) async {
     await pump(tester, distance: '7 m');
-    final Rect drawing = tester.getRect(find.byType(StationDrawing));
+    final Rect drawing = tester.getRect(find.byType(StationDrawing)).inflate(1);
     final Rect label = tester.getRect(find.text('7 m'));
     expect(drawing.contains(label.topLeft), isTrue);
     expect(drawing.contains(label.bottomRight), isTrue);
@@ -41,6 +49,29 @@ void main() {
     await pump(tester);
     expect(find.byType(Text), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('every combination keeps the distance inside', (tester) async {
+    for (final StationGround ground in StationGround.values) {
+      for (final bool elevated in [false, true]) {
+        for (final bool obstacle in [false, true]) {
+          await pump(
+            tester,
+            distance: '7 m',
+            ground: ground,
+            elevated: elevated,
+            obstacle: obstacle,
+          );
+          expect(tester.takeException(), isNull);
+          final Rect drawing = tester
+              .getRect(find.byType(StationDrawing))
+              .inflate(1);
+          final Rect label = tester.getRect(find.byType(FittedBox));
+          expect(drawing.contains(label.topLeft), isTrue);
+          expect(drawing.contains(label.bottomRight), isTrue);
+        }
+      }
+    }
   });
 
   testWidgets('an elevated basket makes the drawing taller', (tester) async {

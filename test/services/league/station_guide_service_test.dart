@@ -39,6 +39,8 @@ void main() {
     expect(g.description, 'Kneel down');
     expect(g.distance, '5 m');
     expect(g.elevatedBasket, isTrue);
+    expect(g.obstacle, isTrue);
+    expect(g.ground, StationGround.flat);
     expect(_items(g), {
       'Distance': '5 m',
       'Putts': '3',
@@ -58,6 +60,25 @@ void main() {
     expect(g.distance, isNull);
     expect(g.elevatedBasket, isFalse);
     expect(_items(g).containsKey('Distance'), isFalse);
+  });
+
+  test('uphill and downhill tags set the ground, both cancel out', () {
+    StationGround ground(List<String> tags) =>
+        _service.guide(_cfg(_plain.copyWith(tags: tags)), 0, _meters).ground;
+    expect(ground(['uphill ']), StationGround.uphill);
+    expect(ground(['Downhill']), StationGround.downhill);
+    expect(ground(['Uphill', 'Downhill']), StationGround.flat);
+    expect(ground([]), StationGround.flat);
+  });
+
+  test('admins are always offered the tags that change the drawing', () {
+    expect(StationGuideService.withDrawingTags(['Marksman', 'elevated']), [
+      'Marksman',
+      'elevated',
+      'Uphill',
+      'Downhill',
+      'Obstacle',
+    ]);
   });
 
   test('escalating points', () {

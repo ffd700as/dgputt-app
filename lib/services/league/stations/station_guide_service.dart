@@ -1,6 +1,9 @@
 import 'package:dgputt/models/format_config.dart';
 import 'package:dgputt/services/league/event_about_service.dart';
 
+/// The ground between the player and the basket.
+enum StationGround { flat, uphill, downhill }
+
 /// Everything a player at a station needs to know to play it.
 class StationGuide {
   const StationGuide({
@@ -10,6 +13,8 @@ class StationGuide {
     this.description,
     this.distance,
     this.elevatedBasket = false,
+    this.ground = StationGround.flat,
+    this.obstacle = false,
   });
 
   /// "S1", or "S1 · Uphill" with the station's own label.
@@ -29,6 +34,12 @@ class StationGuide {
 
   /// Whether the station is tagged with an elevated basket.
   final bool elevatedBasket;
+
+  /// Uphill or downhill when tagged with one of them.
+  final StationGround ground;
+
+  /// Whether the station is tagged with an obstacle.
+  final bool obstacle;
 }
 
 /// Builds the station guide in score entry.
@@ -38,8 +49,36 @@ class StationGuide {
 class StationGuideService {
   const StationGuideService();
 
-  /// The tag in the admin's tag list that raises the basket in the drawing.
-  static const String _elevatedTag = 'elevated';
+  static const String _elevated = 'Elevated';
+  static const String _uphill = 'Uphill';
+  static const String _downhill = 'Downhill';
+  static const String _obstacle = 'Obstacle';
+
+  /// The tags that change the drawing of the station.
+  static const List<String> drawingTags = <String>[
+    _elevated,
+    _uphill,
+    _downhill,
+    _obstacle,
+  ];
+
+  /// [tags] with the [drawingTags] it lacks added.
+  static List<String> withDrawingTags(List<String> tags) => <String>[
+    ...tags,
+    for (final String tag in drawingTags)
+      if (!_has(tags, tag)) tag,
+  ];
+
+  static bool _has(List<String> tags, String tag) =>
+      tags.any((String t) => t.trim().toLowerCase() == tag.toLowerCase());
+
+  /// Tagged with both directions says neither.
+  static StationGround _ground(List<String> tags) =>
+      switch ((_has(tags, _uphill), _has(tags, _downhill))) {
+        (true, false) => StationGround.uphill,
+        (false, true) => StationGround.downhill,
+        _ => StationGround.flat,
+      };
 
   /// Guide to station [index] (0 = S1). [sequence] is the page played, which
   /// sets the distance in a Survival that steps it up every time. A
@@ -62,9 +101,9 @@ class StationGuideService {
       whatToDo: _whatToDo(cfg, base, distance, tieBreak),
       description: base.description,
       distance: distance,
-      elevatedBasket: base.tags.any(
-        (String t) => t.trim().toLowerCase() == _elevatedTag,
-      ),
+      elevatedBasket: _has(base.tags, _elevated),
+      ground: _ground(base.tags),
+      obstacle: _has(base.tags, _obstacle),
       items: <EventAboutItem>[
         if (distance != null)
           EventAboutItem(
