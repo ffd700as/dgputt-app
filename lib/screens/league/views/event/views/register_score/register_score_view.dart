@@ -1385,10 +1385,20 @@ class _RegisterScoreViewState extends State<RegisterScoreView> {
       listen: false,
     );
     _openedAsAdmin = leagueEventProvider.adminRegisterScoreView;
-    // Stations can change between rounds: read the entered round's format.
-    leagueEventProvider.setRegisterScope(true);
-    _ensureTeamAssignedOrExit();
     isFlex = leagueEventProvider.eventType == EventType.flex;
+    // If not admin and isFlex is true, update regRound.
+    if (!leagueEventProvider.adminRegisterScoreView && isFlex) {
+      // Guard currentPlayerRound for safety
+      regRound = leagueEventProvider.currentPlayerRound > 0
+          ? leagueEventProvider.currentPlayerRound - 1
+          : 0;
+    } else {
+      regRound = leagueEventProvider.regRound;
+    }
+    if (regRound < 0) regRound = 0;
+    // Stations can change between rounds: read the entered round's format.
+    leagueEventProvider.setRegisterRound(regRound);
+    _ensureTeamAssignedOrExit();
     isStations = leagueEventProvider.eventFormat == EventFormat.stations;
     // Read dynamic stations from typed FormatConfig (fallback to defaults)
     final FormatConfig? cfg = leagueEventProvider.roundFormat;
@@ -1425,16 +1435,6 @@ class _RegisterScoreViewState extends State<RegisterScoreView> {
     _baseStationLabels = List<String>.from(stationLabels);
     _baseStationKeys = List<String>.from(stationKeys);
     _baseStationDistanceIdx = List<int>.from(stationDistanceIdx);
-    // If not admin and isFlex is true, update regRound.
-    if (!leagueEventProvider.adminRegisterScoreView && isFlex) {
-      // Guard currentPlayerRound for safety
-      regRound = leagueEventProvider.currentPlayerRound > 0
-          ? leagueEventProvider.currentPlayerRound - 1
-          : 0;
-    } else {
-      regRound = leagueEventProvider.regRound;
-    }
-    if (regRound < 0) regRound = 0;
     pageController = PageController(initialPage: 0);
     setInitialPageIndex();
     setInitialPlayerIndex();
@@ -1461,7 +1461,7 @@ class _RegisterScoreViewState extends State<RegisterScoreView> {
     // pops after saving), switch admin mode off so the next open from the
     // TD tools starts clean.
     leagueEventProvider.closeAdminRegisterScoreView(notify: false);
-    leagueEventProvider.setRegisterScope(false);
+    leagueEventProvider.setRegisterRound(null);
     _indicatorController.dispose();
     pageController.dispose();
     super.dispose();

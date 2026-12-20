@@ -1014,16 +1014,19 @@ class LeagueEventProvider extends ChangeNotifier {
   FormatConfig? formatConfigForRound(int? roundIndex) =>
       activeEvent?.formatConfigForRound(roundIndex);
 
-  /// True while the score entry screen is open: the format getters then
-  /// read round [regRound]'s format, the round being entered.
-  bool _registerScope = false;
+  /// Round (0-based) open on the score entry screen, null while it's
+  /// closed: the format getters then read that round's format. Kept apart
+  /// from [regRound], which goes back to the event's current round on every
+  /// database update; in a flex event a player can be rounds ahead of it.
+  int? _registerRound;
 
-  /// Score entry opens or closes: see [_registerScope].
-  void setRegisterScope(bool open) => _registerScope = open;
+  /// Score entry opens on round [roundIndex] (0-based), or closes (null):
+  /// see [_registerRound].
+  void setRegisterRound(int? roundIndex) => _registerRound = roundIndex;
 
   /// Round the format getters read: [inRound]'s, else the round being
   /// entered, else null for the event's current format.
-  int? get _formatRound => _scopeRound ?? (_registerScope ? regRound : null);
+  int? get _formatRound => _scopeRound ?? _registerRound;
 
   FormatConfig? get _eventCfg =>
       activeEvent?.formatConfigForRound(_formatRound);
