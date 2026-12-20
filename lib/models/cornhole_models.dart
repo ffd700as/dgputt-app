@@ -32,6 +32,9 @@ class CornholeMatch {
   Map<String, dynamic> player1;
   Map<String, dynamic> player2;
   bool? finished;
+
+  /// The match is confirmed, but not yet in all players' statistics.
+  final bool statsPending;
   bool? started;
   bool? editingScore;
   int? number;
@@ -53,6 +56,7 @@ class CornholeMatch {
     required this.player1,
     required this.player2,
     this.finished,
+    this.statsPending = false,
     this.started,
     this.editingScore,
     this.number,
@@ -114,6 +118,7 @@ class CornholeMatch {
       player1: player1Map,
       player2: player2Map,
       finished: processedJson['finished'] == true,
+      statsPending: processedJson['statsPending'] == true,
       started: processedJson['started'],
       editingScore: processedJson['editingScore'] == true,
       number: parseNumber(processedJson['number']),

@@ -33,6 +33,16 @@ bool areRoundsSaved(Iterable<LeaguePlayer> players, int roundIndex) =>
     players.isNotEmpty &&
     players.every((LeaguePlayer p) => isRoundSaved(p, roundIndex));
 
+/// The [players] whose round [roundIndex] is saved, but missing from their
+/// statistics. Saving it again adds it.
+List<LeaguePlayer> playersMissingStatistics(
+  Iterable<LeaguePlayer> players,
+  int roundIndex,
+) => <LeaguePlayer>[
+  for (final LeaguePlayer p in players)
+    if (isRoundSaved(p, roundIndex) && p.rounds![roundIndex].statsPending) p,
+];
+
 /// The [players] whose round [roundIndex] is still open with no putts
 /// entered. Saving the round marks them as DNS.
 List<LeaguePlayer> playersWithoutScores(

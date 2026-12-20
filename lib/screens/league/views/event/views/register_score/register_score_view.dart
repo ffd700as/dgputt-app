@@ -104,12 +104,15 @@ class _RegisterScoreViewState extends State<RegisterScoreView> {
   }
 
   /// What's on this screen is confirmed: the match in a bracket, otherwise
-  /// the round of everyone in the group.
+  /// the round of everyone in the group. Not while statistics are missing:
+  /// confirming again adds them, on any phone.
   bool get _groupRoundSaved {
     if (_mustConfirmAgain) return false;
     if (!_isBracketNonCornhole) {
-      return areRoundsSaved(playersInMyGroup, regRound);
+      return areRoundsSaved(playersInMyGroup, regRound) &&
+          playersMissingStatistics(playersInMyGroup, regRound).isEmpty;
     }
+    if (_currentBracketMatch()?.statsPending ?? false) return false;
     return _openedAsAdmin
         ? _currentBracketMatch()?.finished == true
         : leagueEventProvider.currentUserBracketMatchFinished(regRound);

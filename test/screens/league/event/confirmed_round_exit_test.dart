@@ -246,6 +246,20 @@ void main() {
     expect(find.text('Confirm').hitTestable(), findsNothing);
   });
 
+  testWidgets('the TD can confirm again while statistics are missing', (
+    tester,
+  ) async {
+    final _Event event = flexEvent()..openAdminRegisterScoreView(0);
+    event.players.first.rounds![0].statsPending = true;
+    save(event, ['Ada', 'Bo']);
+    await open(tester, event);
+    expect(find.text('Confirm').hitTestable(), findsOneWidget);
+    event.players.first.rounds![0].statsPending = false;
+    event.changed();
+    await tester.pumpAndSettle();
+    expect(find.text('Confirm').hitTestable(), findsNothing);
+  });
+
   testWidgets('a saved player can no longer be changed', (tester) async {
     final _Event event = flexEvent();
     await open(tester, event);
@@ -371,6 +385,25 @@ void main() {
       final _Event event = bracketEvent()
         ..currentRound = 2
         ..openAdminRegisterScoreForExactMatch(roundIndex: 0, matchId: 'm-A01');
+      await open(tester, event);
+      await pressConfirm(tester);
+      expect(event.savedRounds, [0]);
+    });
+
+    testWidgets('a player can confirm again while statistics are missing', (
+      tester,
+    ) async {
+      final _Event event = bracketEvent();
+      final CornholeMatch match = event.matchesPerRound[0]!.single;
+      event.matchesPerRound[0] = <CornholeMatch>[
+        CornholeMatch(
+          id: match.id,
+          player1: match.player1,
+          player2: match.player2,
+          finished: true,
+          statsPending: true,
+        ),
+      ];
       await open(tester, event);
       await pressConfirm(tester);
       expect(event.savedRounds, [0]);

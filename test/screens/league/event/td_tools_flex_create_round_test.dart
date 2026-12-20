@@ -90,6 +90,16 @@ void main() {
     expectCanCreateRound(tester, 2);
   });
 
+  testWidgets('missing statistics can be saved, on any round', (tester) async {
+    final LeaguePlayer ada = player('Ada', [true, false]);
+    ada.rounds!.first.statsPending = true;
+    await pump(tester, [ada]);
+    expect(find.text('Save missing statistics'), findsNothing);
+    await tester.drag(find.byType(PageView), const Offset(800, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('Save missing statistics'), findsOneWidget);
+  });
+
   testWidgets('Flex: a saved round before the last offers no new round', (
     tester,
   ) async {

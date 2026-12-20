@@ -5910,6 +5910,9 @@ class LeagueEventProvider extends ChangeNotifier {
     }
   }
 
+  /// Set on a confirmed match that isn't in all players' statistics yet.
+  static const String _statsPendingField = 'statsPending';
+
   /// Saves the match [playersToSave] played. Returns the names of players
   /// whose personal statistics couldn't be saved.
   Future<List<String>> _saveBracketMatchResults({
@@ -5960,6 +5963,7 @@ class LeagueEventProvider extends ChangeNotifier {
     // other side's last score may not have arrived here yet.
     Map<String, dynamic> side1 = const <String, dynamic>{};
     Map<String, dynamic> side2 = const <String, dynamic>{};
+    List<_PlayerStatsRound> statsRounds = const <_PlayerStatsRound>[];
     String winnerId = '';
     Object? planError;
     final TransactionResult result;
@@ -5985,6 +5989,11 @@ class LeagueEventProvider extends ChangeNotifier {
                 );
                 if (winner != null) {
                   winnerId = winner;
+                  statsRounds = _bracketStatsRoundsFor(
+                    side1,
+                    side2,
+                    roundIndex,
+                  );
                   return Transaction.success(match);
                 }
               }
@@ -5995,9 +6004,20 @@ class LeagueEventProvider extends ChangeNotifier {
               );
               if (state.winnerId.isEmpty) return Transaction.abort();
               winnerId = state.winnerId;
-              return Transaction.success(
-                _bracketMatchNode(match, side1, side2, state, confirmed: true),
-              );
+              // Worked out here, while the event's format and the players'
+              // own rounds are still at hand.
+              statsRounds = _bracketStatsRoundsFor(side1, side2, roundIndex);
+              return Transaction.success(<String, dynamic>{
+                ..._bracketMatchNode(
+                  match,
+                  side1,
+                  side2,
+                  state,
+                  confirmed: true,
+                ),
+                // Taken away again once they are saved.
+                if (statsRounds.isNotEmpty) _statsPendingField: true,
+              });
             } catch (error) {
               planError = error;
               return Transaction.abort();
@@ -6014,14 +6034,6 @@ class LeagueEventProvider extends ChangeNotifier {
       return nobodySaved;
     }
 
-    // Built before the players' own rounds are cleared below, and before
-    // another event can be opened.
-    final List<_PlayerStatsRound> statsRounds = _bracketStatsRoundsFor(
-      side1,
-      side2,
-      roundIndex,
-    );
-
     // First, as nothing else on the way can make up for it if it's missed.
     final List<String> notSaved = await _saveBracketStatsRounds(
       statsRounds,
@@ -6032,13 +6044,15 @@ class LeagueEventProvider extends ChangeNotifier {
     );
 
     Future<void> moveOn() async {
-      await event.update(
-        _bracketPersistenceService.buildRoundCleanupUpdates(
+      await event.update(<String, Object?>{
+        ..._bracketPersistenceService.buildRoundCleanupUpdates(
           roundIndex: roundIndex,
           side1: side1,
           side2: side2,
         ),
-      );
+        if (notSaved.isEmpty)
+          'matches/$roundIndex/$matchId/$_statsPendingField': null,
+      });
       await _propagateBracketWinnerToNextMatch(
         roundIndex: roundIndex,
         matchId: matchId,

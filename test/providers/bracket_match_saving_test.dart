@@ -312,6 +312,30 @@ void main() {
     expect(field('statsSaved/0/m-A01/Ada'), true);
   });
 
+  test(
+    'a match with missing statistics says so until they are saved',
+    () async {
+      final LeagueEventProvider ada = phone(statistics: true);
+      await score(ada, 'Ada', _played(4));
+      await score(ada, 'Bo', _played(2));
+      db.rules = (String path, Object? _) {
+        if (path.contains('_dgputt2/Bo')) throw StateError('offline');
+      };
+      expect(await confirm(ada, <String>['Ada', 'Bo']), <String>['Bo']);
+      refresh(ada);
+      expect(ada.matchesPerRound[0]!.first.statsPending, true);
+
+      db.rules = null;
+      // The app was closed in the meantime: the TD confirms instead.
+      final LeagueEventProvider td = phone(statistics: true, td: true);
+      expect(await confirm(td, <String>['Ada', 'Bo']), isEmpty);
+      refresh(td);
+      expect(td.matchesPerRound[0]!.first.statsPending, false);
+      expect((field('_dgputt2/Ada')! as Map).length, 1);
+      expect((field('_dgputt2/Bo')! as Map).length, 1);
+    },
+  );
+
   testWidgets('a connection lost after Confirm still saves the statistics', (
     tester,
   ) async {

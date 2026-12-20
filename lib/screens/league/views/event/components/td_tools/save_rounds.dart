@@ -14,10 +14,27 @@ import 'package:provider/provider.dart';
 class SaveRounds extends StatelessWidget {
   final LeagueEventProvider value;
   final int index;
-  const SaveRounds({super.key, required this.value, required this.index});
+  const SaveRounds({super.key, required this.value, required this.index})
+    : missingStatistics = false;
+
+  /// Only adds saved rounds that are missing from the players' statistics.
+  const SaveRounds.missingStatistics({
+    super.key,
+    required this.value,
+    required this.index,
+  }) : missingStatistics = true;
+
+  final bool missingStatistics;
 
   @override
   Widget build(BuildContext context) {
+    if (missingStatistics) {
+      return AppButton.primary(
+        icon: Icons.save,
+        label: 'Save missing statistics',
+        onPressed: () => _saveUntilDone(Navigator.of(context), <String>{}),
+      );
+    }
     final bool isCurrentRound = value.currentRound == index + 1;
     return AppButton.primary(
       icon: Icons.save,
@@ -158,7 +175,9 @@ class SaveRounds extends StatelessWidget {
     );
     try {
       return await value.finishAndSaveRoundsForPlayers(
-        List<LeaguePlayer>.of(value.checkedInPlayers),
+        missingStatistics
+            ? playersMissingStatistics(value.checkedInPlayers, index)
+            : List<LeaguePlayer>.of(value.checkedInPlayers),
         navigator.context,
         index,
         agreedDns: agreedDns,

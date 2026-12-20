@@ -123,6 +123,10 @@ void main() {
     expect(await confirm(phone()), <String>['Bo']);
     expect(eventRound('Bo')['finished'], true);
     expect(saved('Bo'), isEmpty);
+    bool pending(String uid) =>
+        Round.fromJson(Map<String, dynamic>.from(eventRound(uid))).statsPending;
+    expect(pending('Ada'), false);
+    expect(pending('Bo'), true);
 
     db.rules = rules;
     expect(await confirm(phone()), isEmpty);
