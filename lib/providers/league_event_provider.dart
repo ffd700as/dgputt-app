@@ -5452,6 +5452,10 @@ class LeagueEventProvider extends ChangeNotifier {
         for (final p in playersToSave)
           if (p.uid != null) p.uid!,
       };
+      final List<String> names = <String>[
+        for (final LeaguePlayer p in playersToSave)
+          p.displayName ?? 'Unknown player',
+      ];
 
       try {
         final service = CornholeResultsService(
@@ -5460,11 +5464,20 @@ class LeagueEventProvider extends ChangeNotifier {
           logger: (m) => _log(m),
         );
 
+        // As stored: the last score may not have reached this phone's copy.
+        final DataSnapshot stored = await eventRef!
+            .child('matches/$roundIndex')
+            .get()
+            .timeout(_roundSaveTimeout);
         final List<CornholeMatch> roundMatches = List<CornholeMatch>.from(
-          matchesPerRound[roundIndex] ?? const [],
+          CornholeMatchService(eventRef: eventRef!).parseMatches(
+                <String, Object?>{'$roundIndex': stored.value},
+              )[roundIndex] ??
+              const [],
         );
+        if (!context.mounted) return RoundSaveResult(notSaved: names);
 
-        await service.saveRound(
+        final List<String> notSaved = await service.saveRound(
           matches: roundMatches,
           targetUids: targets,
           roundIndex: roundIndex,
@@ -5475,18 +5488,19 @@ class LeagueEventProvider extends ChangeNotifier {
             notifyListeners();
           },
         );
+        return RoundSaveResult(notSaved: notSaved);
       } catch (e, st) {
         _log('finishAndSaveRoundsForPlayers (Cornhole) ERROR: $e');
         if (kDebugMode) {
           print(st);
         }
+        return RoundSaveResult(notSaved: names);
       } finally {
         isSaving = false;
         saveProgress = 0.0;
         _log('finishAndSaveRoundsForPlayers (Cornhole) complete');
         notifyListeners();
       }
-      return const RoundSaveResult();
     }
 
     if (eventType == EventType.bracket) {

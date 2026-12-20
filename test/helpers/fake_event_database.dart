@@ -13,6 +13,11 @@ class FakeEventDatabase {
   /// another phone manages to write in the meantime.
   void Function()? beforeNextTransaction;
 
+  /// Throws when a write is turned down, as the rules would.
+  void Function(String path, Object? value)? rules;
+
+  int _pushed = 0;
+
   /// Paths written to.
   final List<String> writes = <String>[];
 
@@ -115,8 +120,28 @@ class _FakeRef extends Fake implements DatabaseReference {
   Future<void> set(Object? value) async => _db.write(path, value);
 
   @override
-  Future<void> update(Map<String, Object?> value) async =>
-      value.forEach((String k, Object? v) => _db.write('$path/$k', v));
+  Future<void> update(Map<String, Object?> value) async {
+    // All or nothing.
+    value.forEach((String k, Object? v) => _db.rules?.call('$path/$k', v));
+    value.forEach((String k, Object? v) => _db.write('$path/$k', v));
+  }
+
+  @override
+  Future<void> remove() async => _db.write(path, null);
+
+  @override
+  DatabaseReference get root => _FakeRef(_db, '');
+
+  @override
+  DatabaseReference push() => child('push${_db._pushed++}');
+
+  @override
+  String? get key => path.split('/').last;
+
+  @override
+  Future<DatabaseEvent> once([
+    DatabaseEventType eventType = DatabaseEventType.value,
+  ]) async => _FakeDatabaseEvent(await get());
 
   @override
   Future<TransactionResult> runTransaction(

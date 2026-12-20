@@ -30,11 +30,20 @@ class CornholeResultsService {
 
   static const String kByeUid = 'BYE';
 
+  /// Holds the key a round is being saved under, next to the round's
+  /// `finished`. Two phones saving at once then use the same key.
+  static const String _savingKeyField = 'savingKey';
+
+  static const Duration _saveTimeout = Duration(seconds: 15);
+
   /// Saves the specified [matches] into player rounds for [roundIndex].
   ///
   /// Only players whose uid is in [targetUids] will be written.
   /// Calls [onProgress] with 0..100 as it advances.
-  Future<void> saveRound({
+  ///
+  /// Returns the names of players whose round or rating couldn't be saved.
+  /// Saving again is safe, and only adds what is missing.
+  Future<List<String>> saveRound({
     required List<CornholeMatch> matches,
     required Set<String> targetUids,
     required int roundIndex, // 0-based
@@ -44,9 +53,10 @@ class CornholeResultsService {
   }) async {
     if (matches.isEmpty || targetUids.isEmpty) {
       onProgress(100.0);
-      return;
+      return const <String>[];
     }
 
+    final Set<String> notSaved = <String>{};
     final double step = 100.0 / targetUids.length;
     double progress = 0.0;
 
@@ -93,19 +103,9 @@ class CornholeResultsService {
 
       try {
         // Skip if already finished
-        final finishedRef = eventRef
-            .child('_players')
-            .child(uid)
-            .child('rounds')
-            .child('$roundIndex')
-            .child('finished');
-
-        final DatabaseEvent ev = await finishedRef.once();
-        final dynamic fv = ev.snapshot.value;
-        final bool alreadyFinished =
-            (fv == true) ||
-            (fv is String &&
-                (fv.trim().toLowerCase() == 'true' || fv.trim() == '1'));
+        final bool alreadyFinished = await _isFinished(
+          eventRef.child('_players/$uid/rounds/$roundIndex'),
+        );
 
         if (alreadyFinished) {
           logMessage('skip save (already finished) uid=$uid round=$roundIndex');
@@ -222,25 +222,15 @@ class CornholeResultsService {
         win: win,
         uid: uid,
       );
-      await ScoreService().saveRound(
-        round,
-        null,
-        extraFields: {'eventPath': eventRef.path, if (draw) 'draw': true},
-      );
-
-      // Mark finished in the event player rounds
       try {
-        await eventRef
-            .child('_players')
-            .child(uid)
-            .child('rounds')
-            .child('$roundIndex')
-            .update({'finished': true});
-        logMessage(
-          'marked finished in event rounds: uid=$uid round=$roundIndex',
-        );
-      } catch (_) {
-        // ignore
+        await _saveStats(
+          round,
+          roundIndex: roundIndex,
+          draw: draw,
+        ).timeout(_saveTimeout);
+      } catch (error) {
+        logMessage('round not saved uid=$uid round=$roundIndex: $error');
+        notSaved.add(me['displayName']?.toString() ?? uid);
       }
 
       progress += step;
@@ -302,17 +292,75 @@ class CornholeResultsService {
       }
 
       if (ratingEnabled) {
-        await _applyRatingForMatchIfNeeded(
-          match: m,
-          roundIndex: roundIndex,
-          targetUids: targetUids,
-          distanceMeters: distanceMeters,
-        );
+        try {
+          await _applyRatingForMatchIfNeeded(
+            match: m,
+            roundIndex: roundIndex,
+            targetUids: targetUids,
+            distanceMeters: distanceMeters,
+          ).timeout(_saveTimeout);
+        } catch (error) {
+          logMessage('rating not saved id=${m.id}: $error');
+          notSaved.addAll(<String>[
+            for (final Map<String, dynamic> side in [p1, p2])
+              side['displayName']?.toString() ?? '${side['uid']}',
+          ]);
+        }
       }
     }
 
     // Ensure we report 100% at the end
     onProgress(100.0);
+    return notSaved.toList();
+  }
+
+  /// Stores [round] in the player's statistics and marks it finished in the
+  /// event, in one write. The rules turn down a second round under the same
+  /// key, so it can't be counted twice.
+  Future<void> _saveStats(
+    Round round, {
+    required int roundIndex,
+    required bool draw,
+  }) async {
+    final DatabaseReference root = eventRef.root;
+    final DatabaseReference eventRound = eventRef.child(
+      '_players/${round.uid}/rounds/$roundIndex',
+    );
+    final DatabaseReference savingKey = eventRound.child(_savingKeyField);
+    final String newKey = root.child('_dgputt2/${round.uid}').push().key!;
+    final TransactionResult claim = await savingKey.runTransaction(
+      (Object? claimed) => Transaction.success(claimed ?? newKey),
+      applyLocally: false,
+    );
+    // Another phone may have finished between the check and the claim.
+    if (await _isFinished(eventRound)) {
+      await savingKey.remove();
+      return;
+    }
+
+    final String key = claim.snapshot.value.toString();
+    final Map<String, Object?> data = <String, Object?>{
+      ...ScoreService().buildRoundData(round, DateTime.now()),
+      'eventPath': eventRef.path,
+      if (draw) 'draw': true,
+    };
+    try {
+      await root.update(<String, Object?>{
+        '_dgputt2/${round.uid}/$key': data,
+        '_dgputt2/_rounds/$key': <String, Object?>{...data, 'user': round.uid},
+        '${eventRound.path}/finished': true,
+        savingKey.path: null,
+      });
+    } catch (_) {
+      // Turned down because another phone saved it first is fine.
+      if (!await _isFinished(eventRound)) rethrow;
+    }
+  }
+
+  Future<bool> _isFinished(DatabaseReference eventRound) async {
+    final Object? value = (await eventRound.child('finished').get()).value;
+    return value == true ||
+        const <String>['true', '1'].contains('$value'.trim().toLowerCase());
   }
 
   void logMessage(String msg) {

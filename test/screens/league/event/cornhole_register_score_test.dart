@@ -22,6 +22,7 @@ import '../../../helpers/fake_firebase_auth.dart';
 
 class _Event extends LeagueEventProvider {
   int statsSaves = 0;
+  RoundSaveResult saveResult = const RoundSaveResult();
 
   @override
   Future<RoundSaveResult> finishAndSaveRoundsForPlayers(
@@ -31,7 +32,7 @@ class _Event extends LeagueEventProvider {
     Set<String>? agreedDns,
   }) async {
     statsSaves++;
-    return const RoundSaveResult();
+    return saveResult;
   }
 }
 
@@ -217,6 +218,22 @@ void main() {
     expect(event.statsSaves, 0);
     expect(find.byType(CornholeRegisterScore), findsOneWidget);
     expect(find.textContaining('Failed to update match'), findsOneWidget);
+  });
+
+  testWidgets('Finish stays on the screen when statistics are missing', (
+    tester,
+  ) async {
+    await open(tester);
+    await enter(tester, 2);
+    await enter(tester, 0);
+    event.saveResult = const RoundSaveResult(notSaved: <String>['Bo']);
+    await finish(tester);
+    expect(find.byType(CornholeRegisterScore), findsOneWidget);
+
+    event.saveResult = const RoundSaveResult();
+    await finish(tester);
+    expect(event.statsSaves, 2);
+    expect(find.text('Results'), findsOneWidget);
   });
 
   testWidgets('undo takes back the last score', (tester) async {

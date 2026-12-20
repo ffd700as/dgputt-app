@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:dgputt/components/error_snackbar.dart';
 import 'package:dgputt/components/games/cornhole/bouncy_score.dart';
 import 'package:dgputt/components/games/cornhole/side_progress_frame.dart';
 import 'package:dgputt/components/games/score_buttons.dart';
@@ -23,6 +24,7 @@ import 'package:dgputt/services/compete/rating/player_rating_engine.dart';
 import 'package:dgputt/services/league/bracket_winner_propagation_service.dart';
 import 'package:dgputt/services/league/cornhole_match_end_service.dart';
 import 'package:dgputt/services/league/cornhole_score_sheet.dart';
+import 'package:dgputt/services/league/round_save_result.dart';
 import 'package:dgputt/screens/league/views/event/cornhole/components/league_set_card.dart';
 import 'package:dgputt/utils/map_utils.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -2797,7 +2799,20 @@ class _CornholeRegisterScoreState extends State<CornholeRegisterScore> {
         }
 
         if (targets.isNotEmpty) {
-          await _ep.finishAndSaveRoundsForPlayers(targets, context, roundIndex);
+          final RoundSaveResult result = await _ep
+              .finishAndSaveRoundsForPlayers(targets, context, roundIndex);
+          if (result.notSaved.isNotEmpty) {
+            // Stay here so Finish can be pressed again.
+            matchPersisted = false;
+            if (mounted) {
+              showErrorSnackbar(
+                'Not all statistics were saved',
+                'Check your connection and press Finish again. '
+                    'Missing: ${result.notSaved.join(', ')}',
+                context,
+              );
+            }
+          }
         }
       }
     } catch (e) {
