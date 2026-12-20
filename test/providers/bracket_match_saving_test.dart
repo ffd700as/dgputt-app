@@ -92,6 +92,7 @@ void main() {
     List<String> uids = const <String>['Ada', 'Bo', 'Cy', 'Di'],
     bool doubles = false,
     bool td = false,
+    bool statistics = false,
   }) {
     final List<LeaguePlayer> players = <LeaguePlayer>[
       for (final String uid in uids)
@@ -100,8 +101,8 @@ void main() {
           displayName: uid,
           checkedIn: true,
           checkedOut: false,
-          // No statistics to save in these tests.
-          isDummy: true,
+          // Dummies have no statistics.
+          isDummy: !statistics,
           rounds: <Round>[Round(group: 1), Round(group: 1)],
         ),
     ];
@@ -284,6 +285,31 @@ void main() {
     expect(scoreOf('matches/1/m-B01/player2'), 30);
     expect(await confirm(ada, <String>['Bo', 'Cy'], roundIndex: 1), isEmpty);
     expect(field('matches/1/m-B01/winnerId'), 'Cy');
+  });
+
+  test('both players get the round in their statistics, once', () async {
+    final LeagueEventProvider ada = phone(statistics: true);
+    final LeagueEventProvider bo = phone(statistics: true);
+    await score(ada, 'Ada', _played(4));
+    await score(ada, 'Bo', _played(2));
+
+    expect(
+      await Future.wait(<Future<List<String>>>[
+        confirm(ada, <String>['Ada', 'Bo']),
+        confirm(bo, <String>['Ada', 'Bo']),
+      ]),
+      <List<String>>[<String>[], <String>[]],
+    );
+
+    final Map<Object?, Object?> saved = field('_dgputt2/Ada')! as Map;
+    final Map<Object?, Object?> round = saved.values.single! as Map;
+    expect(round['game'], 'stormputt');
+    expect(round['score'], 24);
+    expect(round['putts'], 36);
+    expect(round['tags'], <String>['League']);
+    expect((field('_dgputt2/Bo')! as Map).length, 1);
+    expect((field('_dgputt2/_rounds')! as Map).length, 2);
+    expect(field('statsSaved/0/m-A01/Ada'), true);
   });
 
   test('moving a winner on never writes other matches', () async {

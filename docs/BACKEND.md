@@ -104,8 +104,8 @@ does.
   lowest is listed in `functions/helpers/statsGameRules.js`.
 - `stations` holds the format as played and the round station by station.
 - Global statistics add all formats of a win condition up under one name.
-- Bracket matches are saved when the match is confirmed, without tie-break
-  stations. `statsSaved/{round}/{matchId}/{uid}` on the event marks what is
+- Bracket matches, Stations and Stormputt, are saved when the match is
+  confirmed, without tie-break stations. `statsSaved/{round}/{matchId}/{uid}` on the event marks what is
   saved, so confirming twice never counts twice. It holds the round's key
   while the save is under way, and turns `true` in the same write as the round.
 - The `Incomplete` tag keeps a round's putts in the totals but its result out

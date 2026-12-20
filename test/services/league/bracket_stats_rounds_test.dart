@@ -167,4 +167,54 @@ void main() {
       isEmpty,
     );
   });
+
+  group('stormputt', () {
+    List<StormputtStatsRound> rounds(
+      Map<String, dynamic> a,
+      Map<String, dynamic> b, {
+      bool doubles = false,
+    }) => BracketStatsRounds().forStormputt(
+      side1: a,
+      side2: b,
+      doubles: doubles,
+      puttsPerStation: List<int>.filled(6, 3),
+    );
+    const List<int> all = [3, 3, 3, 3, 3, 3];
+
+    test('both players count, on 5 to 10 m, without the tie-break', () {
+      final out = rounds(
+        _side('a', [3, 2, 1, 3, 0, 3], all, tieBreak: [3]),
+        _side('b', [3, 2, 2, 2, 2, 1], all, tieBreak: [1]),
+      );
+      expect([for (final r in out) r.uid], ['a', 'b']);
+      expect(out.first.hits, 12);
+      expect(out.first.putts, 18);
+      expect(out.first.hitsPerDst, [0, 3, 2, 1, 3, 0, 3, 0, 0, 0, 0, 0]);
+      expect(out.first.puttsPerDst, [0, 3, 3, 3, 3, 3, 3, 0, 0, 0, 0, 0]);
+    });
+
+    test('doubles: each player gets their own putts', () {
+      Map<String, dynamic> team(List<Map<String, dynamic>> members) => {
+        'uid': 'team',
+        'members': members,
+      };
+      final out = rounds(
+        team([
+          _side('a', all, all),
+          _side('b', [1, 1, 1, 1, 1, 1], all),
+        ]),
+        team([
+          _side('c', all, all),
+          _side('d', [3], [3]),
+        ]),
+        doubles: true,
+      );
+      // d didn't finish.
+      expect({for (final r in out) r.uid: r.hits}, {'a': 18, 'b': 6, 'c': 18});
+    });
+
+    test('nothing for a bye', () {
+      expect(rounds(_side('a', all, all), _side('BYE', [], [])), isEmpty);
+    });
+  });
 }

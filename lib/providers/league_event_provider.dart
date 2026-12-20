@@ -103,6 +103,14 @@ typedef _BracketMatchState = ({
   String winnerId,
 });
 
+/// A round on its way to a player's statistics. [stations] holds the details
+/// of a Stations round.
+typedef _PlayerStatsRound = ({
+  String uid,
+  Round round,
+  Map<String, Object?>? stations,
+});
+
 class LeagueEventProvider extends ChangeNotifier {
   static const Duration _eventWriteTimeout = Duration(seconds: 20);
 
@@ -5586,9 +5594,6 @@ class LeagueEventProvider extends ChangeNotifier {
     final bool isStations = eventFormat == EventFormat.stations;
     final DatabaseReference ref = eventRef!;
     final int session = _eventSession;
-    final bool isStormPutt18 =
-        activeEvent?.format == EventFormat.stormputt &&
-        (activeEvent?.stormPuttPutts ?? 36) == 18;
     RoundSavePlan? plan;
     StationsStatsRound? stats;
     Object? planError;
@@ -5665,7 +5670,7 @@ class LeagueEventProvider extends ChangeNotifier {
       changeLoadingState: () {},
       chosenTags: ['League'],
       dst: '',
-      game: isStormPutt18 ? 'stormputt18' : 'stormputt',
+      game: _stormputtGame,
       hits: saved.hits,
       hitsPerDst: saved.round.hitsPerDst ?? const <int>[],
       percentHits: (saved.hits / saved.putts) * 100,
@@ -5678,6 +5683,10 @@ class LeagueEventProvider extends ChangeNotifier {
     );
     return true;
   }
+
+  /// What a Stormputt round in this event is called in the statistics.
+  String get _stormputtGame =>
+      activeEvent?.stormPuttPutts == 18 ? 'stormputt18' : 'stormputt';
 
   List<String> _statsTags(StationsStatsRound stats) => <String>[
     'League',
@@ -5731,18 +5740,44 @@ class LeagueEventProvider extends ChangeNotifier {
 
   /// Statistics rounds of the players in a decided bracket match, empty when
   /// the round's format doesn't save there.
-  List<BracketStatsRound> _bracketStatsRoundsFor(
+  List<_PlayerStatsRound> _bracketStatsRoundsFor(
     Map<String, dynamic> side1,
     Map<String, dynamic> side2,
     int roundIndex,
   ) => inRound(roundIndex, () {
+    if (eventFormat == EventFormat.stormputt) {
+      return <_PlayerStatsRound>[
+        for (final StormputtStatsRound r in _bracketStatsRounds.forStormputt(
+          side1: side1,
+          side2: side2,
+          doubles: isDoubles,
+          puttsPerStation:
+              activeEvent?.requiredPuttsPerStation ??
+              const <int>[6, 6, 6, 6, 6, 6],
+        ))
+          (
+            uid: r.uid,
+            round: Round(
+              game: _stormputtGame,
+              dst: '',
+              score: r.hits,
+              hits: r.hits,
+              putts: r.putts,
+              hitsPerDst: r.hitsPerDst,
+              puttsPerDst: r.puttsPerDst,
+              tags: const <String>['League'],
+            ),
+            stations: null,
+          ),
+      ];
+    }
     final FormatConfig? cfg = formatConfigForRound(roundIndex);
     if (eventFormat != EventFormat.stations ||
         cfg == null ||
         !cfg.savesToStats) {
-      return const <BracketStatsRound>[];
+      return const <_PlayerStatsRound>[];
     }
-    return _bracketStatsRounds.forMatch(
+    final List<BracketStatsRound> rounds = _bracketStatsRounds.forMatch(
       cfg: cfg,
       side1: side1,
       side2: side2,
@@ -5754,6 +5789,23 @@ class LeagueEventProvider extends ChangeNotifier {
         return round == null ? 0 : roundTimeMs(round);
       },
     );
+    return <_PlayerStatsRound>[
+      for (final BracketStatsRound r in rounds)
+        (
+          uid: r.uid,
+          round: Round(
+            game: r.stats.game,
+            dst: '',
+            score: r.stats.score,
+            hits: r.stats.hits,
+            putts: r.stats.putts,
+            hitsPerDst: r.stats.hitsPerDst,
+            puttsPerDst: r.stats.puttsPerDst,
+            tags: _statsTags(r.stats),
+          ),
+          stations: r.stats.details,
+        ),
+    ];
   });
 
   /// Puts a bracket match's [rounds] on the players' profiles, each only
@@ -5761,7 +5813,7 @@ class LeagueEventProvider extends ChangeNotifier {
   ///
   /// Returns the names of the players it couldn't be confirmed for.
   Future<List<String>> _saveBracketStatsRounds(
-    List<BracketStatsRound> rounds, {
+    List<_PlayerStatsRound> rounds, {
     required DatabaseReference event,
     required List<LeaguePlayer> eventPlayers,
     required int roundIndex,
@@ -5769,7 +5821,7 @@ class LeagueEventProvider extends ChangeNotifier {
   }) async {
     final List<String> notSaved = <String>[];
     await Future.wait(<Future<void>>[
-      for (final BracketStatsRound r in rounds)
+      for (final _PlayerStatsRound r in rounds)
         () async {
           LeaguePlayer? player;
           for (final LeaguePlayer p in eventPlayers) {
@@ -5798,7 +5850,7 @@ class LeagueEventProvider extends ChangeNotifier {
   /// picked up by the next confirm, under the same key, and the rules turn
   /// down a second round there.
   Future<void> _saveBracketStatsRound(
-    BracketStatsRound round, {
+    _PlayerStatsRound round, {
     required DatabaseReference event,
     required DatabaseReference marker,
   }) async {
@@ -5814,23 +5866,10 @@ class LeagueEventProvider extends ChangeNotifier {
     if (!claim.committed) return;
     final String key = claim.snapshot.value.toString();
 
-    final StationsStatsRound stats = round.stats;
     final Map<String, Object?> data = <String, Object?>{
-      ...ScoreService().buildRoundData(
-        Round(
-          game: stats.game,
-          dst: '',
-          score: stats.score,
-          hits: stats.hits,
-          putts: stats.putts,
-          hitsPerDst: stats.hitsPerDst,
-          puttsPerDst: stats.puttsPerDst,
-          tags: _statsTags(stats),
-        ),
-        DateTime.now(),
-      ),
+      ...ScoreService().buildRoundData(round.round, DateTime.now()),
       'eventPath': event.path,
-      StationsStatsRound.detailsField: stats.details,
+      StationsStatsRound.detailsField: ?round.stations,
     };
     try {
       await root.update(<String, Object?>{
@@ -5950,7 +5989,7 @@ class LeagueEventProvider extends ChangeNotifier {
 
     // Built before the update below clears the players' own rounds, and
     // before another event can be opened.
-    final List<BracketStatsRound> statsRounds = _bracketStatsRoundsFor(
+    final List<_PlayerStatsRound> statsRounds = _bracketStatsRoundsFor(
       side1,
       side2,
       roundIndex,
