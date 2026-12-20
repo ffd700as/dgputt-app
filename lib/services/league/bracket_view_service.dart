@@ -194,6 +194,8 @@ class BracketViewService {
           'sourceB': mm['sourceB']?.toString(),
           'scoreA': score1,
           'scoreB': score2,
+          if (mm['ratingSummary'] is Map)
+            'ratingSummary': _readMap(mm['ratingSummary']),
           'sequencesA': List<dynamic>.from(seqA),
           'sequencesB': List<dynamic>.from(seqB),
           'tieBreakSequencesA': List<dynamic>.from(tieBreakSeqA),
