@@ -47,20 +47,30 @@ void main() {
   late FakeEventDatabase db;
   late _Event event;
 
-  Map<String, dynamic> side(String uid, List<int> hits, int score) =>
-      <String, dynamic>{
-        'uid': uid,
-        'displayName': uid,
-        'sequences': hits,
-        'score': score,
-        'winner': false,
-      };
+  Map<String, dynamic> side(
+    String uid,
+    List<int> hits,
+    int score, [
+    List<String> members = const <String>[],
+  ]) => <String, dynamic>{
+    'uid': uid,
+    'displayName': uid,
+    'sequences': hits,
+    'score': score,
+    'winner': false,
+    if (members.isNotEmpty)
+      'members': <Map<String, dynamic>>[
+        for (final String m in members)
+          <String, dynamic>{'uid': m, 'displayName': m},
+      ],
+  };
 
   /// Opens Ada against Bo, with Ada one set from winning.
   Future<void> open(
     WidgetTester tester, {
     List<int> ada = const <int>[2, 2, 2],
     List<int> bo = const <int>[0, 0, 0],
+    bool doublesAsTd = false,
   }) async {
     int points(List<int> hits) =>
         hits.fold(0, (int sum, int h) => sum + const <int>[0, 1, 3][h]);
@@ -72,8 +82,12 @@ void main() {
             'nextMatchId': 'm-B01',
             'nextSlot': 'A',
             'starterUid': 'Ada',
-            'player1': side('Ada', ada, points(ada)),
-            'player2': side('Bo', bo, points(bo)),
+            'player1': side('Ada', ada, points(ada), <String>[
+              if (doublesAsTd) ...<String>['Ada', 'Cy'],
+            ]),
+            'player2': side('Bo', bo, points(bo), <String>[
+              if (doublesAsTd) ...<String>['Bo', 'Di'],
+            ]),
             'started': true,
             'finished': false,
           },
@@ -100,6 +114,7 @@ void main() {
       ..eventRef = db.ref
       ..eventType = EventType.bracket
       ..eventFormat = EventFormat.cornhole
+      ..playerMode = doublesAsTd ? PlayerMode.doubles : PlayerMode.singles
       ..activeEvent = LeagueEvent(
         id: 'e',
         title: 'Cornhole',
@@ -135,6 +150,7 @@ void main() {
               body: CornholeRegisterScore(
                 match: matches[0]!.single,
                 roundIndex: 0,
+                isAdminOverride: doublesAsTd,
               ),
             ),
           ),
@@ -212,5 +228,22 @@ void main() {
 
     expect(db.read('matches/0/m-A01/player1/sequences'), <int>[2, 2, 2]);
     expect(db.read('matches/0/m-A01/finished'), false);
+  });
+
+  testWidgets('a doubles walkover takes both teammates through', (
+    tester,
+  ) async {
+    await open(tester, ada: const [], bo: const [], doublesAsTd: true);
+    await tester.tap(find.byTooltip('Cancel / walkover'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Walkover to').first);
+    await tester.pumpAndSettle();
+
+    List<Object?> members(String path) => <Object?>[
+      for (final Object? m in db.read(path) as List? ?? const <Object?>[])
+        (m! as Map)['uid'],
+    ];
+    expect(members('matches/0/m-A01/player1/members'), <String>['Ada', 'Cy']);
+    expect(members('matches/1/m-B01/player1/members'), <String>['Ada', 'Cy']);
   });
 }

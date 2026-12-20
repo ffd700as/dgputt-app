@@ -1692,23 +1692,36 @@ class _CornholeRegisterScoreState extends State<CornholeRegisterScore> {
     });
     final int roundIndex = _currentMatchRoundIndex();
 
+    // The side starts over, but doubles keep their teammates: they go through
+    // to the next match together.
+    Map<String, dynamic> sideWithoutScore(
+      Map<String, dynamic> side, {
+      required bool winner,
+    }) {
+      final List<Map<String, dynamic>> members = _normalizeMembers(side);
+      return <String, dynamic>{
+        'displayName': side['displayName'],
+        'uid': side['uid'],
+        'sequences': <dynamic>[],
+        'score': 0,
+        'winner': winner,
+        if (members.isNotEmpty)
+          'members': <Map<String, dynamic>>[
+            for (final Map<String, dynamic> m in members)
+              <String, dynamic>{...m, 'sequences': <dynamic>[]},
+          ],
+      };
+    }
+
     final Map<String, dynamic> updates = {
-      'player1': {
-        'displayName': activeMatch!.player1['displayName'],
-        'uid': activeMatch!.player1['uid'],
-        'sequences': <dynamic>[],
-        'score': 0,
-        'winner':
-            winnerKey == 'player1' || activeMatch!.player2['uid'] == 'BYE',
-      },
-      'player2': {
-        'displayName': activeMatch!.player2['displayName'],
-        'uid': activeMatch!.player2['uid'],
-        'sequences': <dynamic>[],
-        'score': 0,
-        'winner':
-            winnerKey == 'player2' || activeMatch!.player1['uid'] == 'BYE',
-      },
+      'player1': sideWithoutScore(
+        activeMatch!.player1,
+        winner: winnerKey == 'player1' || activeMatch!.player2['uid'] == 'BYE',
+      ),
+      'player2': sideWithoutScore(
+        activeMatch!.player2,
+        winner: winnerKey == 'player2' || activeMatch!.player1['uid'] == 'BYE',
+      ),
       'finished': true,
       'started': true,
       'draw': false,
