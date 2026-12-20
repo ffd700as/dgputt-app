@@ -106,16 +106,21 @@ class _RegisterScoreViewState extends State<RegisterScoreView> {
   /// What's on this screen is confirmed: the match in a bracket, otherwise
   /// the round of everyone in the group.
   bool get _groupRoundSaved {
-    if (_openedAsAdmin || _mustConfirmAgain) return false;
-    return _isBracketNonCornhole
-        ? leagueEventProvider.currentUserBracketMatchFinished(regRound)
-        : areRoundsSaved(playersInMyGroup, regRound);
+    if (_mustConfirmAgain) return false;
+    if (!_isBracketNonCornhole) {
+      return areRoundsSaved(playersInMyGroup, regRound);
+    }
+    return _openedAsAdmin
+        ? _currentBracketMatch()?.finished == true
+        : leagueEventProvider.currentUserBracketMatchFinished(regRound);
   }
 
   /// Closes the screen, and any dialog on top of it, once someone else has
-  /// confirmed the round. The event's results are right underneath.
+  /// confirmed the round. The event's results are right underneath. The TD
+  /// stays, to correct scores.
   void _leaveIfConfirmed() {
-    if (_confirming || _leavingConfirmed || !_groupRoundSaved) return;
+    if (_openedAsAdmin || _confirming || _leavingConfirmed) return;
+    if (!_groupRoundSaved) return;
     _leavingConfirmed = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;

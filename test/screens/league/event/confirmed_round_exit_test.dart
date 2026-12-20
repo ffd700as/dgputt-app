@@ -206,12 +206,18 @@ void main() {
     expect(find.text('Round 1 is confirmed'), findsNothing);
   });
 
-  testWidgets('the TD stays to correct scores', (tester) async {
+  testWidgets('the TD stays to correct scores, with nothing to confirm', (
+    tester,
+  ) async {
     final _Event event = flexEvent()..openAdminRegisterScoreView(0);
     await open(tester, event);
+    save(event, ['Ada']);
+    await tester.pumpAndSettle();
+    expect(find.text('Confirm').hitTestable(), findsOneWidget);
     save(event, ['Ada', 'Bo']);
     await tester.pumpAndSettle();
     expect(find.byType(RegisterScoreView), findsOneWidget);
+    expect(find.text('Confirm').hitTestable(), findsNothing);
   });
 
   testWidgets('a saved player can no longer be changed', (tester) async {
@@ -335,9 +341,16 @@ void main() {
       expect(find.byType(RegisterScoreView), findsNothing);
     });
 
-    testWidgets('the TD stays, and confirms the round on screen', (
-      tester,
-    ) async {
+    testWidgets('the TD confirms the round on screen', (tester) async {
+      final _Event event = bracketEvent()
+        ..currentRound = 2
+        ..openAdminRegisterScoreForExactMatch(roundIndex: 0, matchId: 'm-A01');
+      await open(tester, event);
+      await pressConfirm(tester);
+      expect(event.savedRounds, [0]);
+    });
+
+    testWidgets('the TD stays, with nothing to confirm', (tester) async {
       final _Event event = bracketEvent()
         ..currentRound = 2
         ..openAdminRegisterScoreForExactMatch(roundIndex: 0, matchId: 'm-A01');
@@ -345,8 +358,7 @@ void main() {
       confirmMatch(event);
       await tester.pumpAndSettle();
       expect(find.byType(RegisterScoreView), findsOneWidget);
-      await pressConfirm(tester);
-      expect(event.savedRounds, [0]);
+      expect(find.text('Confirm').hitTestable(), findsNothing);
     });
   });
 }
