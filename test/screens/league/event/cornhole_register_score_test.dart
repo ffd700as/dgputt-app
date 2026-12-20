@@ -265,6 +265,23 @@ void main() {
     expect(db.read('matches/0/m-A01/finished'), false);
   });
 
+  testWidgets('the same score can be entered again right after an undo', (
+    tester,
+  ) async {
+    await open(tester);
+    await enter(tester, 2);
+    await enter(tester, 0);
+    // The next tap comes before the screen hears that the undo is stored.
+    db.silent = true;
+    tester.widget<ScoreButtons>(find.byType(ScoreButtons)).goBack!();
+    await tester.pumpAndSettle();
+    expect(db.read('matches/0/m-A01/player1/sequences'), <int>[2, 2, 2]);
+
+    await enter(tester, 2);
+
+    expect(db.read('matches/0/m-A01/player1/sequences'), <int>[2, 2, 2, 2]);
+  });
+
   testWidgets('a doubles walkover takes both teammates through', (
     tester,
   ) async {

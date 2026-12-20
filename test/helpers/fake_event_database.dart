@@ -28,6 +28,9 @@ class FakeEventDatabase {
   /// Paths written to.
   final List<String> writes = <String>[];
 
+  /// Changes are stored, but listeners hear nothing of them.
+  bool silent = false;
+
   final StreamController<void> _changes = StreamController<void>.broadcast();
 
   DatabaseReference get ref => _FakeRef(this, '');
@@ -46,7 +49,7 @@ class FakeEventDatabase {
     final List<String> keys = _keys(path);
     final Object? stored = _asStored(value);
     _root = keys.isEmpty ? stored : _asStored(_with(_root, keys, stored));
-    _changes.add(null);
+    if (!silent) _changes.add(null);
   }
 
   static Map<Object?, Object?> _with(

@@ -1261,6 +1261,9 @@ class _CornholeRegisterScoreState extends State<CornholeRegisterScore> {
       if (planError != null || !result.committed || saved.isEmpty) {
         throw StateError('${planError ?? 'the match was not found'}');
       }
+      // This phone's changes are stored, so the next save must not count them
+      // again. If the new match has arrived already, that is what counts.
+      if (identical(_storedSheet, before)) _storedSheet = now;
 
       final Map<String, dynamic> winner =
           <Map<String, dynamic>>[
@@ -1453,6 +1456,19 @@ class _CornholeRegisterScoreState extends State<CornholeRegisterScore> {
     );
   }
 
+  /// Saves after a score was taken back. Input waits for it, so scores reach
+  /// the database in the order they were entered.
+  Future<void> _saveTakenBack() async {
+    // A standalone match has no time limit on saving, so nothing waits there.
+    if (widget.standaloneMode) {
+      await _updateMatchInFirebase();
+      return;
+    }
+    setState(() => isLoading = true);
+    await _updateMatchInFirebase();
+    if (mounted) setState(() => isLoading = false);
+  }
+
   void _goBack() {
     if (isLoading) return;
     if (gameInit == _finishedGameInit) {
@@ -1491,7 +1507,7 @@ class _CornholeRegisterScoreState extends State<CornholeRegisterScore> {
       _setActivePlayerForIndex(selectedSequenceIndex);
     });
 
-    _updateMatchInFirebase();
+    unawaited(_saveTakenBack());
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _moveToSetPage(selectedSequenceIndex);
@@ -1556,7 +1572,7 @@ class _CornholeRegisterScoreState extends State<CornholeRegisterScore> {
       _setActivePlayerForIndex(selectedSequenceIndex);
     });
 
-    _updateMatchInFirebase();
+    unawaited(_saveTakenBack());
 
     _jumpToSelectedSet(animated: true);
   }
@@ -2942,7 +2958,7 @@ class _CornholeRegisterScoreState extends State<CornholeRegisterScore> {
 
     _jumpToSelectedSet(); // ensure controller snaps to the new index immediately
 
-    _updateMatchInFirebase();
+    unawaited(_saveTakenBack());
 
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => _moveToSetPage(selectedSequenceIndex),
