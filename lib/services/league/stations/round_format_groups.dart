@@ -65,15 +65,57 @@ bool sameRoundFormat(FormatConfig? a, FormatConfig? b) =>
   );
 }
 
+/// What [event] (StormPutt or Cornhole) stores once the rounds in [changed]
+/// have those values and every other round keeps its own. As with
+/// [assignRoundFormats], the newest round always has the event's value.
+({int? value, Map<int, int> own}) assignRoundValues(
+  LeagueEvent event, {
+  required int roundCount,
+  Map<int, int> changed = const <int, int>{},
+}) {
+  int? at(int i) => changed[i] ?? event.roundValueFor(i);
+  final int? newest = at(max(roundCount - 1, 0));
+  return (
+    value: newest,
+    own: <int, int>{
+      for (int i = 0; i < roundCount - 1; i++)
+        if (at(i) case final int v when v != newest) i: v,
+    },
+  );
+}
+
+/// The putts or distance of the rounds of [event] in words: just the value
+/// when every round has the same, else "Round 1: 36, Rounds 2 and 3: 18".
+String? roundValuesText(LeagueEvent event, String? Function(int) text) {
+  final Map<int, List<int>> byValue = <int, List<int>>{};
+  for (int i = 0; i < _roundCount(event); i++) {
+    final int? value = event.roundValueFor(i);
+    if (value != null) byValue.putIfAbsent(value, () => <int>[]).add(i);
+  }
+  final List<(List<int>, String)> parts = <(List<int>, String)>[
+    for (final MapEntry<int, List<int>> e in byValue.entries)
+      if (text(e.key) case final String t) (e.value, t),
+  ];
+  if (parts.length < 2) return parts.firstOrNull?.$2;
+  return parts.map((p) => '${roundsLabel(p.$1)}: ${p.$2}').join(', ');
+}
+
+/// Rounds of [event], counting one more than the last with its own format in
+/// a bracket, whose later rounds are still to be drawn.
+int _roundCount(LeagueEvent event) {
+  final int newestOwn = <int>[
+    ...event.roundFormats.keys,
+    ...event.roundValues.keys,
+  ].fold(-1, max);
+  final bool openEnded = event.eventType == EventType.bracket;
+  return max(max(event.rounds ?? 1, 1), newestOwn + (openEnded ? 2 : 1));
+}
+
 /// The rounds of [event] grouped by the format they play, in the order the
 /// formats first appear.
 List<RoundFormatGroup> groupRoundFormats(LeagueEvent event) {
-  final int newestOwn = event.roundFormats.keys.fold(-1, max);
   final bool openEnded = event.eventType == EventType.bracket;
-  final int count = max(
-    max(event.rounds ?? 1, 1),
-    newestOwn + (openEnded ? 2 : 1),
-  );
+  final int count = _roundCount(event);
 
   final Map<String, List<int>> byFormat = <String, List<int>>{};
   for (int i = 0; i < count; i++) {

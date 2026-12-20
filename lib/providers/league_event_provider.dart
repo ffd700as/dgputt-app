@@ -2590,8 +2590,107 @@ class LeagueEventProvider extends ChangeNotifier {
   /// format is for.
   List<int> get startingFormatRounds => <int>[
     for (int i = 0; i <= newestRoundIndex; i++)
-      if (sameRoundFormat(formatConfigForRound(i), formatConfigForRound(0))) i,
+      if (roundsShareFormat(i, 0)) i,
   ];
+
+  /// True when rounds [a] and [b] play the same format, putts or distance.
+  bool roundsShareFormat(int a, int b) => eventFormat == EventFormat.stations
+      ? sameRoundFormat(formatConfigForRound(a), formatConfigForRound(b))
+      : activeEvent?.roundValueFor(a) == activeEvent?.roundValueFor(b);
+
+  /// Cornhole distance index of round [roundIndex] (0-based).
+  int dstIndexForRound(int roundIndex) =>
+      activeEvent?.roundValues[roundIndex] ?? activeEvent?.dstIndex ?? dstIndex;
+
+  /// Gives [rounds] (0-based) the putts (StormPutt) or distance index
+  /// (Cornhole) [value]; every other round keeps its own. A round with
+  /// scores can't change.
+  Future<void> updateRoundValue({
+    required List<int> rounds,
+    required int value,
+  }) async {
+    final LeagueEvent? event = activeEvent;
+    if (event == null || eventRef == null) {
+      throw StateError('The event is not loaded. Try again.');
+    }
+    _checkNoScores(rounds);
+    await _saveRoundValues(
+      event,
+      _roundValuePatch(
+        event,
+        roundCount: newestRoundIndex + 1,
+        changed: <int, int>{for (final int i in rounds) i: value},
+      ),
+    );
+  }
+
+  void _checkNoScores(List<int> rounds) {
+    for (final int i in rounds) {
+      if (roundHasScores(i)) {
+        throw StateError(
+          'Round ${i + 1} has scores, so its format can\'t change.',
+        );
+      }
+    }
+  }
+
+  /// The database fields for [assignRoundValues]; empty when the event has
+  /// no such values.
+  Map<String, Object?> _roundValuePatch(
+    LeagueEvent event, {
+    required int roundCount,
+    Map<int, int> changed = const <int, int>{},
+  }) {
+    final String? key = LeagueEvent.roundValueKey(event.format);
+    if (key == null) return const <String, Object?>{};
+    final next = assignRoundValues(
+      event,
+      roundCount: roundCount,
+      changed: changed,
+    );
+    return <String, Object?>{
+      key: next.value,
+      'roundFormats': next.own.isEmpty
+          ? null
+          : LeagueEvent.roundValuesToJson(next.own, key),
+    };
+  }
+
+  Future<void> _saveRoundValues(
+    LeagueEvent event,
+    Map<String, Object?> patch,
+  ) async {
+    if (patch.isEmpty) return;
+    await eventRef!.update(patch);
+
+    // Update local cache so UI reflects changes immediately.
+    event.roundValues = LeagueEvent.parseRoundValues(
+      patch['roundFormats'],
+      event.format,
+    );
+    if (event.format == EventFormat.stormputt) {
+      event.stormPuttPutts = patch['stormPuttPutts'] as int?;
+    } else {
+      event.dstIndex = patch['dstIndex'] as int?;
+    }
+    notifyListeners();
+    await EventSummaryMirror.mirrorPatch(eventRef!, patch);
+  }
+
+  /// After deleting a round, makes the next one start with the format of the
+  /// round before it instead of the deleted round's.
+  Future<void> _followNewestRound(int roundCount) async {
+    final LeagueEvent? event = activeEvent;
+    if (event == null || !event.hasRoundFormats || roundCount < 1) return;
+    if (event.format == EventFormat.stations) {
+      await _saveRoundFormats(event, roundCount: roundCount);
+    } else {
+      await _saveRoundValues(
+        event,
+        _roundValuePatch(event, roundCount: roundCount),
+      );
+    }
+  }
 
   /// Every round plays to the same win condition so scores add up, so it
   /// can't change for [rounds] while the event has others.
@@ -2637,13 +2736,7 @@ class LeagueEventProvider extends ChangeNotifier {
       isDistanceIndexValid: isDistanceIndexValid,
     );
     if (errors.isNotEmpty) throw StateError(errors.first);
-    for (final int i in rounds) {
-      if (roundHasScores(i)) {
-        throw StateError(
-          'Round ${i + 1} has scores, so its format can\'t change.',
-        );
-      }
-    }
+    _checkNoScores(rounds);
     final FormatConfig? current = formatConfigForRound(rounds.first);
     if (current != null &&
         current.roundEnd != config.roundEnd &&
@@ -3625,7 +3718,7 @@ class LeagueEventProvider extends ChangeNotifier {
       distanceLabel: LeagueEventCardService.rangeLabel(
         format: event.format,
         distanceLabels: distanceLabels,
-        dstIndex: event.dstIndex,
+        dstIndex: event.sharedDstIndex,
       ),
       flag: flag,
     );
@@ -3690,7 +3783,7 @@ class LeagueEventProvider extends ChangeNotifier {
       distanceLabel: LeagueEventCardService.rangeLabel(
         format: EventFormat.cornhole,
         distanceLabels: distanceLabels,
-        dstIndex: event.dstIndex,
+        dstIndex: event.sharedDstIndex,
       ),
       flag: flag,
     );
@@ -4779,6 +4872,7 @@ class LeagueEventProvider extends ChangeNotifier {
     }
     changeRoundsState(removeIndex);
     notifyListeners();
+    await _followNewestRound(removeIndex);
   }
 
   Future deleteRoundFromEvent() async {
@@ -4795,12 +4889,7 @@ class LeagueEventProvider extends ChangeNotifier {
       players: players,
       roundIndex: removeIndex,
     );
-    // The next round starts with the format of the round before it, not
-    // with the deleted round's.
-    final LeagueEvent? event = activeEvent;
-    if (event != null && event.hasRoundFormats && removeIndex > 0) {
-      await _saveRoundFormats(event, roundCount: removeIndex);
-    }
+    await _followNewestRound(removeIndex);
   }
 
   /// Makes sure [uid] has a round entry at [roundIndex], and every one
@@ -5159,6 +5248,9 @@ class LeagueEventProvider extends ChangeNotifier {
   }
 
   /// Patch event fields in DB. Only non-null params are written.
+  ///
+  /// [startingValue] is round 1's putts (StormPutt) or distance index
+  /// (Cornhole); the form locks it once the event starts.
   Future editEvent({
     String? title,
     String? dateTime,
@@ -5179,11 +5271,10 @@ class LeagueEventProvider extends ChangeNotifier {
     int? pointsToWin,
     bool? maxSetsEnabled,
     int? maxSets,
-    int? dstIndex,
     bool? allowsGrouping,
     int? minGroupSize,
     int? maxGroupSize,
-    int? stormPuttPutts,
+    int? startingValue,
     bool? divisionsEnabled,
     List<String>? divisions,
     String? seasonId,
@@ -5213,11 +5304,21 @@ class LeagueEventProvider extends ChangeNotifier {
     if (pointsToWin != null) patch['pointsToWin'] = pointsToWin;
     if (maxSetsEnabled != null) patch['maxSetsEnabled'] = maxSetsEnabled;
     if (maxSets != null) patch['maxSets'] = maxSets;
-    if (dstIndex != null) patch['dstIndex'] = dstIndex;
     if (allowsGrouping != null) patch['allowsGrouping'] = allowsGrouping;
     if (minGroupSize != null) patch['minGroupSize'] = minGroupSize;
     if (maxGroupSize != null) patch['maxGroupSize'] = maxGroupSize;
-    if (stormPuttPutts != null) patch['stormPuttPutts'] = stormPuttPutts;
+    final LeagueEvent? event = activeEvent;
+    if (startingValue != null && event != null) {
+      patch.addAll(
+        _roundValuePatch(
+          event,
+          roundCount: newestRoundIndex + 1,
+          changed: <int, int>{
+            for (final int i in startingFormatRounds) i: startingValue,
+          },
+        ),
+      );
+    }
     if (divisionsEnabled != null) patch['divisionsEnabled'] = divisionsEnabled;
     if (divisions != null) patch['divisions'] = divisions;
     if (seasonId != null) patch['seasonId'] = seasonId;
@@ -5485,7 +5586,7 @@ class LeagueEventProvider extends ChangeNotifier {
       try {
         final service = CornholeResultsService(
           eventRef: eventRef!,
-          dstIndex: dstIndex,
+          dstIndex: dstIndexForRound(roundIndex),
           logger: (m) => _log(m),
         );
 
@@ -5666,7 +5767,7 @@ class LeagueEventProvider extends ChangeNotifier {
         if (p != null && !p.dns && !p.dnf && !(player.isDummy ?? false)) {
           stats = isStations
               ? _statsRoundFor(player, p, roundIndex)
-              : _stormputtStatsRound(player.uid!, p);
+              : inRound(roundIndex, () => _stormputtStatsRound(player.uid!, p));
         }
       } catch (error) {
         plan = null;
@@ -5733,9 +5834,10 @@ class LeagueEventProvider extends ChangeNotifier {
     });
   }
 
-  /// What a Stormputt round in this event is called in the statistics.
+  /// What a Stormputt round is called in the statistics, for the round in
+  /// scope (see [inRound]).
   String get _stormputtGame =>
-      activeEvent?.stormPuttPutts == 18 ? 'stormputt18' : 'stormputt';
+      totalPuttsRequired == 18 ? 'stormputt18' : 'stormputt';
 
   List<String> _statsTags(StationsStatsRound stats) => <String>[
     'League',
@@ -5813,9 +5915,7 @@ class LeagueEventProvider extends ChangeNotifier {
           side1: side1,
           side2: side2,
           doubles: isDoubles,
-          puttsPerStation:
-              activeEvent?.requiredPuttsPerStation ??
-              const <int>[6, 6, 6, 6, 6, 6],
+          puttsPerStation: requiredPuttsPerStation,
         ))
           (
             uid: r.uid,

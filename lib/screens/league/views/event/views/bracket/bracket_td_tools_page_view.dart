@@ -377,25 +377,21 @@ class BracketTdToolsPageView extends StatelessWidget {
                             Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                if (value.eventFormat == EventFormat.stations)
-                                  Padding(
-                                    padding: EdgeInsets.symmetric(
-                                      horizontal: context
-                                          .appDimensions
-                                          .paddingPage
-                                          .left,
-                                    ),
-                                    child: TdSetupSummary(
-                                      items: [
-                                        TdSetupItem.format(
-                                          context,
-                                          value,
-                                          (round['index'] as num?)?.toInt() ??
-                                              0,
-                                        ),
-                                      ],
-                                    ),
+                                Padding(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal:
+                                        context.appDimensions.paddingPage.left,
                                   ),
+                                  child: TdSetupSummary(
+                                    items: [
+                                      TdSetupItem.format(
+                                        context,
+                                        value,
+                                        (round['index'] as num?)?.toInt() ?? 0,
+                                      ),
+                                    ],
+                                  ),
+                                ),
                                 Expanded(
                                   child: _TdStagePane(
                                     value: value,

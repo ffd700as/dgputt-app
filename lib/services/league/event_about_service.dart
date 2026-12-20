@@ -287,13 +287,16 @@ class EventAboutService {
 
     switch (fmt) {
       case EventFormat.stormputt:
-        final int putts = event.stormPuttPutts == 18 ? 18 : 36;
-        items.add(EventAboutItem('Putts per round', '$putts'));
+        final String? putts = roundValuesText(event, (v) => '$v');
+        if (putts != null) items.add(EventAboutItem('Putts per round', putts));
       case EventFormat.cornhole:
-        final int idx = event.dstIndex ?? -1;
-        if (idx >= 0 && idx < standardDistances.length) {
-          items.add(EventAboutItem('Distance', standardDistances[idx]));
-        }
+        final String? distance = roundValuesText(
+          event,
+          (v) => v >= 0 && v < standardDistances.length
+              ? standardDistances[v]
+              : null,
+        );
+        if (distance != null) items.add(EventAboutItem('Distance', distance));
         items.add(EventAboutItem('First to', '${event.pointsToWin ?? 11}'));
         final int? baskets = event.baskets;
         if (baskets != null) {

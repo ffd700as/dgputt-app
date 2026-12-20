@@ -813,7 +813,10 @@ class _NewEventState extends State<NewEvent> {
       return null;
     }
     final List<String> distances = settings.dst;
-    final int dstValue = value.activeEvent?.dstIndex ?? value.dstIndex;
+    // The round being played, or the newest one between rounds.
+    final int dstValue = value.dstIndexForRound(
+      value.currentRound > 0 ? value.currentRound - 1 : value.newestRoundIndex,
+    );
     final bool dstInRange = dstValue >= 0 && dstValue < distances.length;
     if (!dstInRange) return null;
     return distances[dstValue];

@@ -3,12 +3,15 @@ import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/horizontal_gap.dart';
 import 'package:dgputt/models/format_config.dart';
+import 'package:dgputt/models/league_event_enums.dart';
 import 'package:dgputt/providers/league_event_provider.dart';
+import 'package:dgputt/providers/setting_provider.dart';
 import 'package:dgputt/screens/league/views/event/components/td_tools/round_format_editor.dart';
-import 'package:dgputt/services/league/stations/round_format_groups.dart';
+import 'package:dgputt/screens/league/views/event/components/td_tools/round_value_picker.dart';
 import 'package:dgputt/screens/league/views/event/components/td_tools/group_setup/group_setup.dart';
 import 'package:dgputt/screens/league/views/event/components/td_tools/teams_setup/teams_setup.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 /// One thing that was set up before play, such as the groups or the teams.
 class TdSetupItem {
@@ -33,7 +36,9 @@ class TdSetupItem {
 
   /// The button text while there is an [issue], such as "Fix".
   final String fixLabel;
-  final VoidCallback onOpen;
+
+  /// Null when there is nothing to open, which hides the link.
+  final VoidCallback? onOpen;
 
   /// The quiet link while nothing needs doing, such as Edit or Redo.
   final String editLabel;
@@ -41,34 +46,53 @@ class TdSetupItem {
   /// A second, quieter line under [summary].
   final String? detail;
 
-  /// The station format of [roundIndex], edited for that round only until
-  /// it has scores.
+  /// The format of [roundIndex], edited for that round only until it has
+  /// scores: its stations, or the putts (StormPutt) or distance (Cornhole).
   factory TdSetupItem.format(
     BuildContext context,
     LeagueEventProvider value,
     int roundIndex,
   ) {
-    final FormatConfig? format = value.formatConfigForRound(roundIndex);
     final bool locked = value.roundHasScores(roundIndex);
-    final bool sameAsBefore =
-        roundIndex > 0 &&
-        sameRoundFormat(format, value.formatConfigForRound(roundIndex - 1));
+    final String? detail = locked
+        ? 'Locked, the round has scores'
+        : roundIndex > 0 && value.roundsShareFormat(roundIndex, roundIndex - 1)
+        ? 'Same as round $roundIndex'
+        : null;
+    if (value.eventFormat == EventFormat.stations) {
+      final FormatConfig? format = value.formatConfigForRound(roundIndex);
+      return TdSetupItem(
+        icon: Icons.flag_outlined,
+        summary: format == null
+            ? 'No format'
+            : 'Format: ${formatSummary(format)}',
+        detail: detail,
+        issue: null,
+        fixLabel: 'Edit',
+        editLabel: locked ? 'View' : 'Edit',
+        onOpen: () => locked
+            ? viewRoundFormat(context, value, roundIndex)
+            : editRoundFormat(context, value, rounds: [roundIndex]),
+      );
+    }
+
+    final int? amount = value.activeEvent?.roundValueFor(roundIndex);
+    final String? label;
+    if (value.eventFormat == EventFormat.cornhole) {
+      final List<String> distances = context.read<SettingsProvider>().dst;
+      label = amount != null && amount >= 0 && amount < distances.length
+          ? 'Distance: ${distances[amount]}'
+          : null;
+    } else {
+      label = 'Format: ${amount ?? 36} putts';
+    }
     return TdSetupItem(
       icon: Icons.flag_outlined,
-      summary: format == null
-          ? 'No format'
-          : 'Format: ${formatSummary(format)}',
-      detail: locked
-          ? 'Locked, the round has scores'
-          : sameAsBefore
-          ? 'Same as round $roundIndex'
-          : null,
-      issue: null,
-      fixLabel: 'Edit',
-      editLabel: locked ? 'View' : 'Edit',
-      onOpen: () => locked
-          ? viewRoundFormat(context, value, roundIndex)
-          : editRoundFormat(context, value, rounds: [roundIndex]),
+      summary: label ?? 'No distance',
+      detail: detail,
+      issue: label == null && !locked ? 'No distance chosen' : null,
+      fixLabel: 'Choose',
+      onOpen: locked ? null : () => pickRoundValue(context, value, roundIndex),
     );
   }
 
@@ -222,7 +246,7 @@ class _ItemRow extends StatelessWidget {
                 onPressed: item.onOpen,
               ),
             )
-          else
+          else if (item.onOpen != null)
             AppButton.text(
               label: item.editLabel,
               size: AppButtonSize.compact,

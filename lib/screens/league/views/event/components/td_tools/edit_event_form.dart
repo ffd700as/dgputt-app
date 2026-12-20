@@ -216,7 +216,7 @@ class _EditEventFormState extends State<EditEventForm> {
     pointsToWinController.text = (activeEvent.pointsToWin ?? 11).toString();
     maxSetsController.text = (activeEvent.maxSets ?? '').toString();
     basketsController.text = (activeEvent.baskets ?? '').toString();
-    _localDstIndex = activeEvent.dstIndex;
+    _localDstIndex = activeEvent.roundValueFor(0);
     final activeLeagueProvider = Provider.of<ActiveLeagueProvider>(
       context,
       listen: false,
@@ -244,7 +244,7 @@ class _EditEventFormState extends State<EditEventForm> {
 
     allowsGrouping = activeEvent.allowsGrouping ?? false;
     // StormPutt default putts (18/36) from event or default 36
-    _stormPuttPutts = (activeEvent.stormPuttPutts == 18) ? 18 : 36;
+    _stormPuttPutts = activeEvent.roundValueFor(0) == 18 ? 18 : 36;
     divisions = _normalizeDivisionsList(league?.divisions ?? const <String>[]);
     divisionsEnabled =
         (activeEvent.divisionsEnabled ?? false) && divisions.isNotEmpty;
@@ -320,6 +320,16 @@ class _EditEventFormState extends State<EditEventForm> {
     rounds: provider.startingFormatRounds,
     title: 'Starting format',
   );
+
+  /// An event switched to cornhole has no distance yet, and can't be saved
+  /// without one, so it can still be picked after the start.
+  bool _distanceLocked(LeagueEventProvider value) {
+    final int? saved = value.activeEvent?.roundValueFor(0);
+    return value.startingFormatLocked &&
+        saved != null &&
+        saved >= 0 &&
+        saved < _dst.length;
+  }
 
   /// Asks, then switches the event to the picked format or type.
   ///
@@ -428,8 +438,8 @@ class _EditEventFormState extends State<EditEventForm> {
     final LeagueEvent? e = provider.activeEvent;
     setState(() {
       _formatPickerRevision++;
-      _localDstIndex = e?.dstIndex;
-      _stormPuttPutts = (e?.stormPuttPutts == 18) ? 18 : 36;
+      _localDstIndex = e?.roundValueFor(0);
+      _stormPuttPutts = e?.roundValueFor(0) == 18 ? 18 : 36;
       _doublesPairingMode = provider.doublesPairingMode;
       if (newType == EventType.flex) checkInMode = CheckInMode.none;
     });
@@ -735,10 +745,6 @@ class _EditEventFormState extends State<EditEventForm> {
                   spinnerColor: kGreenC,
                 );
                 final LeagueEvent e = eventProvider.activeEvent!;
-                final int? desiredDstIndex =
-                    eventProvider.eventFormat == EventFormat.cornhole
-                    ? _localDstIndex ?? e.dstIndex
-                    : e.dstIndex;
 
                 // Compute per-field diffs: only send values that actually changed
                 final String? newTitle = eventTitleController.text.isEmpty
@@ -872,10 +878,6 @@ class _EditEventFormState extends State<EditEventForm> {
                   }
                 }
 
-                final int? newDstIndex = (desiredDstIndex != e.dstIndex)
-                    ? desiredDstIndex
-                    : null;
-
                 final bool? newAllowsGrouping =
                     (allowsGrouping != (e.allowsGrouping ?? false))
                     ? allowsGrouping
@@ -933,18 +935,18 @@ class _EditEventFormState extends State<EditEventForm> {
                     ? normalizedDivisions
                     : null;
 
-                // Compute newStormPuttPutts diff
-                int? newStormPuttPutts;
-                if (eventProvider.eventFormat == EventFormat.stormputt) {
-                  // Allow changing 18/36 only if no scores have been entered
-                  final bool hasScores = eventProvider.hasScores;
-                  if (!hasScores) {
-                    final int current = (e.stormPuttPutts == 18) ? 18 : 36;
-                    if (_stormPuttPutts != current) {
-                      newStormPuttPutts = _stormPuttPutts;
-                    }
-                  }
-                }
+                // Round 1's putts or distance, while it can still change.
+                final int? picked = switch (eventProvider.eventFormat) {
+                  EventFormat.stormputt
+                      when !eventProvider.startingFormatLocked =>
+                    _stormPuttPutts,
+                  EventFormat.cornhole when !_distanceLocked(eventProvider) =>
+                    _localDstIndex,
+                  _ => null,
+                };
+                final int? newStartingValue = picked != e.roundValueFor(0)
+                    ? picked
+                    : null;
 
                 await eventProvider.editEvent(
                   title: newTitle,
@@ -965,11 +967,10 @@ class _EditEventFormState extends State<EditEventForm> {
                   pointsToWin: newPointsToWin,
                   maxSetsEnabled: newMaxSetsEnabled,
                   maxSets: newMaxSets,
-                  dstIndex: newDstIndex,
                   allowsGrouping: newAllowsGrouping,
                   minGroupSize: newMinGroupSize,
                   maxGroupSize: newMaxGroupSize,
-                  stormPuttPutts: newStormPuttPutts,
+                  startingValue: newStartingValue,
                   divisionsEnabled: newDivisionsEnabled,
                   divisions: newDivisions,
                   seasonId: newSeasonId,
@@ -1433,16 +1434,18 @@ class _EditEventFormState extends State<EditEventForm> {
                 },
               ),
               _buildFormatAndTypeSection(value),
-              // StormPutt: allow switching 18/36 only if no scores have been entered
+              // StormPutt: 18 or 36 putts, until the event starts
               if (value.eventFormat == EventFormat.stormputt) ...[
                 const InfoHeader(
-                  text: 'StormPutt Putts',
-                  dialogContent: 'Choose 18 or 36 putts. This is locked once any score is saved.',
+                  text: 'Starting putts (round 1)',
+                  dialogContent:
+                      'The putts round 1 starts with: 18 or 36. A new round starts with the putts of the round before it.\n'
+                      'Change a round on its page in TD Tools, until it has scores.',
                 ),
                 const VerticalGap.tiny(),
                 Builder(
                   builder: (context) {
-                    final bool enabled = !value.hasScores;
+                    final bool enabled = !value.startingFormatLocked;
 
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1475,7 +1478,8 @@ class _EditEventFormState extends State<EditEventForm> {
                         if (!enabled) ...[
                           const VerticalGap.tiny(),
                           AppText.bodySmall(
-                            'Locked: scores have been entered for this event.',
+                            'The event has started. Change the putts on each '
+                            'round\'s page in TD Tools.',
                           ),
                         ],
                         const VerticalGap.small(),
@@ -1777,8 +1781,10 @@ class _EditEventFormState extends State<EditEventForm> {
               ],
               if (value.eventFormat == EventFormat.cornhole) ...[
                 const InfoHeader(
-                  text: 'Distance',
-                  dialogContent: 'Choose the distance for the event',
+                  text: 'Starting distance (round 1)',
+                  dialogContent:
+                      'The distance round 1 starts with. A new round starts with the distance of the round before it.\n'
+                      'Change a round on its page in TD Tools, until it has scores.',
                 ),
                 const VerticalGap.tiny(),
                 Wrap(
@@ -1787,7 +1793,9 @@ class _EditEventFormState extends State<EditEventForm> {
                   children: List.generate(
                     _dst.length,
                     (index) => InkWell(
-                      onTap: () => setState(() => _localDstIndex = index),
+                      onTap: _distanceLocked(value)
+                          ? null
+                          : () => setState(() => _localDstIndex = index),
                       child: Chip(
                         backgroundColor: _localDstIndex == index
                             ? context.appColors.successMutedStrong
@@ -1804,7 +1812,13 @@ class _EditEventFormState extends State<EditEventForm> {
                     ),
                   ),
                 ),
-                const SizedBox.shrink(),
+                if (_distanceLocked(value)) ...[
+                  const VerticalGap.tiny(),
+                  AppText.bodySmall(
+                    'The event has started. Change the distance on each '
+                    'round\'s page in TD Tools.',
+                  ),
+                ],
                 const VerticalGap.small(),
               ],
               const InfoHeader(
