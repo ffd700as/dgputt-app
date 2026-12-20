@@ -38,6 +38,14 @@ class BracketWinnerPropagationService {
     return <String, dynamic>{};
   }
 
+  bool _hasScores(dynamic side) {
+    final Map<String, dynamic> s = _toMap(side);
+    bool entered(dynamic raw) => raw is List && raw.isNotEmpty;
+    return entered(s['sequences']) ||
+        entered(s['puttsPerSequence']) ||
+        entered(s['tieBreakPuttsPerSequence']);
+  }
+
   dynamic _getByKey(dynamic node, String key) {
     if (node is Map) return node[key];
     if (node is List) {
@@ -87,6 +95,8 @@ class BracketWinnerPropagationService {
     return matchId.isNotEmpty ? matchId : null;
   }
 
+  /// [keepStarted] leaves a next match alone when the winner is already in it
+  /// and play has begun, so confirming a match again can't wipe its scores.
   Future<void> propagateWinnerToNextMatch({
     required int roundIndex,
     required String currentMatchKey,
@@ -95,6 +105,7 @@ class BracketWinnerPropagationService {
     required String winnerUid,
     required String winnerName,
     required List<Map<String, dynamic>> winnerMembers,
+    bool keepStarted = false,
   }) async {
     if (winnerUid.isEmpty || winnerUid == 'BYE') return;
     if (currentMatchKey.isEmpty) return;
@@ -340,6 +351,17 @@ class BracketWinnerPropagationService {
         .child('matches')
         .child('$targetRoundIndex')
         .child(targetKey);
+    if (keepStarted) {
+      final Map<String, dynamic> target = _toMap((await targetRef.get()).value);
+      final bool alreadyIn =
+          _toMap(target[sidePath])['uid']?.toString() == winnerUid;
+      if (alreadyIn &&
+          (target['finished'] == true ||
+              _hasScores(target['player1']) ||
+              _hasScores(target['player2']))) {
+        return;
+      }
+    }
     await targetRef.child(sidePath).set(sidePayload);
     await targetRef.child(otherSidePath).update({'winner': false, 'score': 0});
     await targetRef.update({'finished': false, 'started': true});

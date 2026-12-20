@@ -245,6 +245,24 @@ void main() {
     },
   );
 
+  test('confirming again keeps scores already in the next match', () async {
+    final LeagueEventProvider ada = phone();
+    final LeagueEventProvider bo = phone();
+    await score(ada, 'Ada', _played(4));
+    await score(ada, 'Bo', _played(2));
+    await score(ada, 'Cy', _played(4));
+    await score(ada, 'Di', _played(2));
+    await confirm(ada, <String>['Ada', 'Bo']);
+    await confirm(ada, <String>['Cy', 'Di']);
+    refresh(ada);
+    await score(ada, 'Ada', _played(3), roundIndex: 1);
+
+    expect(await confirm(bo, <String>['Ada', 'Bo']), isEmpty);
+
+    expect(scoreOf('matches/1/m-B01/player1'), 18);
+    expect(field('matches/1/m-B01/player2/uid'), 'Cy');
+  });
+
   test('moving a winner on never writes other matches', () async {
     final LeagueEventProvider ada = phone();
     db
