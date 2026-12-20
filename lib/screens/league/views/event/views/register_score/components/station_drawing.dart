@@ -2,12 +2,14 @@ import 'dart:math' as math;
 
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
+import 'package:dgputt/screens/league/views/event/views/register_score/components/win_condition_sign_row.dart';
 import 'package:dgputt/services/league/stations/station_guide_service.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Line drawing of the station: a player putting at the basket, with the
 /// distance between them. An [elevatedBasket] stands on a tall pole, uphill
 /// and downhill [ground] is a grassy hill, and an [obstacle] is a brick wall.
+/// The [sign] in the top left corner says how the round is won.
 class StationDrawing extends StatelessWidget {
   const StationDrawing({
     super.key,
@@ -15,6 +17,7 @@ class StationDrawing extends StatelessWidget {
     this.elevatedBasket = false,
     this.ground = StationGround.flat,
     this.obstacle = false,
+    this.sign,
   });
 
   /// "7 m", or null to leave out the distance arrow.
@@ -22,6 +25,7 @@ class StationDrawing extends StatelessWidget {
   final bool elevatedBasket;
   final StationGround ground;
   final bool obstacle;
+  final WinConditionSign? sign;
 
   @override
   Widget build(BuildContext context) {
@@ -33,6 +37,7 @@ class StationDrawing extends StatelessWidget {
       elevated: elevatedBasket,
       ground: ground,
       obstacle: obstacle,
+      hasSign: sign != null,
     );
     final Rect bounds = painter.bounds;
     // The text below the drawing says the same to a screen reader.
@@ -45,6 +50,15 @@ class StationDrawing extends StatelessWidget {
             return Stack(
               children: [
                 Positioned.fill(child: CustomPaint(painter: painter)),
+                if (sign != null)
+                  Positioned(
+                    left: 0,
+                    top: 0,
+                    // Short of an elevated basket.
+                    width: (_StationPainter.signRight - bounds.left) * scale,
+                    height: _StationPainter.signHeight * scale,
+                    child: WinConditionSignRow(sign: sign!, unit: scale),
+                  ),
                 if (distance != null)
                   Positioned.fromRect(
                     rect: Rect.fromLTRB(
@@ -77,6 +91,7 @@ class _StationPainter extends CustomPainter {
     required this.elevated,
     required this.ground,
     required this.obstacle,
+    required this.hasSign,
   });
 
   final Color ink;
@@ -85,6 +100,7 @@ class _StationPainter extends CustomPainter {
   final bool elevated;
   final StationGround ground;
   final bool obstacle;
+  final bool hasSign;
 
   static const double _ground = 363;
 
@@ -106,6 +122,8 @@ class _StationPainter extends CustomPainter {
   static const double _arrowY = 412;
   static const double labelTop = 428;
   static const double labelBottom = 496;
+  static const double signHeight = 108;
+  static const double signRight = 900;
 
   double get _playerY => ground == StationGround.downhill ? -_hill : 0;
   double get _basketY => ground == StationGround.uphill ? -_hill : 0;
@@ -127,6 +145,9 @@ class _StationPainter extends CustomPainter {
       _playerY + 26,
       _basketY + 90 - (elevated ? _raise : 0),
       if (obstacle) _wall.$1 - 10,
+      // The sign sits above the player and the wall.
+      if (hasSign) _playerY + 26 - signHeight,
+      if (hasSign && obstacle) _wall.$1 - 10 - signHeight,
     ].reduce(math.min),
     1093,
     showDistance ? labelBottom : 382,
@@ -435,5 +456,6 @@ class _StationPainter extends CustomPainter {
       old.showDistance != showDistance ||
       old.elevated != elevated ||
       old.ground != ground ||
-      old.obstacle != obstacle;
+      old.obstacle != obstacle ||
+      old.hasSign != hasSign;
 }

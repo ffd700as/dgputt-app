@@ -225,6 +225,8 @@ void main() {
       await tester.tap(info);
       await tester.pumpAndSettle();
       expect(find.text('Kneel down'), findsOneWidget);
+      // The sign is on the first drawing only.
+      expect(find.text('Reach S2'), findsOneWidget);
       // Below the fold: each station has its own drawing.
       await tester.scrollUntilVisible(
         find.text('Behind the tree'),

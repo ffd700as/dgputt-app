@@ -11,6 +11,7 @@ void main() {
     bool elevated = false,
     StationGround ground = StationGround.flat,
     bool obstacle = false,
+    WinConditionSign? sign,
   }) => tester.pumpWidget(
     MaterialApp(
       theme: theme(tester.view),
@@ -23,6 +24,7 @@ void main() {
               elevatedBasket: elevated,
               ground: ground,
               obstacle: obstacle,
+              sign: sign,
             ),
           ),
         ),
@@ -71,6 +73,33 @@ void main() {
           expect(drawing.contains(label.bottomRight), isTrue);
         }
       }
+    }
+  });
+
+  testWidgets('every symbol fits above the player', (tester) async {
+    for (final WinConditionSymbol symbol in WinConditionSymbol.values) {
+      for (final StationGround ground in StationGround.values) {
+        await pump(
+          tester,
+          ground: ground,
+          elevated: true,
+          obstacle: true,
+          sign: WinConditionSign(symbol, 'DISCGOLFER'),
+        );
+        expect(tester.takeException(), isNull);
+        expect(
+          find.text('DISCGOLFER'),
+          symbol == WinConditionSymbol.word ? findsNothing : findsOneWidget,
+        );
+      }
+    }
+    // One tile per letter.
+    await pump(
+      tester,
+      sign: const WinConditionSign(WinConditionSymbol.word, 'HORSE'),
+    );
+    for (final String letter in 'HORSE'.split('')) {
+      expect(find.text(letter), findsOneWidget);
     }
   });
 

@@ -59,6 +59,9 @@ class StationInfoButton extends StatelessWidget {
           ),
     ];
     // The round's own rules don't apply in a tie-break.
+    final WinConditionSign? sign = tieBreak
+        ? null
+        : service.winConditionSign(format);
     final Widget? round = tieBreak
         ? null
         : _InfoCard(
@@ -79,8 +82,9 @@ class StationInfoButton extends StatelessWidget {
           round,
           const VerticalGap.medium(),
         ],
-        for (final StationGuide g in guides) ...[
-          _GuideCard(guide: g),
+        for (final (int i, StationGuide g) in guides.indexed) ...[
+          // Once is enough when there are several drawings.
+          _GuideCard(guide: g, sign: i == 0 ? sign : null),
           const VerticalGap.medium(),
         ],
         if (index != null && round != null) round,
@@ -90,9 +94,10 @@ class StationInfoButton extends StatelessWidget {
 }
 
 class _GuideCard extends StatelessWidget {
-  const _GuideCard({required this.guide});
+  const _GuideCard({required this.guide, this.sign});
 
   final StationGuide guide;
+  final WinConditionSign? sign;
 
   @override
   Widget build(BuildContext context) {
@@ -104,6 +109,7 @@ class _GuideCard extends StatelessWidget {
           elevatedBasket: guide.elevatedBasket,
           ground: guide.ground,
           obstacle: guide.obstacle,
+          sign: sign,
         ),
         const VerticalGap.medium(),
         AppText.body(guide.whatToDo),

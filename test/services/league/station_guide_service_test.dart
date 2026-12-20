@@ -81,6 +81,88 @@ void main() {
     ]);
   });
 
+  test('the win condition sign', () {
+    const second = StationDef(key: 'S2', putts: 3, distanceIndex: 2);
+    final base = _cfg(_plain).copyWith(stations: [_plain, second]);
+    (WinConditionSymbol, String)? sign(FormatConfig cfg) {
+      final s = _service.winConditionSign(cfg);
+      return s == null ? null : (s.symbol, s.text);
+    }
+
+    expect(sign(base), isNull);
+    expect(sign(base.copyWith(stationOrder: StationOrder.byMakes)), isNull);
+    expect(sign(base.copyWith(scoreTiesOnTime: true)), (
+      WinConditionSymbol.stopwatch,
+      'Ties: lowest time',
+    ));
+    expect(sign(base.copyWith(timeLimitSeconds: 120)), (
+      WinConditionSymbol.hourglass,
+      '2 min',
+    ));
+
+    final time = base.copyWith(roundEnd: RoundEnd.time);
+    expect(sign(time.copyWith(missPenaltySeconds: 0)), (
+      WinConditionSymbol.stopwatch,
+      'Lowest time',
+    ));
+    expect(sign(time.copyWith(missPenaltySeconds: 5)), (
+      WinConditionSymbol.stopwatch,
+      'Lowest time, miss +5 s',
+    ));
+
+    final target = base.copyWith(
+      roundEnd: RoundEnd.targetScore,
+      targetScore: 21,
+    );
+    expect(sign(target.copyWith(targetExact: false)), (
+      WinConditionSymbol.bullseye,
+      'First to 21',
+    ));
+    expect(sign(target.copyWith(targetExact: true)), (
+      WinConditionSymbol.bullseye,
+      'Exactly 21',
+    ));
+
+    final survival = base.copyWith(
+      roundEnd: RoundEnd.survival,
+      survivalLivesStyle: SurvivalLivesStyle.count,
+      survivalLives: 3,
+    );
+    expect(sign(survival), (WinConditionSymbol.heart, '3 lives'));
+    expect(sign(survival.copyWith(survivalLives: 1)), (
+      WinConditionSymbol.heart,
+      '1 life',
+    ));
+    expect(
+      sign(
+        survival.copyWith(
+          stations: [_plain],
+          survivalPutting: SurvivalPutting.losePutts,
+        ),
+      ),
+      (WinConditionSymbol.heart, '3 lives'),
+    );
+    expect(
+      sign(
+        survival.copyWith(
+          survivalLivesStyle: SurvivalLivesStyle.word,
+          horseWord: 'PUTT',
+        ),
+      ),
+      (WinConditionSymbol.word, 'PUTT'),
+    );
+
+    final gauntlet = base.copyWith(roundEnd: RoundEnd.gauntlet);
+    expect(sign(gauntlet.copyWith(gauntletRoute: GauntletRoute.oneWay)), (
+      WinConditionSymbol.steps,
+      'Reach S2',
+    ));
+    expect(sign(gauntlet.copyWith(gauntletRoute: GauntletRoute.thereAndBack)), (
+      WinConditionSymbol.steps,
+      'Reach S2 and back',
+    ));
+  });
+
   test('escalating points', () {
     final g = _service.guide(
       _cfg(

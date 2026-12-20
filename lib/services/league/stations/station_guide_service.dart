@@ -4,6 +4,18 @@ import 'package:dgputt/services/league/event_about_service.dart';
 /// The ground between the player and the basket.
 enum StationGround { flat, uphill, downhill }
 
+enum WinConditionSymbol { stopwatch, hourglass, bullseye, heart, steps, word }
+
+/// How the round is won, as a symbol and a few words for the drawing.
+class WinConditionSign {
+  const WinConditionSign(this.symbol, this.text);
+
+  final WinConditionSymbol symbol;
+
+  /// For [WinConditionSymbol.word], the word itself.
+  final String text;
+}
+
 /// Everything a player at a station needs to know to play it.
 class StationGuide {
   const StationGuide({
@@ -79,6 +91,56 @@ class StationGuideService {
         (false, true) => StationGround.downhill,
         _ => StationGround.flat,
       };
+
+  /// The sign for the round's win condition. Null for a Score without a
+  /// clock, the ordinary way to play.
+  WinConditionSign? winConditionSign(FormatConfig cfg) {
+    if (cfg.stations.isEmpty) return null;
+    switch (cfg.roundEnd) {
+      case RoundEnd.allStations:
+        if (cfg.isTimeLimit) {
+          return WinConditionSign(
+            WinConditionSymbol.hourglass,
+            FormatConfig.timeLimitLabel(cfg.timeLimitSeconds),
+          );
+        }
+        return cfg.isScoreTiesOnTime
+            ? const WinConditionSign(
+                WinConditionSymbol.stopwatch,
+                'Ties: lowest time',
+              )
+            : null;
+      case RoundEnd.targetScore:
+        return WinConditionSign(
+          WinConditionSymbol.bullseye,
+          cfg.isExactTarget
+              ? 'Exactly ${cfg.targetScore}'
+              : 'First to ${cfg.targetScore}',
+        );
+      case RoundEnd.survival:
+        return cfg.usesWord && cfg.horseWord.isNotEmpty
+            ? WinConditionSign(WinConditionSymbol.word, cfg.horseWord)
+            : WinConditionSign(
+                WinConditionSymbol.heart,
+                cfg.lives == 1 ? '1 life' : '${cfg.lives} lives',
+              );
+      case RoundEnd.time:
+        return WinConditionSign(
+          WinConditionSymbol.stopwatch,
+          cfg.missPenaltySeconds == 0
+              ? 'Lowest time'
+              : 'Lowest time, miss +${cfg.missPenaltySeconds} s',
+        );
+      case RoundEnd.gauntlet:
+        final int last = cfg.stations.length;
+        return WinConditionSign(
+          WinConditionSymbol.steps,
+          last == 1
+              ? 'Clear S1'
+              : 'Reach S$last${cfg.gauntletThereAndBack ? ' and back' : ''}',
+        );
+    }
+  }
 
   /// Guide to station [index] (0 = S1). [sequence] is the page played, which
   /// sets the distance in a Survival that steps it up every time. A
