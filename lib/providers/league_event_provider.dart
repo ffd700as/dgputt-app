@@ -47,6 +47,7 @@ import 'package:dgputt/services/league/bracket_match_rule_service.dart';
 import 'package:dgputt/services/league/bracket_score_service.dart';
 import 'package:dgputt/services/league/bracket_match_resolution_service.dart';
 import 'package:dgputt/services/league/bracket_persistence_service.dart';
+import 'package:dgputt/services/league/bracket_progression_planner.dart';
 import 'package:dgputt/services/league/bracket_sync_service.dart';
 import 'package:dgputt/services/league/bracket_generation_service.dart';
 import 'package:dgputt/services/league/player_copy_service.dart';
@@ -93,6 +94,14 @@ enum TeamClearResult {
   blockedScoringStarted,
   noPair,
 }
+
+/// A bracket match's scores, and its winner once it is decided.
+typedef _BracketMatchState = ({
+  int scoreA,
+  int scoreB,
+  bool started,
+  String winnerId,
+});
 
 class LeagueEventProvider extends ChangeNotifier {
   static const Duration _eventWriteTimeout = Duration(seconds: 20);
@@ -5861,67 +5870,93 @@ class LeagueEventProvider extends ChangeNotifier {
     final String matchId = targetMatch.id?.toString() ?? '';
     if (matchId.isEmpty) return const <String>[];
 
-    final Map<String, dynamic> p1Existing = Map<String, dynamic>.from(
-      targetMatch.player1,
-    );
-    final Map<String, dynamic> p2Existing = Map<String, dynamic>.from(
-      targetMatch.player2,
-    );
-    final String uid1 = p1Existing['uid']?.toString() ?? '';
-    final String uid2 = p2Existing['uid']?.toString() ?? '';
+    final DatabaseReference event = eventRef!;
+    final List<LeaguePlayer> eventPlayers = List<LeaguePlayer>.of(players);
+    final List<String> nobodySaved = <String>[
+      for (final LeaguePlayer p in playersToSave)
+        p.displayName ?? 'Unknown player',
+    ];
 
-    final Map<String, dynamic> side1 = <String, dynamic>{...p1Existing};
-    final Map<String, dynamic> side2 = <String, dynamic>{...p2Existing};
-    final int score1 = (side1['score'] as num?)?.toInt() ?? 0;
-    final int score2 = (side2['score'] as num?)?.toInt() ?? 0;
-
-    final String winnerId = _bracketMatchResolutionService.resolveWinnerId(
-      uid1: uid1,
-      uid2: uid2,
-      score1: score1,
-      score2: score2,
-      player1MarkedWinner: targetMatch.player1['winner'] == true,
-      player2MarkedWinner: targetMatch.player2['winner'] == true,
-    );
-
-    side1['winner'] = winnerId.isNotEmpty && winnerId == uid1;
-    side2['winner'] = winnerId.isNotEmpty && winnerId == uid2;
-
-    final Map<String, Object?> updates = _bracketPersistenceService
-        .buildFinishedMatchUpdates(
-          roundIndex: roundIndex,
-          matchId: matchId,
-          side1: side1,
-          side2: side2,
-          scoreA: score1,
-          scoreB: score2,
-          winnerId: winnerId,
-          status: _bracketMatchResolutionService.statusForWinner(
-            winnerId: winnerId,
-            uid1: uid1,
-            uid2: uid2,
-          ),
-          clearPlayerRoundSnapshots: true,
-        );
+    // Decided from the match as stored, never from this phone's copy: the
+    // other side's last score may not have arrived here yet.
+    Map<String, dynamic> side1 = const <String, dynamic>{};
+    Map<String, dynamic> side2 = const <String, dynamic>{};
+    String winnerId = '';
+    Object? planError;
+    final TransactionResult result;
+    try {
+      result = await event
+          .child('matches/$roundIndex/$matchId')
+          .runTransaction((Object? stored) {
+            winnerId = '';
+            planError = null;
+            // Null can just mean "not loaded here yet". Handing it back makes
+            // the database answer with the real match and run this again.
+            if (stored == null) return Transaction.success(null);
+            try {
+              final Map<String, dynamic> match = convertKeysToStrings(
+                stored as Map,
+              );
+              side1 = _bracketSide(match['player1']);
+              side2 = _bracketSide(match['player2']);
+              // Someone else got there first: their result stands.
+              if (match['finished'] == true) {
+                final String? winner = BracketProgressionPlanner.winnerUidOf(
+                  match,
+                );
+                if (winner != null) {
+                  winnerId = winner;
+                  return Transaction.success(match);
+                }
+              }
+              final _BracketMatchState state = _bracketMatchState(
+                side1,
+                side2,
+                roundIndex: roundIndex,
+              );
+              if (state.winnerId.isEmpty) return Transaction.abort();
+              winnerId = state.winnerId;
+              return Transaction.success(
+                _bracketMatchNode(match, side1, side2, state, confirmed: true),
+              );
+            } catch (error) {
+              planError = error;
+              return Transaction.abort();
+            }
+          }, applyLocally: false)
+          .timeout(_roundSaveTimeout);
+    } catch (error) {
+      _log('bracket match $matchId not confirmed: $error');
+      return nobodySaved;
+    }
+    if (planError != null || !result.committed || winnerId.isEmpty) {
+      _log('bracket match $matchId not confirmed: ${planError ?? 'undecided'}');
+      await _reloadBracketMatches(event);
+      return nobodySaved;
+    }
 
     // Built before the update below clears the players' own rounds, and
     // before another event can be opened.
-    final DatabaseReference event = eventRef!;
-    final List<LeaguePlayer> eventPlayers = List<LeaguePlayer>.of(players);
-    final List<BracketStatsRound> statsRounds = winnerId.isEmpty
-        ? const <BracketStatsRound>[]
-        : _bracketStatsRoundsFor(side1, side2, roundIndex);
+    final List<BracketStatsRound> statsRounds = _bracketStatsRoundsFor(
+      side1,
+      side2,
+      roundIndex,
+    );
 
-    await event.update(updates);
-    if (winnerId.isNotEmpty) {
-      await _propagateBracketWinnerToNextMatch(
+    await event.update(
+      _bracketPersistenceService.buildRoundCleanupUpdates(
         roundIndex: roundIndex,
-        matchId: matchId,
-        winnerId: winnerId,
         side1: side1,
         side2: side2,
-      );
-    }
+      ),
+    );
+    await _propagateBracketWinnerToNextMatch(
+      roundIndex: roundIndex,
+      matchId: matchId,
+      winnerId: winnerId,
+      side1: side1,
+      side2: side2,
+    );
     await syncBracketProgressionFromMatches();
     return _saveBracketStatsRounds(
       statsRounds,
@@ -5982,6 +6017,62 @@ class LeagueEventProvider extends ChangeNotifier {
     );
   }
 
+  /// [raw] as a match side that can be changed without touching the stored
+  /// one.
+  Map<String, dynamic> _bracketSide(Object? raw) =>
+      raw is Map ? convertKeysToStrings(raw) : <String, dynamic>{};
+
+  /// The match to store: [match] with its sides and result replaced.
+  ///
+  /// Until it is [confirmed] a decided match stays open, so a mistyped last
+  /// putt can be corrected before anyone goes through.
+  Map<String, dynamic> _bracketMatchNode(
+    Map<String, dynamic> match,
+    Map<String, dynamic> side1,
+    Map<String, dynamic> side2,
+    _BracketMatchState state, {
+    required bool confirmed,
+  }) {
+    final String winnerId = confirmed ? state.winnerId : '';
+    final String uid1 = side1['uid']?.toString() ?? '';
+    final String uid2 = side2['uid']?.toString() ?? '';
+    return <String, dynamic>{
+      ...match,
+      'player1': <String, dynamic>{
+        ...side1,
+        'winner': winnerId.isNotEmpty && winnerId == uid1,
+      },
+      'player2': <String, dynamic>{
+        ...side2,
+        'winner': winnerId.isNotEmpty && winnerId == uid2,
+      },
+      'scoreA': state.scoreA,
+      'scoreB': state.scoreB,
+      'started': state.started,
+      'finished': winnerId.isNotEmpty,
+      'status': _bracketMatchResolutionService.statusForWinner(
+        winnerId: winnerId,
+        uid1: uid1,
+        uid2: uid2,
+      ),
+      'winnerId': winnerId.isEmpty ? null : winnerId,
+    };
+  }
+
+  /// Fetches the matches again after a write was turned down, so the screen
+  /// shows what is stored rather than the score that was refused.
+  Future<void> _reloadBracketMatches(DatabaseReference event) async {
+    try {
+      final DataSnapshot snapshot = await event.child('matches').get();
+      final CornholeMatchService? service = _cornholeService;
+      if (service == null || !identical(event, eventRef)) return;
+      matchesPerRound = service.parseMatches(snapshot.value);
+      notifyListeners();
+    } catch (error) {
+      _log('bracket matches not reloaded: $error');
+    }
+  }
+
   Future<void> updateBracketMatchDraftForPlayer({
     required String uid,
     required Round round,
@@ -6039,11 +6130,6 @@ class LeagueEventProvider extends ChangeNotifier {
     final String matchId = targetMatch.id?.toString() ?? '';
     if (matchId.isEmpty) return;
 
-    final Map<String, dynamic> existingSide = Map<String, dynamic>.from(
-      sideKey == 'player1' ? targetMatch.player1 : targetMatch.player2,
-    );
-    final String sideUid = existingSide['uid']?.toString() ?? uid;
-
     List<int> seq = List<int>.from(
       (round.hitsPerSequence ?? const <int>[]).cast<int>(),
     );
@@ -6072,87 +6158,168 @@ class LeagueEventProvider extends ChangeNotifier {
     final int score =
         _pointsInRound(roundIndex, seq, madeMasks) +
         _tieBreakInRound(roundIndex, tieBreakSeq);
-    final String displayName =
-        player?.displayName ??
-        existingSide['displayName']?.toString() ??
-        sideUid;
 
-    List<Map<String, dynamic>> members =
-        ((existingSide['members'] as List?) ?? const <dynamic>[])
-            .whereType<Map>()
-            .map((m) => Map<String, dynamic>.from(m))
-            .toList();
+    /// This player's scores on their side as stored, partner's included.
+    Map<String, dynamic> withScores(Map<String, dynamic> existingSide) {
+      final String sideUid = existingSide['uid']?.toString() ?? uid;
+      final String displayName =
+          player?.displayName ??
+          existingSide['displayName']?.toString() ??
+          sideUid;
 
-    members = _bracketScoreService.upsertMemberScore(
-      members: members,
-      doublesSide: doublesSide,
-      sideUid: sideUid,
-      uid: uid,
-      displayName: displayName,
-      seq: seq,
-      puttsSeq: puttsSeq,
-      tieBreakSeq: tieBreakSeq,
-      tieBreakPutts: tieBreakPutts,
-      score: score,
-      madeMasks: madeMasks,
-    );
+      List<Map<String, dynamic>> members =
+          ((existingSide['members'] as List?) ?? const <dynamic>[])
+              .whereType<Map>()
+              .map((m) => Map<String, dynamic>.from(m))
+              .toList();
 
-    final List<int> sideSeq = doublesSide
-        ? _bracketScoreService.sumMemberLists(members, 'sequences')
-        : seq;
-    final List<int> sidePutts = doublesSide
-        ? _bracketScoreService.sumMemberLists(members, 'puttsPerSequence')
-        : puttsSeq;
-    final List<int> sideTieBreakSeq = doublesSide
-        ? _bracketScoreService.sumMemberLists(members, 'tieBreakSequences')
-        : tieBreakSeq;
-    final List<int> sideTieBreakPutts = doublesSide
-        ? _bracketScoreService.sumMemberLists(
-            members,
-            'tieBreakPuttsPerSequence',
-          )
-        : tieBreakPutts;
-    final int sideScore =
-        inRound(
-          roundIndex,
-          () => _sideRegulationPoints(
-            doublesSide: doublesSide,
-            members: members,
-            sideSeq: sideSeq,
-            singlesMasks: madeMasks,
-          ),
-        ) +
-        _tieBreakInRound(roundIndex, sideTieBreakSeq);
+      members = _bracketScoreService.upsertMemberScore(
+        members: members,
+        doublesSide: doublesSide,
+        sideUid: sideUid,
+        uid: uid,
+        displayName: displayName,
+        seq: seq,
+        puttsSeq: puttsSeq,
+        tieBreakSeq: tieBreakSeq,
+        tieBreakPutts: tieBreakPutts,
+        score: score,
+        madeMasks: madeMasks,
+      );
 
-    final Map<String, dynamic> updatedSide = <String, dynamic>{
-      ...existingSide,
-      'uid': sideUid,
-      'displayName': existingSide['displayName']?.toString() ?? displayName,
-      'sequences': sideSeq,
-      'puttsPerSequence': sidePutts,
-      'tieBreakSequences': sideTieBreakSeq,
-      'tieBreakPuttsPerSequence': sideTieBreakPutts,
-      if (!doublesSide && madeMasks != null) 'madePerSequence': madeMasks,
-      'score': sideScore,
-      'winner': false,
-      'members': members,
-    };
+      final List<int> sideSeq = doublesSide
+          ? _bracketScoreService.sumMemberLists(members, 'sequences')
+          : seq;
+      final List<int> sidePutts = doublesSide
+          ? _bracketScoreService.sumMemberLists(members, 'puttsPerSequence')
+          : puttsSeq;
+      final List<int> sideTieBreakSeq = doublesSide
+          ? _bracketScoreService.sumMemberLists(members, 'tieBreakSequences')
+          : tieBreakSeq;
+      final List<int> sideTieBreakPutts = doublesSide
+          ? _bracketScoreService.sumMemberLists(
+              members,
+              'tieBreakPuttsPerSequence',
+            )
+          : tieBreakPutts;
+      final int sideScore =
+          inRound(
+            roundIndex,
+            () => _sideRegulationPoints(
+              doublesSide: doublesSide,
+              members: members,
+              sideSeq: sideSeq,
+              singlesMasks: madeMasks,
+            ),
+          ) +
+          _tieBreakInRound(roundIndex, sideTieBreakSeq);
 
-    final Map<String, dynamic> side1 = Map<String, dynamic>.from(
-      sideKey == 'player1' ? updatedSide : targetMatch.player1,
-    );
-    final Map<String, dynamic> side2 = Map<String, dynamic>.from(
-      sideKey == 'player2' ? updatedSide : targetMatch.player2,
-    );
+      return <String, dynamic>{
+        ...existingSide,
+        'uid': sideUid,
+        'displayName': existingSide['displayName']?.toString() ?? displayName,
+        'sequences': sideSeq,
+        'puttsPerSequence': sidePutts,
+        'tieBreakSequences': sideTieBreakSeq,
+        'tieBreakPuttsPerSequence': sideTieBreakPutts,
+        if (!doublesSide && madeMasks != null) 'madePerSequence': madeMasks,
+        'score': sideScore,
+        'winner': false,
+        'members': members,
+      };
+    }
 
+    final DatabaseReference event = eventRef!;
+    final bool asAdmin = adminRegisterScoreView;
+    Map<String, dynamic> side1 = const <String, dynamic>{};
+    Map<String, dynamic> side2 = const <String, dynamic>{};
+    String winnerId = '';
+    Object? planError;
+    // Only this player's scores change; everything else stays as stored, so
+    // two phones scoring the same match can't overwrite each other.
+    final TransactionResult result = await event
+        .child('matches/$roundIndex/$matchId')
+        .runTransaction((Object? stored) {
+          winnerId = '';
+          planError = null;
+          // Null can just mean "not loaded here yet". Handing it back makes
+          // the database answer with the real match and run this again.
+          if (stored == null) return Transaction.success(null);
+          try {
+            final Map<String, dynamic> match = convertKeysToStrings(
+              stored as Map,
+            );
+            // Confirmed: from then on only the TD can correct it.
+            final bool confirmed = match['finished'] == true;
+            if (confirmed && !asAdmin) return Transaction.abort();
+            side1 = _bracketSide(match['player1']);
+            side2 = _bracketSide(match['player2']);
+            if (sideKey == 'player1') {
+              side1 = withScores(side1);
+            } else {
+              side2 = withScores(side2);
+            }
+            final _BracketMatchState state = _bracketMatchState(
+              side1,
+              side2,
+              roundIndex: roundIndex,
+              currentUid: uid,
+              current: round,
+            );
+            if (confirmed) winnerId = state.winnerId;
+            return Transaction.success(
+              _bracketMatchNode(
+                match,
+                side1,
+                side2,
+                state,
+                confirmed: confirmed,
+              ),
+            );
+          } catch (error) {
+            planError = error;
+            return Transaction.abort();
+          }
+        }, applyLocally: false);
+
+    if (!result.committed) {
+      await _reloadBracketMatches(event);
+      if (planError != null) throw StateError('$planError');
+      return;
+    }
+    if (!result.snapshot.exists) {
+      throw StateError('match $matchId is no longer in the event');
+    }
+    // The TD corrected a confirmed match: the right winner goes through.
+    if (winnerId.isNotEmpty) {
+      await _propagateBracketWinnerToNextMatch(
+        roundIndex: roundIndex,
+        matchId: matchId,
+        winnerId: winnerId,
+        side1: side1,
+        side2: side2,
+      );
+    }
+    await syncBracketProgressionFromMatches();
+  }
+
+  /// Where a match between [side1] and [side2] stands. Under a match rule
+  /// the sides get the scores the rule gives them.
+  _BracketMatchState _bracketMatchState(
+    Map<String, dynamic> side1,
+    Map<String, dynamic> side2, {
+    required int roundIndex,
+    String? currentUid,
+    Round? current,
+  }) {
     // Target score, HORSE, Survival and Time: the match rule decides, and
     // its side scores replace the points (a tie still goes to tie-breaks).
     final BracketMatchRuleResult? rule = bracketMatchRuleResult(
       side1,
       side2,
       roundIndex: roundIndex,
-      currentUid: uid,
-      current: round,
+      currentUid: currentUid,
+      current: current,
     );
     if (rule != null) {
       side1['score'] = rule.scoreA;
@@ -6227,40 +6394,12 @@ class LeagueEventProvider extends ChangeNotifier {
         winnerId = uid2;
       }
     }
-    side1['winner'] = winnerId.isNotEmpty && winnerId == uid1;
-    side2['winner'] = winnerId.isNotEmpty && winnerId == uid2;
-
-    await eventRef!.update(
-      _bracketPersistenceService.buildDraftMatchUpdates(
-        roundIndex: roundIndex,
-        matchId: matchId,
-        side1: side1,
-        side2: side2,
-        scoreA: scoreA,
-        scoreB: scoreB,
-        started: isStarted,
-        finished: isFinished,
-        winnerId: winnerId,
-        status: isFinished
-            ? _bracketMatchResolutionService.statusForWinner(
-                winnerId: winnerId,
-                uid1: uid1,
-                uid2: uid2,
-              )
-            : 'pending',
-      ),
+    return (
+      scoreA: scoreA,
+      scoreB: scoreB,
+      started: isStarted,
+      winnerId: winnerId,
     );
-
-    if (isFinished && winnerId.isNotEmpty) {
-      await _propagateBracketWinnerToNextMatch(
-        roundIndex: roundIndex,
-        matchId: matchId,
-        winnerId: winnerId,
-        side1: side1,
-        side2: side2,
-      );
-    }
-    await syncBracketProgressionFromMatches();
   }
 
   // --- Cornhole-specific helpers ---

@@ -25,29 +25,14 @@ class BracketPersistenceService {
     }
   }
 
-  Map<String, Object?> buildFinishedMatchUpdates({
+  /// Clears the participants' own copy of round [roundIndex] once their match
+  /// is confirmed: the match holds the result from then on.
+  Map<String, Object?> buildRoundCleanupUpdates({
     required int roundIndex,
-    required String matchId,
     required Map<String, dynamic> side1,
     required Map<String, dynamic> side2,
-    required int scoreA,
-    required int scoreB,
-    required String winnerId,
-    required String status,
-    required bool clearPlayerRoundSnapshots,
   }) {
-    final Map<String, Object?> updates = <String, Object?>{
-      'matches/$roundIndex/$matchId/player1': side1,
-      'matches/$roundIndex/$matchId/player2': side2,
-      'matches/$roundIndex/$matchId/finished': winnerId.isNotEmpty,
-      'matches/$roundIndex/$matchId/started': true,
-      'matches/$roundIndex/$matchId/scoreA': scoreA,
-      'matches/$roundIndex/$matchId/scoreB': scoreB,
-      'matches/$roundIndex/$matchId/winnerId': winnerId,
-      'matches/$roundIndex/$matchId/status': status,
-    };
-    if (!clearPlayerRoundSnapshots) return updates;
-
+    final Map<String, Object?> updates = <String, Object?>{};
     final Set<String> cleanupUids = collectParticipantUidsFromSides(
       side1,
       side2,
@@ -72,48 +57,5 @@ class BracketPersistenceService {
       updates['$base/misses'] = null;
     }
     return updates;
-  }
-
-  Map<String, Object?> buildDraftMatchUpdates({
-    required int roundIndex,
-    required String matchId,
-    required Map<String, dynamic> side1,
-    required Map<String, dynamic> side2,
-    required int scoreA,
-    required int scoreB,
-    required bool started,
-    required bool finished,
-    required String winnerId,
-    required String status,
-  }) {
-    return <String, Object?>{
-      'matches/$roundIndex/$matchId/player1': side1,
-      'matches/$roundIndex/$matchId/player2': side2,
-      'matches/$roundIndex/$matchId/scoreA': scoreA,
-      'matches/$roundIndex/$matchId/scoreB': scoreB,
-      'matches/$roundIndex/$matchId/started': started,
-      'matches/$roundIndex/$matchId/finished': finished,
-      'matches/$roundIndex/$matchId/winnerId': winnerId.isEmpty
-          ? null
-          : winnerId,
-      'matches/$roundIndex/$matchId/status': status,
-    };
-  }
-
-  Map<String, Object?> buildDraftFromPlayersUpdates({
-    required int roundIndex,
-    required String matchId,
-    required Map<String, dynamic> side1,
-    required Map<String, dynamic> side2,
-    required int scoreA,
-    required int scoreB,
-  }) {
-    return <String, Object?>{
-      'matches/$roundIndex/$matchId/player1': side1,
-      'matches/$roundIndex/$matchId/player2': side2,
-      'matches/$roundIndex/$matchId/scoreA': scoreA,
-      'matches/$roundIndex/$matchId/scoreB': scoreB,
-      'matches/$roundIndex/$matchId/started': true,
-    };
   }
 }

@@ -1,0 +1,145 @@
+import 'package:firebase_database/firebase_database.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// An event's node held in memory, behaving like the Realtime Database: empty
+/// values aren't stored, maps counting from 0 come back as lists, and a
+/// transaction is first run on null and then on the stored value.
+class FakeEventDatabase {
+  Object? _root;
+
+  /// Runs once, right before the next transaction sees the stored value: what
+  /// another phone manages to write in the meantime.
+  void Function()? beforeNextTransaction;
+
+  /// Paths written to.
+  final List<String> writes = <String>[];
+
+  DatabaseReference get ref => _FakeRef(this, '');
+
+  Object? read(String path) {
+    Object? node = _root;
+    for (final String key in _keys(path)) {
+      if (node is! Map) return null;
+      node = node[key];
+    }
+    return _asRead(node);
+  }
+
+  void write(String path, Object? value) {
+    writes.add(path);
+    final List<String> keys = _keys(path);
+    final Object? stored = _asStored(value);
+    if (keys.isEmpty) {
+      _root = stored;
+      return;
+    }
+    _root = _asStored(_with(_root, keys, stored));
+  }
+
+  static Map<Object?, Object?> _with(
+    Object? node,
+    List<String> keys,
+    Object? value,
+  ) => <Object?, Object?>{
+    if (node is Map) ...node,
+    keys.first: keys.length == 1
+        ? value
+        : _with(node is Map ? node[keys.first] : null, keys.sublist(1), value),
+  };
+
+  static List<String> _keys(String path) =>
+      path.split('/').where((String k) => k.isNotEmpty).toList();
+
+  static Object? _asStored(Object? value) {
+    final Map<Object?, Object?> map;
+    if (value is Map) {
+      map = value;
+    } else if (value is List) {
+      map = value.asMap();
+    } else {
+      return value;
+    }
+    final Map<Object?, Object?> out = <Object?, Object?>{};
+    map.forEach((Object? k, Object? v) {
+      final Object? stored = _asStored(v);
+      if (stored != null) out['$k'] = stored;
+    });
+    return out.isEmpty ? null : out;
+  }
+
+  static Object? _asRead(Object? value) {
+    if (value is! Map) return value;
+    final List<int?> indexes = <int?>[
+      for (final Object? k in value.keys) int.tryParse('$k'),
+    ];
+    if (!indexes.contains(null) &&
+        indexes.toSet().containsAll(<int>[
+          for (int i = 0; i < indexes.length; i++) i,
+        ])) {
+      return <Object?>[
+        for (int i = 0; i < indexes.length; i++) _asRead(value['$i']),
+      ];
+    }
+    return <Object?, Object?>{
+      for (final MapEntry<Object?, Object?> e in value.entries)
+        e.key: _asRead(e.value),
+    };
+  }
+}
+
+class _FakeRef extends Fake implements DatabaseReference {
+  _FakeRef(this._db, this.path);
+
+  final FakeEventDatabase _db;
+
+  @override
+  final String path;
+
+  @override
+  DatabaseReference child(String child) =>
+      _FakeRef(_db, path.isEmpty ? child : '$path/$child');
+
+  @override
+  Future<DataSnapshot> get() async => _FakeSnapshot(_db.read(path));
+
+  @override
+  Future<void> set(Object? value) async => _db.write(path, value);
+
+  @override
+  Future<void> update(Map<String, Object?> value) async =>
+      value.forEach((String k, Object? v) => _db.write('$path/$k', v));
+
+  @override
+  Future<TransactionResult> runTransaction(
+    TransactionHandler transactionHandler, {
+    bool applyLocally = true,
+  }) async {
+    transactionHandler(null);
+    final void Function()? other = _db.beforeNextTransaction;
+    _db.beforeNextTransaction = null;
+    other?.call();
+    final Transaction result = transactionHandler(_db.read(path));
+    if (!result.aborted) _db.write(path, result.value);
+    return _FakeResult(!result.aborted, _FakeSnapshot(_db.read(path)));
+  }
+}
+
+class _FakeSnapshot extends Fake implements DataSnapshot {
+  _FakeSnapshot(this.value);
+
+  @override
+  final Object? value;
+
+  @override
+  bool get exists => value != null;
+}
+
+class _FakeResult extends Fake implements TransactionResult {
+  _FakeResult(this.committed, this.snapshot);
+
+  @override
+  final bool committed;
+
+  @override
+  final DataSnapshot snapshot;
+}
