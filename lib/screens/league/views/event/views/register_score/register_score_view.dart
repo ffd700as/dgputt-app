@@ -1754,7 +1754,7 @@ class _RegisterScoreViewState extends State<RegisterScoreView> {
               if (infoFormat != null)
                 StationInfoButton(
                   format: infoFormat,
-                  stationIndex: _infoStationIndex(infoFormat),
+                  stations: _infoStations(infoFormat),
                   sequence: pageIndex,
                   standardDistances: dst,
                   tieBreak: _isTieBreakPageIndex(pageIndex),
@@ -1981,13 +1981,28 @@ class _RegisterScoreViewState extends State<RegisterScoreView> {
     );
   }
 
-  /// Station the info button is about: the one on screen, or null when each
-  /// player is at their own. Tie-breaks are played on the last station.
-  int? _infoStationIndex(FormatConfig cfg) {
+  /// Stations the info button is about: the one on screen, or in a
+  /// Gauntlet or Score by makes the ones the group's players putt from on
+  /// this page. Empty means every station. Tie-breaks are played on the
+  /// last station.
+  List<int> _infoStations(FormatConfig cfg) {
     final int last = cfg.stations.length - 1;
-    if (_isTieBreakPageIndex(pageIndex)) return last;
-    if (cfg.perPlayerStation) return null;
-    return min(leagueEventProvider.stationIndexForSequence(pageIndex), last);
+    if (_isTieBreakPageIndex(pageIndex)) return <int>[last];
+    if (!cfg.perPlayerStation) {
+      return <int>[
+        min(leagueEventProvider.stationIndexForSequence(pageIndex), last),
+      ];
+    }
+    final Set<int> at = <int>{};
+    for (final LeaguePlayer player in playersInMyGroup) {
+      final Round? round = _roundFor(player);
+      if (round == null) continue;
+      // Through the Gauntlet before this page: at no station.
+      final int? done = leagueEventProvider.gauntletStateFor(round)?.finishedAt;
+      if (done != null && done <= pageIndex) continue;
+      at.add(min(leagueEventProvider.ownStationFor(round, pageIndex), last));
+    }
+    return at.toList()..sort();
   }
 
   Widget _stationMetaLine(LeagueEventProvider provider, int stationIndex) {

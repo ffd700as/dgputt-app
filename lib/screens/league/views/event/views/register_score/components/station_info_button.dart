@@ -17,7 +17,7 @@ class StationInfoButton extends StatelessWidget {
   const StationInfoButton({
     super.key,
     required this.format,
-    required this.stationIndex,
+    required this.stations,
     required this.sequence,
     required this.standardDistances,
     this.tieBreak = false,
@@ -25,9 +25,9 @@ class StationInfoButton extends StatelessWidget {
 
   final FormatConfig format;
 
-  /// Station being played (0 = S1), or null when each player is at their
-  /// own, which guides to every station.
-  final int? stationIndex;
+  /// Stations being played (0 = S1): the page's, or in a Gauntlet or Score
+  /// by makes those of the group's players. Empty guides to every station.
+  final List<int> stations;
 
   /// Page being played, from 0.
   final int sequence;
@@ -48,10 +48,10 @@ class StationInfoButton extends StatelessWidget {
 
   void _open(BuildContext context) {
     const StationGuideService service = StationGuideService();
-    final int? index = stationIndex;
+    final bool one = stations.length == 1;
     final List<StationGuide> guides = <StationGuide>[
       for (int i = 0; i < format.stations.length; i++)
-        if (index == null || i == index)
+        if (stations.isEmpty || stations.contains(i))
           service.guide(
             format,
             i,
@@ -80,16 +80,13 @@ class StationInfoButton extends StatelessWidget {
       height: 0.75,
       content: [
         // Several stations: which one is yours comes from the round's rules.
-        if (index == null && round != null) ...[
-          round,
-          const VerticalGap.medium(),
-        ],
+        if (!one && round != null) ...[round, const VerticalGap.medium()],
         for (final (int i, StationGuide g) in guides.indexed) ...[
           // Once is enough when there are several drawings.
           _GuideCard(guide: g, sign: i == 0 ? sign : null),
           const VerticalGap.medium(),
         ],
-        if (index != null && round != null) round,
+        if (one && round != null) round,
       ],
     );
   }

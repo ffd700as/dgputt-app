@@ -104,30 +104,39 @@ void main() {
       WidgetTester tester,
       FormatConfig cfg, {
       double width = 450,
+      List<int>? alHits,
     }) async {
       tester.view.physicalSize = Size(width, 1000);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       final int n = cfg.stations.length;
+      LeaguePlayer player(String uid, List<int> hits, List<int> putts) =>
+          LeaguePlayer(
+            uid: uid,
+            displayName: uid,
+            checkedIn: true,
+            checkedOut: false,
+            rounds: <Round>[
+              Round(
+                group: 1,
+                finished: false,
+                putts: 0,
+                hits: 0,
+                puttsPerSequence: putts,
+                hitsPerSequence: hits,
+                puttsPerDst: List<int>.filled(12, 0),
+                hitsPerDst: List<int>.filled(12, 0),
+              ),
+            ],
+          );
       final List<LeaguePlayer> players = [
-        LeaguePlayer(
-          uid: 'Bo',
-          displayName: 'Bo',
-          checkedIn: true,
-          checkedOut: false,
-          rounds: <Round>[
-            Round(
-              group: 1,
-              finished: false,
-              putts: 0,
-              hits: 0,
-              puttsPerSequence: List<int>.filled(n, 0),
-              hitsPerSequence: List<int>.filled(n, 0),
-              puttsPerDst: List<int>.filled(12, 0),
-              hitsPerDst: List<int>.filled(12, 0),
-            ),
-          ],
-        ),
+        player('Bo', List<int>.filled(n, 0), List<int>.filled(n, 0)),
+        // A second player whose first attempt is entered.
+        if (alHits != null)
+          player('Al', alHits, [
+            cfg.stations.first.putts,
+            ...List<int>.filled(n - 1, 0),
+          ]),
       ];
       final event = LeagueEventProvider()
         ..uid = 'Bo'
@@ -213,7 +222,7 @@ void main() {
       expect(find.text('How the round works'), findsOneWidget);
     });
 
-    testWidgets('guides to every station when players are at their own', (
+    testWidgets('guides to the stations of the group\'s players only', (
       tester,
     ) async {
       await open(
@@ -222,14 +231,30 @@ void main() {
           _s1.withDescription('Kneel down'),
           _s2.withDescription('Behind the tree'),
         ]).copyWith(roundEnd: RoundEnd.gauntlet),
+        // Al made both putts of the first attempt: on to S2.
+        alHits: [2, 0],
       );
+      // First attempt: everyone at S1.
       await tester.tap(info);
       await tester.pumpAndSettle();
       expect(find.text('Kneel down'), findsOneWidget);
+      expect(find.text('Behind the tree'), findsNothing);
       // The sign is on the first drawing only.
       expect(find.text('Reach S2'), findsOneWidget);
       expect(find.textContaining('on to S2'), findsOneWidget);
-      // Below the fold: each station has its own drawing.
+      await tester.tap(find.byIcon(Icons.close_outlined));
+      await tester.pumpAndSettle();
+
+      // Second attempt: Bo still at S1, Al at S2.
+      tester
+          .widget<PageView>(find.byType(PageView).first)
+          .controller!
+          .jumpToPage(1);
+      await tester.pumpAndSettle();
+      await tester.tap(info);
+      await tester.pumpAndSettle();
+      expect(find.text('Kneel down'), findsOneWidget);
+      expect(find.text('Reach S2'), findsOneWidget);
       await tester.scrollUntilVisible(
         find.text('Behind the tree'),
         200,
