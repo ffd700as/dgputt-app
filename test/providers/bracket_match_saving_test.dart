@@ -133,17 +133,20 @@ void main() {
     roundIndex: roundIndex,
   );
 
-  Future<List<String>> confirm(LeagueEventProvider phone, List<String> uids) =>
-      phone
-          .finishAndSaveRoundsForPlayers(
-            <LeaguePlayer>[
-              for (final LeaguePlayer p in phone.players)
-                if (uids.contains(p.uid)) p,
-            ],
-            _Context(),
-            0,
-          )
-          .then((r) => r.notSaved);
+  Future<List<String>> confirm(
+    LeagueEventProvider phone,
+    List<String> uids, {
+    int roundIndex = 0,
+  }) => phone
+      .finishAndSaveRoundsForPlayers(
+        <LeaguePlayer>[
+          for (final LeaguePlayer p in phone.players)
+            if (uids.contains(p.uid)) p,
+        ],
+        _Context(),
+        roundIndex,
+      )
+      .then((r) => r.notSaved);
 
   int? scoreOf(String path) =>
       ((db.read(path) as Map?)?['score'] as num?)?.toInt();
@@ -261,6 +264,26 @@ void main() {
 
     expect(scoreOf('matches/1/m-B01/player1'), 18);
     expect(field('matches/1/m-B01/player2/uid'), 'Cy');
+  });
+
+  test('a corrected winner leaves the next opponent\'s score alone', () async {
+    final LeagueEventProvider ada = phone();
+    await score(ada, 'Ada', _played(4));
+    await score(ada, 'Bo', _played(2));
+    await score(ada, 'Cy', _played(4));
+    await score(ada, 'Di', _played(2));
+    await confirm(ada, <String>['Ada', 'Bo']);
+    await confirm(ada, <String>['Cy', 'Di']);
+    refresh(ada);
+    await score(ada, 'Cy', _played(5), roundIndex: 1);
+
+    await score(phone(td: true), 'Bo', _played(5));
+    refresh(ada);
+    await score(ada, 'Bo', _played(1), roundIndex: 1);
+
+    expect(scoreOf('matches/1/m-B01/player2'), 30);
+    expect(await confirm(ada, <String>['Bo', 'Cy'], roundIndex: 1), isEmpty);
+    expect(field('matches/1/m-B01/winnerId'), 'Cy');
   });
 
   test('moving a winner on never writes other matches', () async {

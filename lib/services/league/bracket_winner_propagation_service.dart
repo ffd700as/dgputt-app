@@ -363,7 +363,9 @@ class BracketWinnerPropagationService {
       }
     }
     await targetRef.child(sidePath).set(sidePayload);
-    await targetRef.child(otherSidePath).update({'winner': false, 'score': 0});
+    // The opponent may have started already: a corrected result swaps only
+    // the player who goes through.
+    await targetRef.child(otherSidePath).update({'winner': false});
     await targetRef.update({'finished': false, 'started': true});
 
     // Both sides known and no starter yet: flip the coin.
