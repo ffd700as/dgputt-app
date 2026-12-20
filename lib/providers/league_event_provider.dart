@@ -3496,9 +3496,8 @@ class LeagueEventProvider extends ChangeNotifier {
       }
       if (eventType == EventType.bracket) {
         unawaited(syncBracketProgressionFromMatches());
-      } else {
-        notifyListeners();
       }
+      notifyListeners();
     }, onError: _onListenerError);
   }
 
@@ -6452,6 +6451,7 @@ class LeagueEventProvider extends ChangeNotifier {
     );
   }
 
+  /// True once the current user's match in [roundIndex] is confirmed.
   bool currentUserBracketMatchFinished(int roundIndex) {
     if (eventType != EventType.bracket) return false;
     final String? me = uid;

@@ -1,3 +1,4 @@
+import 'package:dgputt/models/cornhole_models.dart';
 import 'package:dgputt/models/league_event_enums.dart';
 import 'package:dgputt/models/league_models.dart';
 import 'package:dgputt/models/round.dart';
@@ -20,6 +21,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 class _Event extends LeagueEventProvider {
   final List<int> savedRounds = <int>[];
 
+  RoundSaveResult saveResult = const RoundSaveResult();
+
   /// Runs while the save is under way, as the database listener would.
   VoidCallback? duringSave;
 
@@ -33,7 +36,7 @@ class _Event extends LeagueEventProvider {
     savedRounds.add(roundIndex);
     duringSave?.call();
     await Future<void>.delayed(const Duration(milliseconds: 500));
-    return const RoundSaveResult();
+    return saveResult;
   }
 
   /// Times someone reached for the database to write a score.
@@ -233,5 +236,112 @@ void main() {
     await tester.pumpAndSettle();
     expect(await writesOf(() => scores.setScore(6)), 0);
     expect(await writesOf(() => scores.goBack()), 0);
+  });
+
+  group('bracket match', () {
+    /// Ada beats Bo in a match that is played but not confirmed.
+    _Event bracketEvent() {
+      Map<String, dynamic> side(String uid, int hits) => <String, dynamic>{
+        'uid': uid,
+        'displayName': uid,
+        'sequences': List<int>.filled(6, hits),
+        'puttsPerSequence': List<int>.filled(6, 6),
+        'score': hits * 6,
+        'members': <Map<String, dynamic>>[],
+      };
+      return flexEvent()
+        ..eventType = EventType.bracket
+        ..matchesPerRound = <int, List<CornholeMatch>>{
+          0: <CornholeMatch>[
+            CornholeMatch(
+              id: 'm-A01',
+              player1: side('Ada', 4),
+              player2: side('Bo', 2),
+              finished: false,
+              started: true,
+            ),
+          ],
+        };
+    }
+
+    void confirmMatch(_Event event) {
+      event.matchesPerRound[0]!.single.finished = true;
+      event.changed();
+    }
+
+    Future<void> pressConfirm(WidgetTester tester) async {
+      await tester.tap(find.text('Confirm'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Confirm and Save').last);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('leaves, dialog and all, when someone else confirms', (
+      tester,
+    ) async {
+      final _Event event = bracketEvent();
+      await open(tester, event);
+      await tester.tap(find.text('Confirm'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsOneWidget);
+      confirmMatch(event);
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.byType(RegisterScoreView), findsNothing);
+      expect(find.text('Results'), findsOneWidget);
+      expect(find.text('The match is confirmed'), findsOneWidget);
+      expect(event.savedRounds, isEmpty);
+    });
+
+    testWidgets('stays while the match is decided but not confirmed', (
+      tester,
+    ) async {
+      final _Event event = bracketEvent();
+      await open(tester, event);
+      event.changed();
+      await tester.pumpAndSettle();
+      expect(find.byType(RegisterScoreView), findsOneWidget);
+    });
+
+    testWidgets('the one confirming leaves once, without the message', (
+      tester,
+    ) async {
+      final _Event event = bracketEvent();
+      event.duringSave = () => confirmMatch(event);
+      await open(tester, event);
+      await pressConfirm(tester);
+      expect(find.byType(RegisterScoreView), findsNothing);
+      expect(find.text('Results'), findsOneWidget);
+      expect(find.text('The match is confirmed'), findsNothing);
+    });
+
+    testWidgets('a confirm that missed statistics can be repeated', (
+      tester,
+    ) async {
+      final _Event event = bracketEvent()
+        ..saveResult = const RoundSaveResult(notSaved: <String>['Ada']);
+      event.duringSave = () => confirmMatch(event);
+      await open(tester, event);
+      await pressConfirm(tester);
+      expect(find.byType(RegisterScoreView), findsOneWidget);
+
+      event.saveResult = const RoundSaveResult();
+      // The error message covers nothing once it has timed out.
+      await tester.pump(const Duration(seconds: 10));
+      await tester.pumpAndSettle();
+      await pressConfirm(tester);
+      expect(event.savedRounds, [0, 0]);
+      expect(find.byType(RegisterScoreView), findsNothing);
+    });
+
+    testWidgets('the TD stays to correct the match', (tester) async {
+      final _Event event = bracketEvent()
+        ..openAdminRegisterScoreForExactMatch(roundIndex: 0, matchId: 'm-A01');
+      await open(tester, event);
+      confirmMatch(event);
+      await tester.pumpAndSettle();
+      expect(find.byType(RegisterScoreView), findsOneWidget);
+    });
   });
 }

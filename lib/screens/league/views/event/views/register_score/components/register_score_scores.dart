@@ -142,14 +142,15 @@ class _RegisterScoreScoresState extends State<RegisterScoreScores> {
     return rounds[widget.regRound];
   }
 
-  /// True once [player]'s round is confirmed. Only the TD can change it from
-  /// then on. Brackets save on the match and are never locked here.
+  /// True once [player]'s round, or the match in a bracket, is confirmed.
+  /// Only the TD can change it from then on.
   bool _lockedByConfirm(LeaguePlayer? player) =>
       player != null &&
       !leagueEventProvider.adminRegisterScoreView &&
-      leagueEventProvider.eventType != EventType.bracket &&
       leagueEventProvider.eventFormat != EventFormat.cornhole &&
-      isRoundSaved(player, widget.regRound);
+      (_isBracketNonCornhole
+          ? leagueEventProvider.currentUserBracketMatchFinished(widget.regRound)
+          : isRoundSaved(player, widget.regRound));
 
   /// True when [round]'s time is fixed: the round was saved.
   bool _timeLocked(Round round) => leagueEventProvider.isTimeLocked(round);

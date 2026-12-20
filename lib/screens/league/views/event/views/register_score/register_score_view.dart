@@ -62,6 +62,11 @@ class _RegisterScoreViewState extends State<RegisterScoreView> {
   bool _confirming = false;
   bool _leavingConfirmed = false;
 
+  /// This phone's own confirm of a bracket match wasn't fully saved. The match
+  /// can count as confirmed all the same, with statistics still missing, so
+  /// the screen stays open to confirm again.
+  bool _mustConfirmAgain = false;
+
   bool get _isBracketNonCornhole =>
       leagueEventProvider.eventType == EventType.bracket &&
       leagueEventProvider.eventFormat != EventFormat.cornhole;
@@ -98,12 +103,14 @@ class _RegisterScoreViewState extends State<RegisterScoreView> {
     return false;
   }
 
-  /// Everyone on this screen has their round confirmed. Brackets save on the
-  /// match and have their own flow.
-  bool get _groupRoundSaved =>
-      !_openedAsAdmin &&
-      !_isBracketNonCornhole &&
-      areRoundsSaved(playersInMyGroup, regRound);
+  /// What's on this screen is confirmed: the match in a bracket, otherwise
+  /// the round of everyone in the group.
+  bool get _groupRoundSaved {
+    if (_openedAsAdmin || _mustConfirmAgain) return false;
+    return _isBracketNonCornhole
+        ? leagueEventProvider.currentUserBracketMatchFinished(regRound)
+        : areRoundsSaved(playersInMyGroup, regRound);
+  }
 
   /// Closes the screen, and any dialog on top of it, once someone else has
   /// confirmed the round. The event's results are right underneath.
@@ -117,7 +124,13 @@ class _RegisterScoreViewState extends State<RegisterScoreView> {
       if (route == null || !route.isActive) return;
       // Plain Text so the SnackBar theme picks the readable colour.
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Round ${regRound + 1} is confirmed')),
+        SnackBar(
+          content: Text(
+            _isBracketNonCornhole
+                ? 'The match is confirmed'
+                : 'Round ${regRound + 1} is confirmed',
+          ),
+        ),
       );
       Navigator.of(context)
         ..popUntil((Route<dynamic> r) => r == route)
@@ -2236,7 +2249,10 @@ class _RegisterScoreViewState extends State<RegisterScoreView> {
                       Navigator.of(context).pop();
                       if (result.notSaved.isNotEmpty) {
                         // Stay here so the group can confirm again.
-                        setState(() => _confirming = false);
+                        setState(() {
+                          _confirming = false;
+                          _mustConfirmAgain = _isBracketNonCornhole;
+                        });
                         showErrorSnackbar(
                           'Not all scores were saved',
                           'Check your connection and confirm again. '
