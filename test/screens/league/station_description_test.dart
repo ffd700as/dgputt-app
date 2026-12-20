@@ -222,6 +222,31 @@ void main() {
       expect(find.text('How the round works'), findsOneWidget);
     });
 
+    testWidgets('says when the station has escalating points', (tester) async {
+      const String esc = 'Each make scores more than the one before.';
+      await open(tester, _format([_s1, _s2]));
+      await tester.tap(info);
+      await tester.pumpAndSettle();
+      expect(find.textContaining(esc), findsNothing);
+      await tester.tap(find.byIcon(Icons.close_outlined));
+      await tester.pumpAndSettle();
+
+      await open(
+        tester,
+        _format([
+          _s1.copyWith(
+            points: const StationPointsRules(
+              scoring: StationScoring.escalating,
+            ),
+          ),
+          _s2,
+        ]),
+      );
+      await tester.tap(info);
+      await tester.pumpAndSettle();
+      expect(find.textContaining(esc), findsOneWidget);
+    });
+
     testWidgets('guides to the stations of the group\'s players only', (
       tester,
     ) async {

@@ -70,7 +70,19 @@ class StationInfoButton extends StatelessWidget {
             title: 'How the round works',
             children: [
               AppText.bodySmall(
-                EventAboutService.winConditionDescription(format),
+                EventAboutService.winConditionDescription(
+                  format,
+                  // Only when a station shown here has escalating points.
+                  escalating:
+                      <int>[
+                        for (int i = 0; i < format.stations.length; i++)
+                          if (stations.isEmpty || stations.contains(i)) i,
+                      ].any(
+                        (int i) =>
+                            format.stations[i].points.scoring ==
+                            StationScoring.escalating,
+                      ),
+                ),
               ),
             ],
           );

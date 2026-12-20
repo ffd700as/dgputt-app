@@ -456,19 +456,15 @@ class EventAboutService {
     }
   }
 
-  static String winConditionDescription(FormatConfig cfg) {
+  static String winConditionDescription(
+    FormatConfig cfg, {
+    bool escalating = false,
+  }) {
     final String rules = _roundRules(cfg);
     // Survival, Time and Gauntlet are not played for points.
-    if (cfg.onePointPerHit) return rules;
-    final int escalating = cfg.stations
-        .where((StationDef s) => s.points.scoring == StationScoring.escalating)
-        .length;
-    if (escalating == 0) return rules;
-    final String where = escalating == cfg.stations.length
-        ? 'Points escalate'
-        : 'On escalating stations';
-    return '$rules $where: each make is worth more than the one before, so '
-        'the 2nd make scores twice the 1st and the 3rd three times.';
+    return escalating && !cfg.onePointPerHit
+        ? '$rules Each make scores more than the one before.'
+        : rules;
   }
 
   static String _roundRules(FormatConfig cfg) {
