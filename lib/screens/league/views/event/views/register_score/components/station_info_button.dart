@@ -3,64 +3,141 @@ import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/models/format_config.dart';
+import 'package:dgputt/screens/league/views/event/views/about/widgets/about_item_row.dart';
 import 'package:dgputt/services/league/event_about_service.dart';
+import 'package:dgputt/services/league/stations/station_guide_service.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The "i" in score entry: opens the admin's description of the station on
-/// screen. Takes no room when there is nothing to read.
+/// The "i" in score entry: opens a guide to the station on screen, with
+/// what to do, the admin's description, its details and how the round works.
 class StationInfoButton extends StatelessWidget {
   const StationInfoButton({
     super.key,
     required this.format,
     required this.stationIndex,
+    required this.sequence,
+    required this.standardDistances,
+    this.tieBreak = false,
   });
 
-  final FormatConfig? format;
+  final FormatConfig format;
 
   /// Station being played (0 = S1), or null when each player is at their
-  /// own, which lists every station that has a description.
+  /// own, which guides to every station.
   final int? stationIndex;
 
-  /// True when the button has something to show.
-  static bool hasInfo(FormatConfig? format, int? stationIndex) =>
-      _describedStations(format, stationIndex).isNotEmpty;
+  /// Page being played, from 0.
+  final int sequence;
 
-  static List<int> _describedStations(FormatConfig? format, int? index) {
-    final List<StationDef> stations = format?.stations ?? const <StationDef>[];
-    return <int>[
-      for (int i = 0; i < stations.length; i++)
-        if ((index == null || i == index) && stations[i].description != null) i,
-    ];
-  }
+  /// The viewer's distance list in their unit setting.
+  final List<String> standardDistances;
+  final bool tieBreak;
 
   @override
   Widget build(BuildContext context) {
-    final List<int> described = _describedStations(format, stationIndex);
-    if (described.isEmpty) return const SizedBox.shrink();
     return IconButton(
       tooltip: 'Station info',
       visualDensity: VisualDensity.compact,
       icon: Icon(Icons.info_outline, color: context.appColors.textPrimary),
-      onPressed: () => _open(context, format!.stations, described),
+      onPressed: () => _open(context),
     );
   }
 
-  void _open(BuildContext context, List<StationDef> stations, List<int> shown) {
+  void _open(BuildContext context) {
+    const StationGuideService service = StationGuideService();
+    final int? index = stationIndex;
+    final List<StationGuide> guides = <StationGuide>[
+      for (int i = 0; i < format.stations.length; i++)
+        if (index == null || i == index)
+          service.guide(
+            format,
+            i,
+            standardDistances,
+            sequence: sequence,
+            tieBreak: tieBreak,
+          ),
+    ];
+    // The round's own rules don't apply in a tie-break.
+    final Widget? round = tieBreak
+        ? null
+        : _InfoCard(
+            title: 'How the round works',
+            children: [
+              AppText.bodySmall(
+                EventAboutService.winConditionDescription(format),
+              ),
+            ],
+          );
     bottomSheetScrollcontrolled(
       context: context,
       header: 'Station info',
-      height: 0.5,
+      height: 0.75,
       content: [
-        for (final int i in shown) ...[
-          AppText.body(
-            EventAboutService.stationTitle(stations[i], i),
-            fontWeight: FontWeight.bold,
-          ),
-          const VerticalGap.tiny(),
-          AppText.body(stations[i].description!),
+        // Several stations: which one is yours comes from the round's rules.
+        if (index == null && round != null) ...[
+          round,
           const VerticalGap.medium(),
         ],
+        for (final StationGuide g in guides) ...[
+          _GuideCard(guide: g),
+          const VerticalGap.medium(),
+        ],
+        if (index != null && round != null) round,
       ],
+    );
+  }
+}
+
+class _GuideCard extends StatelessWidget {
+  const _GuideCard({required this.guide});
+
+  final StationGuide guide;
+
+  @override
+  Widget build(BuildContext context) {
+    return _InfoCard(
+      title: guide.title,
+      children: [
+        AppText.body(guide.whatToDo),
+        if (guide.description != null) ...[
+          const VerticalGap.small(),
+          AppText.body(guide.description!),
+        ],
+        for (final EventAboutItem item in guide.items) ...[
+          const VerticalGap.small(),
+          AboutItemRow(item: item),
+        ],
+      ],
+    );
+  }
+}
+
+class _InfoCard extends StatelessWidget {
+  const _InfoCard({required this.title, required this.children});
+
+  final String title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final dims = context.appDimensions;
+    return Container(
+      width: double.infinity,
+      padding: dims.paddingCard,
+      decoration: BoxDecoration(
+        color: colors.surfaceMuted,
+        borderRadius: BorderRadius.circular(dims.radiusCard),
+        border: Border.all(color: colors.surfaceMutedStrong),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AppText.heading2(title),
+          const VerticalGap.small(),
+          ...children,
+        ],
+      ),
     );
   }
 }

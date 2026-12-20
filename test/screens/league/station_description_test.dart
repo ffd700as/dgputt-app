@@ -201,12 +201,18 @@ void main() {
       expect(find.text('Kneel down'), findsNothing);
     });
 
-    testWidgets('no button on a station without a description', (tester) async {
-      await open(tester, _format([_s1, _s2.withDescription('Behind')]));
-      expect(info, findsNothing);
+    testWidgets('guides to a station without a description too', (
+      tester,
+    ) async {
+      await open(tester, _format([_s1, _s2]));
+      await tester.tap(info);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Take 2 putts'), findsOneWidget);
+      expect(find.text('Points per make'), findsOneWidget);
+      expect(find.text('How the round works'), findsOneWidget);
     });
 
-    testWidgets('lists every described station when players are at their own', (
+    testWidgets('guides to every station when players are at their own', (
       tester,
     ) async {
       await open(

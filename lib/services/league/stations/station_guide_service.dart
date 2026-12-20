@@ -1,0 +1,164 @@
+import 'package:dgputt/models/format_config.dart';
+import 'package:dgputt/services/league/event_about_service.dart';
+
+/// Everything a player at a station needs to know to play it.
+class StationGuide {
+  const StationGuide({
+    required this.title,
+    required this.whatToDo,
+    required this.items,
+    this.description,
+  });
+
+  /// "S1", or "S1 · Uphill" with the station's own label.
+  final String title;
+
+  /// What the player does here, in this round's win condition.
+  final String whatToDo;
+
+  /// The admin's own text about the station, if any.
+  final String? description;
+
+  /// Distance, putts, points, bonuses and tags: only what applies.
+  final List<EventAboutItem> items;
+}
+
+/// Builds the station guide in score entry.
+///
+/// Pure logic: no Firebase, no widgets. `standardDistances` is the viewer's
+/// distance list in their unit setting.
+class StationGuideService {
+  const StationGuideService();
+
+  /// Guide to station [index] (0 = S1). [sequence] is the page played, which
+  /// sets the distance in a Survival that steps it up every time. A
+  /// [tieBreak] has the station's putts and points per make, nothing else.
+  StationGuide guide(
+    FormatConfig cfg,
+    int index,
+    List<String> standardDistances, {
+    int? sequence,
+    bool tieBreak = false,
+  }) {
+    final StationDef base = cfg.stations[index];
+    final StationDef played =
+        cfg.isIncreasingSurvival && !tieBreak && sequence != null
+        ? cfg.stationAtSequence(sequence)
+        : base;
+    final String? distance = cfg.stationDistanceText(played, standardDistances);
+    return StationGuide(
+      title: EventAboutService.stationTitle(base, index),
+      whatToDo: _whatToDo(cfg, base, distance, tieBreak),
+      description: base.description,
+      items: <EventAboutItem>[
+        if (distance != null)
+          EventAboutItem(
+            'Distance',
+            distance,
+            note: cfg.isIncreasingSurvival && !tieBreak
+                ? 'Longer every time the station is played.'
+                : null,
+          ),
+        EventAboutItem(
+          'Putts',
+          cfg.isLosePutts && !tieBreak ? 'All you have left' : '${base.putts}',
+        ),
+        // Survival, Time and Gauntlet are not played for points.
+        if (!cfg.onePointPerHit) ..._points(cfg, index, tieBreak),
+        if (base.tags.isNotEmpty) EventAboutItem('Tags', base.tags.join(', ')),
+      ],
+    );
+  }
+
+  static String _whatToDo(
+    FormatConfig cfg,
+    StationDef s,
+    String? distance,
+    bool tieBreak,
+  ) {
+    final String from = distance == null ? '' : ' from $distance';
+    final String take = 'Take ${_count(s.putts, 'putt')}$from.';
+    if (tieBreak) return 'Tie-break on the last station. $take';
+    switch (cfg.roundEnd) {
+      case RoundEnd.allStations:
+        if (cfg.isByMakes) {
+          return '$take The number you make decides your next station.';
+        }
+        if (cfg.isTimeLimit) {
+          return '$take Putts released before time runs out count.';
+        }
+        return take;
+      case RoundEnd.targetScore:
+        return cfg.isExactTarget
+            ? '$take Close to the target you may get fewer putts.'
+            : take;
+      case RoundEnd.survival:
+        final String cost = cfg.usesWord
+            ? 'Every miss is a letter of ${cfg.horseWord}.'
+            : 'Every miss costs a life.';
+        return switch (cfg.survivalPutting) {
+          SurvivalPutting.fixedPutts => '$take $cost',
+          SurvivalPutting.makeAll =>
+            'Keep putting$from until you have made ${s.putts}. $cost',
+          SurvivalPutting.losePutts =>
+            'Take every putt you have left$from. The ones you miss are gone '
+                'next time.',
+        };
+      case RoundEnd.time:
+        return cfg.missPenaltySeconds == 0
+            ? '$take Be quick: lowest time wins.'
+            : '$take Be quick, but every miss adds '
+                  '${_count(cfg.missPenaltySeconds, 'second')}.';
+      case RoundEnd.gauntlet:
+        final int needed = cfg.gauntletMakesNeeded(s);
+        return needed >= s.putts
+            ? '$take Make ${s.putts == 1 ? 'it' : 'them all'} to clear the '
+                  'station.'
+            : '$take Make at least $needed to clear the station.';
+    }
+  }
+
+  static List<EventAboutItem> _points(
+    FormatConfig cfg,
+    int index,
+    bool tieBreak,
+  ) {
+    final StationDef s = cfg.stations[index];
+    if (tieBreak) {
+      // As scored: at least one point per make, and no bonuses.
+      return <EventAboutItem>[
+        EventAboutItem('Points per make', '${s.weight <= 0 ? 1 : s.weight}'),
+      ];
+    }
+    final StationPointsRules p = s.points;
+    final bool escalating = p.scoring == StationScoring.escalating;
+    // The putts at the buzzer can be fewer than the station's, so a time
+    // limit has no bonuses.
+    final bool bonuses = p.bonusesAllowed && !cfg.isTimeLimit;
+    return <EventAboutItem>[
+      if (escalating)
+        EventAboutItem(
+          'Points per make',
+          'Escalating',
+          note: s.putts > 1
+              ? '1st make ${_count(s.weight, 'point')}, 2nd make '
+                    '${s.weight * 2}, and so on.'
+              : null,
+        )
+      else
+        EventAboutItem('Points per make', '${s.weight}'),
+      if (bonuses && p.firstBonus.enabled)
+        EventAboutItem('First putt made', '+${p.firstBonus.points}'),
+      if (bonuses && p.lastBonus.enabled)
+        EventAboutItem('Last putt made', '+${p.lastBonus.points}'),
+      if (bonuses && p.allBonus.enabled)
+        EventAboutItem('Every putt made', '+${p.allBonus.points}'),
+      EventAboutItem(
+        'Most points here',
+        '${cfg.stationPointsAt(index, s.putts, madeMask: (1 << s.putts) - 1)}',
+      ),
+    ];
+  }
+
+  static String _count(int n, String unit) => '$n $unit${n == 1 ? '' : 's'}';
+}

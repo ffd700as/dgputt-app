@@ -1643,20 +1643,17 @@ class _RegisterScoreViewState extends State<RegisterScoreView> {
         playersInMyGroup = _groupDoublesPlayers(playersInMyGroup);
         _leaveIfConfirmed();
 
-        final FormatConfig? stationsFormat = isStations
-            ? value.roundFormat
-            : null;
-        final int? infoStation = _infoStationIndex(stationsFormat);
-        final bool hasStationInfo = StationInfoButton.hasInfo(
-          stationsFormat,
-          infoStation,
-        );
+        final FormatConfig? roundFormat = isStations ? value.roundFormat : null;
+        final FormatConfig? infoFormat =
+            roundFormat == null || roundFormat.stations.isEmpty
+            ? null
+            : roundFormat;
 
         return Scaffold(
           appBar: AppBar(
             toolbarHeight: 40,
             // The info button takes its room from here, not from the title.
-            leadingWidth: hasStationInfo ? 56 : 100,
+            leadingWidth: infoFormat != null ? 56 : 100,
             leading: IconButton(
               icon: Icon(
                 Icons.adaptive.arrow_back,
@@ -1754,10 +1751,13 @@ class _RegisterScoreViewState extends State<RegisterScoreView> {
             // Include Save button in the app bar, if all putts are entered.
             actions: [
               _buildSaveButton(value),
-              if (hasStationInfo)
+              if (infoFormat != null)
                 StationInfoButton(
-                  format: stationsFormat,
-                  stationIndex: infoStation,
+                  format: infoFormat,
+                  stationIndex: _infoStationIndex(infoFormat),
+                  sequence: pageIndex,
+                  standardDistances: dst,
+                  tieBreak: _isTieBreakPageIndex(pageIndex),
                 ),
             ],
           ),
@@ -1983,8 +1983,7 @@ class _RegisterScoreViewState extends State<RegisterScoreView> {
 
   /// Station the info button is about: the one on screen, or null when each
   /// player is at their own. Tie-breaks are played on the last station.
-  int? _infoStationIndex(FormatConfig? cfg) {
-    if (cfg == null || cfg.stations.isEmpty) return null;
+  int? _infoStationIndex(FormatConfig cfg) {
     final int last = cfg.stations.length - 1;
     if (_isTieBreakPageIndex(pageIndex)) return last;
     if (cfg.perPlayerStation) return null;
