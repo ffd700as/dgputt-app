@@ -143,7 +143,7 @@ class LeagueEventProvider extends ChangeNotifier {
   final BracketStatsRounds _bracketStatsRounds = BracketStatsRounds();
   final BracketPersistenceService _bracketPersistenceService =
       BracketPersistenceService();
-  final BracketSyncService _bracketSyncService = BracketSyncService();
+  final BracketSyncService _bracketSyncService = const BracketSyncService();
   final BracketGenerationService _bracketGenerationService =
       const BracketGenerationService();
   final PlayerCopyService _playerCopyService = PlayerCopyService();
@@ -228,6 +228,7 @@ class LeagueEventProvider extends ChangeNotifier {
   List<EventMessage> eventMessages = [];
   Set<String> _readMessageIds = {};
   bool _isSyncingBracketProgression = false;
+  bool _bracketChangedWhileSyncing = false;
 
   /// Number of unread messages for this event.
   int get unreadMessageCount {
@@ -3450,14 +3451,22 @@ class LeagueEventProvider extends ChangeNotifier {
 
   Future<void> syncBracketProgressionFromMatches() async {
     if (eventRef == null || eventType != EventType.bracket) return;
-    if (_isSyncingBracketProgression) return;
+    if (_isSyncingBracketProgression) {
+      _bracketChangedWhileSyncing = true;
+      return;
+    }
     _isSyncingBracketProgression = true;
     try {
-      await _bracketSyncService.syncProgressionFromMatches(
-        eventRef: eventRef!,
-        eventFormat: eventFormat,
-        displayNameForUid: _displayNameForUid,
-      );
+      do {
+        _bracketChangedWhileSyncing = false;
+        final DatabaseReference? ref = eventRef;
+        if (ref == null) return;
+        await _bracketSyncService.syncProgressionFromMatches(
+          eventRef: ref,
+          eventFormat: eventFormat,
+          displayNameForUid: _displayNameForUid,
+        );
+      } while (_bracketChangedWhileSyncing);
     } finally {
       _isSyncingBracketProgression = false;
     }
