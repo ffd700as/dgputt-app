@@ -257,6 +257,19 @@ class CornholeResultsService {
             .toList();
       }
 
+      // A singles bracket lists the player as the side's only member, but
+      // stores the throws on the side itself.
+      List<dynamic> sequencesFor(
+        Map<String, dynamic> member,
+        Map<String, dynamic> team,
+      ) {
+        final Object? own = member['sequences'];
+        if (own is List && own.isNotEmpty) return own;
+        final Object? shared = team['sequences'];
+        if (membersFor(team).length == 1 && shared is List) return shared;
+        return const <dynamic>[];
+      }
+
       Future<void> saveMember(
         Map<String, dynamic> member,
         Map<String, dynamic> team,
@@ -265,7 +278,7 @@ class CornholeResultsService {
         final Map<String, dynamic> payload = {
           'uid': member['uid'],
           'displayName': member['displayName'],
-          'sequences': member['sequences'] ?? const <dynamic>[],
+          'sequences': sequencesFor(member, team),
           'score': team['score'] ?? 0,
           'winner': team['winner'] ?? false,
         };

@@ -37,17 +37,16 @@ void main() {
     'winner': score > 3,
   };
 
-  Future<List<String>> save() =>
-      CornholeResultsService(
-        eventRef: db.ref,
-        dstIndex: 2,
-        logger: (_) {},
-      ).saveRound(
+  Future<List<String>> save({
+    Map<String, dynamic>? player1,
+    Map<String, dynamic>? player2,
+  }) => CornholeResultsService(eventRef: db.ref, dstIndex: 2, logger: (_) {})
+      .saveRound(
         matches: <CornholeMatch>[
           CornholeMatch(
             id: 'm',
-            player1: side('Ada', 4),
-            player2: side('Bo', 3),
+            player1: player1 ?? side('Ada', 4),
+            player2: player2 ?? side('Bo', 3),
           ),
         ],
         targetUids: <String>{'Ada', 'Bo'},
@@ -72,6 +71,46 @@ void main() {
     expect(db.read('_players/Ada/rounds/0'), <String, Object?>{
       'finished': true,
     });
+  });
+
+  // Singles brackets list the player as a member, without throws of their own.
+  test('a singles bracket match is saved for both players', () async {
+    Map<String, dynamic> bracketSide(String uid, int score) =>
+        <String, dynamic>{
+          ...side(uid, score),
+          'members': <Map<String, dynamic>>[
+            <String, dynamic>{'uid': uid, 'displayName': uid},
+          ],
+        };
+
+    expect(
+      await save(player1: bracketSide('Ada', 4), player2: bracketSide('Bo', 3)),
+      isEmpty,
+    );
+
+    expect(rounds('Ada'), 1);
+    expect(rounds('Bo'), 1);
+    expect(rounds('_rounds'), 2);
+  });
+
+  test('teammates only get their own throws', () async {
+    await save(
+      player1: <String, dynamic>{
+        ...side('team', 4),
+        'members': <Map<String, dynamic>>[
+          <String, dynamic>{
+            'uid': 'Ada',
+            'displayName': 'Ada',
+            'sequences': <int>[2],
+          },
+          <String, dynamic>{'uid': 'Bo', 'displayName': 'Bo'},
+        ],
+      },
+      player2: side('Cy', 3),
+    );
+
+    expect(rounds('Ada'), 1);
+    expect(rounds('Bo'), 0);
   });
 
   test('finishing again adds nothing', () async {
