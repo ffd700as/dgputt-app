@@ -102,6 +102,34 @@ void main() {
     });
   });
 
+  group('rounds with their own format', () {
+    test('each format gets a section with its rules and stations', () {
+      final FormatConfig long = _stations(
+        stations: const [StationDef(key: 's1', putts: 4, distanceIndex: 5)],
+      ).copyWith(name: 'Long');
+      final LeagueEvent event = _event(cfg: long)
+        ..rounds = 3
+        ..roundFormats = {0: _stations().copyWith(name: 'Short')};
+      final content = _service.build(event, standardDistances: _meters);
+
+      final first = content.section('Round 1: Short');
+      expect(first!.stations, hasLength(2));
+      expect(_item(first, 'Max points')!.value, '13');
+      final rest = content.section('Rounds 2 and 3: Long');
+      expect(rest!.stations.single.distance, '8 m');
+      expect(_item(rest, 'Max points')!.value, '4');
+      expect(content.section(EventAboutService.stationsTitle), isNull);
+    });
+
+    test('one format for all rounds keeps the single Stations section', () {
+      final content = _service.build(
+        _event(cfg: _stations())..rounds = 3,
+        standardDistances: _meters,
+      );
+      expect(content.section(EventAboutService.stationsTitle), isNotNull);
+    });
+  });
+
   group('rating', () {
     test('doubles are never rated, even with rating on', () {
       final event = _event(cfg: _stations())

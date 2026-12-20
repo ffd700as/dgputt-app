@@ -3,6 +3,7 @@ import 'package:dgputt/models/format_config.dart';
 import 'package:dgputt/models/league_event_enums.dart';
 import 'package:dgputt/models/league_models.dart';
 import 'package:dgputt/screens/compete/events/components/event_meta.dart';
+import 'package:dgputt/services/league/stations/round_format_groups.dart';
 import 'package:intl/intl.dart';
 
 /// One label / value line in an About section, with an optional longer
@@ -112,12 +113,21 @@ class EventAboutService {
     final FormatConfig? cfg = fmt == EventFormat.stations
         ? event.formatConfig
         : null;
+    // Rounds on different stations get a section each, rules included.
+    final List<RoundFormatGroup> perRound = cfg != null && event.hasRoundFormats
+        ? groupRoundFormats(event)
+        : const <RoundFormatGroup>[];
+    final bool split = perRound.length > 1;
 
     final List<EventAboutSection> sections = <EventAboutSection>[
       _whenAndWhere(event, use12HourClock),
       _formatAndType(event, fmt, evType),
-      _rules(event, fmt, evType, cfg, standardDistances),
-      if (cfg != null) _stations(cfg, standardDistances),
+      _rules(event, fmt, evType, split ? null : cfg, standardDistances),
+      if (split)
+        for (final RoundFormatGroup g in perRound)
+          _roundStations(g, evType, standardDistances)
+      else if (cfg != null)
+        _stations(cfg, standardDistances),
       _rating(event),
       _registration(event),
     ].where((s) => !s.isEmpty).toList();
@@ -558,6 +568,25 @@ class EventAboutService {
       title: stationsTitle,
       items: items,
       stations: stations,
+    );
+  }
+
+  /// Rules and stations of the rounds in [group], for an event whose rounds
+  /// play different formats.
+  EventAboutSection _roundStations(
+    RoundFormatGroup group,
+    EventType evType,
+    List<String> standardDistances,
+  ) {
+    final List<EventAboutItem> items = <EventAboutItem>[];
+    final List<String> bullets = <String>[];
+    _stationRules(group.format, evType, items, bullets);
+    final EventAboutSection layout = _stations(group.format, standardDistances);
+    return EventAboutSection(
+      title: '${group.label}: ${group.formatName}',
+      items: <EventAboutItem>[...items, ...layout.items],
+      bullets: bullets,
+      stations: layout.stations,
     );
   }
 
