@@ -236,6 +236,24 @@ void main() {
     expect(find.text('Results'), findsOneWidget);
   });
 
+  testWidgets('Finish saves the statistics when the winner can\'t move on', (
+    tester,
+  ) async {
+    await open(tester);
+    await enter(tester, 2);
+    await enter(tester, 0);
+    db.unanswered = (String path) =>
+        path == 'matches' || path.startsWith('matches/1');
+
+    tester.widget<ScoreButtons>(find.byType(ScoreButtons)).finishGame!();
+    await tester.pump(const Duration(seconds: 16));
+    await tester.pump(const Duration(seconds: 16));
+    await tester.pumpAndSettle();
+
+    expect(event.statsSaves, 1);
+    expect(find.text('Results'), findsOneWidget);
+  });
+
   testWidgets('undo takes back the last score', (tester) async {
     await open(tester);
     await enter(tester, 2);

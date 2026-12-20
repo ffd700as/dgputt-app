@@ -6014,36 +6014,49 @@ class LeagueEventProvider extends ChangeNotifier {
       return nobodySaved;
     }
 
-    // Built before the update below clears the players' own rounds, and
-    // before another event can be opened.
+    // Built before the players' own rounds are cleared below, and before
+    // another event can be opened.
     final List<_PlayerStatsRound> statsRounds = _bracketStatsRoundsFor(
       side1,
       side2,
       roundIndex,
     );
 
-    await event.update(
-      _bracketPersistenceService.buildRoundCleanupUpdates(
-        roundIndex: roundIndex,
-        side1: side1,
-        side2: side2,
-      ),
-    );
-    await _propagateBracketWinnerToNextMatch(
-      roundIndex: roundIndex,
-      matchId: matchId,
-      winnerId: winnerId,
-      side1: side1,
-      side2: side2,
-    );
-    await syncBracketProgressionFromMatches();
-    return _saveBracketStatsRounds(
+    // First, as nothing else on the way can make up for it if it's missed.
+    final List<String> notSaved = await _saveBracketStatsRounds(
       statsRounds,
       event: event,
       eventPlayers: eventPlayers,
       roundIndex: roundIndex,
       matchId: matchId,
     );
+
+    Future<void> moveOn() async {
+      await event.update(
+        _bracketPersistenceService.buildRoundCleanupUpdates(
+          roundIndex: roundIndex,
+          side1: side1,
+          side2: side2,
+        ),
+      );
+      await _propagateBracketWinnerToNextMatch(
+        roundIndex: roundIndex,
+        matchId: matchId,
+        winnerId: winnerId,
+        side1: side1,
+        side2: side2,
+      );
+      await syncBracketProgressionFromMatches();
+    }
+
+    try {
+      await moveOn().timeout(_roundSaveTimeout);
+    } catch (error) {
+      // Confirming again is safe, and does what is left.
+      _log('winner of match $matchId not moved on: $error');
+      return nobodySaved;
+    }
+    return notSaved;
   }
 
   Future<void> _propagateBracketWinnerToNextMatch({
@@ -6142,7 +6155,10 @@ class LeagueEventProvider extends ChangeNotifier {
   /// shows what is stored rather than the score that was refused.
   Future<void> _reloadBracketMatches(DatabaseReference event) async {
     try {
-      final DataSnapshot snapshot = await event.child('matches').get();
+      final DataSnapshot snapshot = await event
+          .child('matches')
+          .get()
+          .timeout(_roundSaveTimeout);
       final CornholeMatchService? service = _cornholeService;
       if (service == null || !identical(event, eventRef)) return;
       matchesPerRound = service.parseMatches(snapshot.value);

@@ -16,6 +16,13 @@ class FakeEventDatabase {
   /// Throws when a write is turned down, as the rules would.
   void Function(String path, Object? value)? rules;
 
+  /// True for a path the server never answers about, as without a connection.
+  bool Function(String path)? unanswered;
+
+  Future<void> _answer(String path) => unanswered?.call(path) ?? false
+      ? Completer<void>().future
+      : Future<void>.value();
+
   int _pushed = 0;
 
   /// Paths written to.
@@ -106,7 +113,10 @@ class _FakeRef extends Fake implements DatabaseReference {
       _FakeRef(_db, path.isEmpty ? child : '$path/$child');
 
   @override
-  Future<DataSnapshot> get() async => _FakeSnapshot(_db.read(path));
+  Future<DataSnapshot> get() async {
+    await _db._answer(path);
+    return _FakeSnapshot(_db.read(path));
+  }
 
   @override
   Stream<DatabaseEvent> get onValue async* {
@@ -121,6 +131,9 @@ class _FakeRef extends Fake implements DatabaseReference {
 
   @override
   Future<void> update(Map<String, Object?> value) async {
+    for (final String k in value.keys) {
+      await _db._answer('$path/$k');
+    }
     // All or nothing.
     value.forEach((String k, Object? v) => _db.rules?.call('$path/$k', v));
     value.forEach((String k, Object? v) => _db.write('$path/$k', v));

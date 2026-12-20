@@ -312,6 +312,29 @@ void main() {
     expect(field('statsSaved/0/m-A01/Ada'), true);
   });
 
+  testWidgets('a connection lost after Confirm still saves the statistics', (
+    tester,
+  ) async {
+    final LeagueEventProvider ada = phone(statistics: true);
+    await score(ada, 'Ada', _played(4));
+    await score(ada, 'Bo', _played(2));
+    // The players' own rounds are cleared right after the match is stored.
+    db.unanswered = (String path) => path.contains('_players/');
+
+    List<String>? notSaved;
+    confirm(ada, <String>['Ada', 'Bo']).then((List<String> r) => notSaved = r);
+    await tester.pump(const Duration(minutes: 1));
+
+    expect(notSaved, <String>['Ada', 'Bo']);
+    expect(field('matches/0/m-A01/finished'), true);
+    expect((field('_dgputt2/Ada')! as Map).length, 1);
+
+    db.unanswered = null;
+    expect(await confirm(ada, <String>['Ada', 'Bo']), isEmpty);
+    expect(field('matches/1/m-B01/player1/uid'), 'Ada');
+    expect((field('_dgputt2/Ada')! as Map).length, 1);
+  });
+
   test('moving a winner on never writes other matches', () async {
     final LeagueEventProvider ada = phone();
     db

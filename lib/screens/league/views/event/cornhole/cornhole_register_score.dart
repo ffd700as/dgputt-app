@@ -1273,15 +1273,21 @@ class _CornholeRegisterScoreState extends State<CornholeRegisterScore> {
       final String winnerUid = winner['uid']?.toString() ?? '';
 
       if (saved['finished'] == true && winnerUid.isNotEmpty) {
-        await _propagateWinnerToNextMatch(
-          roundIndex: roundIndex,
-          currentMatchKey: currentMatchKey,
-          currentMatchId: currentMatchId,
-          currentShortId: currentShortId,
-          winnerUid: winnerUid,
-          winnerName: winner['displayName']?.toString() ?? '',
-          winnerMembers: _normalizeWinnerMembers(winner['members']),
-        );
+        try {
+          await _propagateWinnerToNextMatch(
+            roundIndex: roundIndex,
+            currentMatchKey: currentMatchKey,
+            currentMatchId: currentMatchId,
+            currentShortId: currentShortId,
+            winnerUid: winnerUid,
+            winnerName: winner['displayName']?.toString() ?? '',
+            winnerMembers: _normalizeWinnerMembers(winner['members']),
+          ).timeout(_saveTimeout);
+        } catch (e) {
+          // The match itself is saved. Every phone following the event moves
+          // winners on, and Finish does it again.
+          _bp('winner not moved on: $e');
+        }
       }
 
       syncActiveMatch();
@@ -2770,13 +2776,14 @@ class _CornholeRegisterScoreState extends State<CornholeRegisterScore> {
           activeMatch?.editingScore = false;
         });
       }
-      if (_ep.eventRef != null) {
-        await _ep.syncBracketProgressionFromMatches();
-      }
-
       if (!mounted) return;
 
       if (_ep.eventRef != null) {
+        // Runs beside the statistics, which must not wait for it.
+        final Future<void> movingOn = _ep
+            .syncBracketProgressionFromMatches()
+            .timeout(_saveTimeout)
+            .catchError((Object e) => _bp('winner not moved on: $e'));
         final int roundIndex = _currentMatchRoundIndex();
         final String? uid1 = activeMatch?.player1['uid'] as String?;
         final String? uid2 = activeMatch?.player2['uid'] as String?;
@@ -2814,6 +2821,7 @@ class _CornholeRegisterScoreState extends State<CornholeRegisterScore> {
             }
           }
         }
+        await movingOn;
       }
     } catch (e) {
       _bp('finishGame error: $e');
