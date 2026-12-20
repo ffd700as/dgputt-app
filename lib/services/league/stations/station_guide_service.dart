@@ -16,12 +16,64 @@ class WinConditionSign {
   final String text;
 }
 
+/// The putts at a station as a row of putters, with what each make is
+/// worth, the bonuses and the most points the station gives.
+class PuttRow {
+  const PuttRow({
+    required this.values,
+    this.firstBonus,
+    this.lastBonus,
+    this.allBonus,
+    this.max,
+  });
+
+  /// One per putt: what a make is worth, or empty when not played for
+  /// points.
+  final List<String> values;
+  final int? firstBonus;
+  final int? lastBonus;
+  final int? allBonus;
+
+  /// Most points at the station, or null when not played for points.
+  final int? max;
+
+  int get putts => values.length;
+}
+
+/// Where a Gauntlet attempt takes the player.
+enum GauntletMove { onward, finish, stay, back, toStart }
+
+/// One outcome of a Gauntlet attempt: [made] putters to show as made and
+/// what happens, such as "2 or more: on to S4".
+class GauntletRule {
+  const GauntletRule({
+    required this.made,
+    required this.move,
+    required this.text,
+  });
+
+  final int made;
+  final GauntletMove move;
+  final String text;
+}
+
+/// A line under the putters about what the numbers don't say, with the
+/// win condition's symbol when it has one.
+class StationNote {
+  const StationNote(this.text, {this.symbol});
+
+  final String text;
+  final WinConditionSymbol? symbol;
+}
+
 /// Everything a player at a station needs to know to play it.
 class StationGuide {
   const StationGuide({
     required this.title,
-    required this.whatToDo,
-    required this.items,
+    required this.putts,
+    this.gauntletRules = const <GauntletRule>[],
+    this.notes = const <StationNote>[],
+    this.items = const <EventAboutItem>[],
     this.description,
     this.distance,
     this.elevatedBasket = false,
@@ -32,13 +84,18 @@ class StationGuide {
   /// "S1", or "S1 · Uphill" with the station's own label.
   final String title;
 
-  /// What the player does here, in this round's win condition.
-  final String whatToDo;
+  /// The putts, with their points when played for points.
+  final PuttRow putts;
+
+  /// Gauntlet: what it takes to move on, and when the player goes back.
+  final List<GauntletRule> gauntletRules;
+
+  final List<StationNote> notes;
 
   /// The admin's own text about the station, if any.
   final String? description;
 
-  /// Distance, putts, points, bonuses and tags: only what applies.
+  /// The tags the drawing doesn't show.
   final List<EventAboutItem> items;
 
   /// "7 m" in the viewer's unit, or null when the station has no distance.
@@ -145,6 +202,8 @@ class StationGuideService {
   /// Guide to station [index] (0 = S1). [sequence] is the page played, which
   /// sets the distance in a Survival that steps it up every time. A
   /// [tieBreak] has the station's putts and points per make, nothing else.
+  ///
+  /// The distance is in the drawing, so nothing here repeats it.
   StationGuide guide(
     FormatConfig cfg,
     int index,
@@ -157,124 +216,183 @@ class StationGuideService {
         cfg.isIncreasingSurvival && !tieBreak && sequence != null
         ? cfg.stationAtSequence(sequence)
         : base;
-    final String? distance = cfg.stationDistanceText(played, standardDistances);
+    final List<String> otherTags = <String>[
+      for (final String tag in base.tags)
+        if (!drawingTags.any((String d) => _has(<String>[tag], d))) tag.trim(),
+    ];
     return StationGuide(
       title: EventAboutService.stationTitle(base, index),
-      whatToDo: _whatToDo(cfg, base, distance, tieBreak),
+      putts: _puttRow(cfg, index, tieBreak),
+      gauntletRules: cfg.roundEnd == RoundEnd.gauntlet && !tieBreak
+          ? gauntletRules(cfg, index)
+          : const <GauntletRule>[],
+      notes: _notes(cfg, tieBreak),
       description: base.description,
-      distance: distance,
+      distance: cfg.stationDistanceText(played, standardDistances),
       elevatedBasket: _has(base.tags, _elevated),
       ground: _ground(base.tags),
       obstacle: _has(base.tags, _obstacle),
       items: <EventAboutItem>[
-        if (distance != null)
-          EventAboutItem(
-            'Distance',
-            distance,
-            note: cfg.isIncreasingSurvival && !tieBreak
-                ? 'Longer every time the station is played.'
-                : null,
-          ),
-        EventAboutItem(
-          'Putts',
-          cfg.isLosePutts && !tieBreak ? 'All you have left' : '${base.putts}',
-        ),
-        // Survival, Time and Gauntlet are not played for points.
-        if (!cfg.onePointPerHit) ..._points(cfg, index, tieBreak),
-        if (base.tags.isNotEmpty) EventAboutItem('Tags', base.tags.join(', ')),
+        if (otherTags.isNotEmpty) EventAboutItem('Tags', otherTags.join(', ')),
       ],
     );
   }
 
-  static String _whatToDo(
-    FormatConfig cfg,
-    StationDef s,
-    String? distance,
-    bool tieBreak,
-  ) {
-    final String from = distance == null ? '' : ' from $distance';
-    final String take = 'Take ${_count(s.putts, 'putt')}$from.';
-    if (tieBreak) return 'Tie-break on the last station. $take';
-    switch (cfg.roundEnd) {
-      case RoundEnd.allStations:
-        if (cfg.isByMakes) {
-          return '$take The number you make decides your next station.';
-        }
-        if (cfg.isTimeLimit) {
-          return '$take Putts released before time runs out count.';
-        }
-        return take;
-      case RoundEnd.targetScore:
-        return cfg.isExactTarget
-            ? '$take Close to the target you may get fewer putts.'
-            : take;
-      case RoundEnd.survival:
-        final String cost = cfg.usesWord
-            ? 'Every miss is a letter of ${cfg.horseWord}.'
-            : 'Every miss costs a life.';
-        return switch (cfg.survivalPutting) {
-          SurvivalPutting.fixedPutts => '$take $cost',
-          SurvivalPutting.makeAll =>
-            'Keep putting$from until you have made ${s.putts}. $cost',
-          SurvivalPutting.losePutts =>
-            'Take every putt you have left$from. The ones you miss are gone '
-                'next time.',
-        };
-      case RoundEnd.time:
-        return cfg.missPenaltySeconds == 0
-            ? '$take Be quick: lowest time wins.'
-            : '$take Be quick, but every miss adds '
-                  '${_count(cfg.missPenaltySeconds, 'second')}.';
-      case RoundEnd.gauntlet:
-        final int needed = cfg.gauntletMakesNeeded(s);
-        return needed >= s.putts
-            ? '$take Make ${s.putts == 1 ? 'it' : 'them all'} to clear the '
-                  'station.'
-            : '$take Make at least $needed to clear the station.';
-    }
-  }
-
-  static List<EventAboutItem> _points(
-    FormatConfig cfg,
-    int index,
-    bool tieBreak,
-  ) {
+  static PuttRow _puttRow(FormatConfig cfg, int index, bool tieBreak) {
     final StationDef s = cfg.stations[index];
+    // Survival, Time and Gauntlet are not played for points.
+    if (cfg.onePointPerHit) {
+      return PuttRow(values: List<String>.filled(s.putts, ''));
+    }
     if (tieBreak) {
       // As scored: at least one point per make, and no bonuses.
-      return <EventAboutItem>[
-        EventAboutItem('Points per make', '${s.weight <= 0 ? 1 : s.weight}'),
-      ];
+      final int w = s.weight <= 0 ? 1 : s.weight;
+      return PuttRow(
+        values: List<String>.filled(s.putts, '$w'),
+        max: w * s.putts,
+      );
     }
     final StationPointsRules p = s.points;
     final bool escalating = p.scoring == StationScoring.escalating;
     // The putts at the buzzer can be fewer than the station's, so a time
     // limit has no bonuses.
     final bool bonuses = p.bonusesAllowed && !cfg.isTimeLimit;
-    return <EventAboutItem>[
-      if (escalating)
-        EventAboutItem(
-          'Points per make',
-          'Escalating',
-          note: s.putts > 1
-              ? '1st make ${_count(s.weight, 'point')}, 2nd make '
-                    '${s.weight * 2}, and so on.'
-              : null,
-        )
-      else
-        EventAboutItem('Points per make', '${s.weight}'),
-      if (bonuses && p.firstBonus.enabled)
-        EventAboutItem('First putt made', '+${p.firstBonus.points}'),
-      if (bonuses && p.lastBonus.enabled)
-        EventAboutItem('Last putt made', '+${p.lastBonus.points}'),
-      if (bonuses && p.allBonus.enabled)
-        EventAboutItem('Every putt made', '+${p.allBonus.points}'),
-      EventAboutItem(
-        'Most points here',
-        '${cfg.stationPointsAt(index, s.putts, madeMask: (1 << s.putts) - 1)}',
-      ),
+    int? bonus(StationBonus b) => bonuses && b.enabled ? b.points : null;
+    return PuttRow(
+      values: <String>[
+        for (int k = 1; k <= s.putts; k++)
+          '${escalating ? s.weight * k : s.weight}',
+      ],
+      firstBonus: bonus(p.firstBonus),
+      lastBonus: bonus(p.lastBonus),
+      allBonus: bonus(p.allBonus),
+      max: cfg.stationPointsAt(index, s.putts, madeMask: (1 << s.putts) - 1),
+    );
+  }
+
+  static List<StationNote> _notes(FormatConfig cfg, bool tieBreak) {
+    if (tieBreak) {
+      return const <StationNote>[StationNote('Tie-break on the last station.')];
+    }
+    switch (cfg.roundEnd) {
+      case RoundEnd.allStations:
+        return <StationNote>[
+          if (cfg.isByMakes)
+            const StationNote('What you make decides your next station.'),
+          if (cfg.isTimeLimit)
+            const StationNote(
+              'Putts released before time runs out count.',
+              symbol: WinConditionSymbol.hourglass,
+            ),
+        ];
+      case RoundEnd.targetScore:
+        return <StationNote>[
+          if (cfg.isExactTarget)
+            const StationNote(
+              'Close to the target you may get fewer putts.',
+              symbol: WinConditionSymbol.bullseye,
+            ),
+        ];
+      case RoundEnd.survival:
+        return <StationNote>[
+          switch (cfg.survivalPutting) {
+            SurvivalPutting.losePutts => const StationNote(
+              'A missed putt is gone next time.',
+              symbol: WinConditionSymbol.heart,
+            ),
+            _ when cfg.usesWord => const StationNote('A miss is a letter.'),
+            _ => const StationNote(
+              'A miss costs a life.',
+              symbol: WinConditionSymbol.heart,
+            ),
+          },
+          if (cfg.survivalPutting == SurvivalPutting.makeAll)
+            const StationNote('Keep putting until you have made them all.'),
+          if (cfg.isIncreasingSurvival)
+            const StationNote('Longer every time the station is played.'),
+        ];
+      case RoundEnd.time:
+        return <StationNote>[
+          StationNote(
+            cfg.missPenaltySeconds == 0
+                ? 'Be quick.'
+                : 'Be quick, but every miss costs time.',
+            symbol: WinConditionSymbol.stopwatch,
+          ),
+        ];
+      case RoundEnd.gauntlet:
+        return const <StationNote>[];
+    }
+  }
+
+  /// What each number of makes at Gauntlet station [index] leads to, most
+  /// makes first, with makes that lead to the same place on one line. A
+  /// there-and-back round can be played in either direction, so it names
+  /// no station it can't know.
+  List<GauntletRule> gauntletRules(FormatConfig cfg, int index) {
+    final StationDef s = cfg.stations[index];
+    final int putts = s.putts;
+    final int need = cfg.gauntletMakesNeeded(s);
+    final int top = cfg.stations.length - 1;
+    final bool both = cfg.gauntletThereAndBack;
+    String st(int i) => 'S${i + 1}';
+
+    (GauntletMove, String) outcome(int made) {
+      if (made >= need) {
+        if (index == top && (!both || top == 0)) {
+          return (GauntletMove.finish, 'done');
+        }
+        if (index == top) {
+          return (GauntletMove.onward, 'turn back to ${st(top - 1)}');
+        }
+        if (both) return (GauntletMove.onward, 'on to the next station');
+        return (GauntletMove.onward, 'on to ${st(index + 1)}');
+      }
+      final GauntletMiss rule = cfg.gauntletAfterMiss;
+      if (made == 0 && rule == GauntletMiss.backToStart && index > 0) {
+        return (GauntletMove.toStart, 'back to S1');
+      }
+      if ((made == 0 && rule == GauntletMiss.backOne) ||
+          (made == 1 && rule == GauntletMiss.backToStart)) {
+        if (both) return (GauntletMove.back, 'back one station');
+        if (index > 0) return (GauntletMove.back, 'back to ${st(index - 1)}');
+      }
+      return (GauntletMove.stay, 'try ${st(index)} again');
+    }
+
+    // Runs of makes, from all made down to none, with the same outcome.
+    final List<(int, int, GauntletMove, String)> runs =
+        <(int, int, GauntletMove, String)>[];
+    for (int made = putts; made >= 0; made--) {
+      final (GauntletMove move, String text) = outcome(made);
+      if (runs.isNotEmpty && runs.last.$4 == text) {
+        final (int _, int hi, GauntletMove m, String t) = runs.last;
+        runs.last = (made, hi, m, t);
+      } else {
+        runs.add((made, made, move, text));
+      }
+    }
+    return <GauntletRule>[
+      for (final (int i, (int lo, int hi, GauntletMove move, String text))
+          in runs.indexed)
+        GauntletRule(
+          // A clearing line shows the fewest makes that do it, the others
+          // the most.
+          made: hi >= need ? lo : hi,
+          move: move,
+          text: '${_makes(lo, hi, putts, last: i == runs.length - 1)}: $text',
+        ),
     ];
   }
 
-  static String _count(int n, String unit) => '$n $unit${n == 1 ? '' : 's'}';
+  static String _makes(int lo, int hi, int putts, {required bool last}) {
+    if (lo == hi) {
+      if (hi == putts) return putts == 1 ? 'Make it' : 'Make all $putts';
+      if (hi == 0) return putts == 1 ? 'Miss' : 'Miss all';
+      return 'Make $hi';
+    }
+    if (hi == putts) return '$lo or more';
+    if (lo == 0) return last ? 'Otherwise' : 'Make $hi or fewer';
+    return 'Make $lo to $hi';
+  }
 }

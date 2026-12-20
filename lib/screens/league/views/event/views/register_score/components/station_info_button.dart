@@ -5,12 +5,14 @@ import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/models/format_config.dart';
 import 'package:dgputt/screens/league/views/event/views/about/widgets/about_item_row.dart';
 import 'package:dgputt/screens/league/views/event/views/register_score/components/station_drawing.dart';
+import 'package:dgputt/screens/league/views/event/views/register_score/components/station_infographic.dart';
 import 'package:dgputt/services/league/event_about_service.dart';
 import 'package:dgputt/services/league/stations/station_guide_service.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The "i" in score entry: opens a guide to the station on screen, with
-/// what to do, the admin's description, its details and how the round works.
+/// its drawing, the putts and what they are worth, the admin's description
+/// and how the round works.
 class StationInfoButton extends StatelessWidget {
   const StationInfoButton({
     super.key,
@@ -112,9 +114,9 @@ class _GuideCard extends StatelessWidget {
           sign: sign,
         ),
         const VerticalGap.medium(),
-        AppText.body(guide.whatToDo),
+        StationInfographic(guide: guide),
         if (guide.description != null) ...[
-          const VerticalGap.small(),
+          const VerticalGap.medium(),
           AppText.body(guide.description!),
         ],
         for (final EventAboutItem item in guide.items) ...[

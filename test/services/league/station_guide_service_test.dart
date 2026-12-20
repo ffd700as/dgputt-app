@@ -16,14 +16,20 @@ Map<String, String> _items(StationGuide g) => {
   for (final i in g.items) i.label: i.value,
 };
 
+List<String> _notes(StationGuide g) => [for (final n in g.notes) n.text];
+
+List<(int, GauntletMove, String)> _rules(FormatConfig cfg, int index) => [
+  for (final r in _service.gauntletRules(cfg, index)) (r.made, r.move, r.text),
+];
+
 void main() {
-  test('Score: everything about the station', () {
+  test('Score: putts, points, bonuses and the most points', () {
     final g = _service.guide(
       _cfg(
         _plain
             .copyWith(
               labelOverride: 'Uphill',
-              tags: ['Elevated', 'Obstacle'],
+              tags: ['Elevated', 'Obstacle', 'Left hand'],
               points: const StationPointsRules(
                 firstBonus: StationBonus(enabled: true, points: 1),
                 allBonus: StationBonus(enabled: true, points: 5),
@@ -35,31 +41,30 @@ void main() {
       _meters,
     );
     expect(g.title, 'S1 · Uphill');
-    expect(g.whatToDo, 'Take 3 putts from 5 m.');
     expect(g.description, 'Kneel down');
     expect(g.distance, '5 m');
     expect(g.elevatedBasket, isTrue);
     expect(g.obstacle, isTrue);
     expect(g.ground, StationGround.flat);
-    expect(_items(g), {
-      'Distance': '5 m',
-      'Putts': '3',
-      'Points per make': '2',
-      'First putt made': '+1',
-      'Every putt made': '+5',
-      'Most points here': '12',
-      'Tags': 'Elevated, Obstacle',
-    });
+    expect(g.putts.values, ['2', '2', '2']);
+    expect(g.putts.firstBonus, 1);
+    expect(g.putts.lastBonus, isNull);
+    expect(g.putts.allBonus, 5);
+    expect(g.putts.max, 12);
+    expect(g.notes, isEmpty);
+    expect(g.gauntletRules, isEmpty);
+    // The drawing shows the distance and its own tags.
+    expect(_items(g), {'Tags': 'Left hand'});
   });
 
   test('a station without a distance leaves it out', () {
     final cfg = _cfg(_plain.copyWith(putts: 1))
         .copyWith(distanceMode: StationDistanceMode.none);
     final g = _service.guide(cfg, 0, _meters);
-    expect(g.whatToDo, 'Take 1 putt.');
     expect(g.distance, isNull);
     expect(g.elevatedBasket, isFalse);
-    expect(_items(g).containsKey('Distance'), isFalse);
+    expect(g.putts.values, ['2']);
+    expect(g.items, isEmpty);
   });
 
   test('uphill and downhill tags set the ground, both cancel out', () {
@@ -173,9 +178,8 @@ void main() {
       0,
       _meters,
     );
-    expect(_items(g)['Points per make'], 'Escalating');
-    // 2 + 4 + 6.
-    expect(_items(g)['Most points here'], '12');
+    expect(g.putts.values, ['2', '4', '6']);
+    expect(g.putts.max, 12);
   });
 
   test('a time limit has no bonuses', () {
@@ -186,9 +190,10 @@ void main() {
         ),
       ),
     ).copyWith(timeLimitSeconds: 60);
-    final items = _items(_service.guide(cfg, 0, _meters));
-    expect(items.containsKey('Every putt made'), isFalse);
-    expect(items['Most points here'], '6');
+    final g = _service.guide(cfg, 0, _meters);
+    expect(g.putts.allBonus, isNull);
+    expect(g.putts.max, 6);
+    expect(_notes(g), ['Putts released before time runs out count.']);
   });
 
   test('Survival: what a miss costs, and no points', () {
@@ -198,11 +203,36 @@ void main() {
       survivalPutting: SurvivalPutting.makeAll,
     );
     final g = _service.guide(cfg, 0, _meters);
+    expect(g.putts.values, ['', '', '']);
+    expect(g.putts.max, isNull);
+    expect(g.notes.first.symbol, WinConditionSymbol.heart);
+    expect(_notes(g), [
+      'A miss costs a life.',
+      'Keep putting until you have made them all.',
+    ]);
     expect(
-      g.whatToDo,
-      'Keep putting from 5 m until you have made 3. Every miss costs a life.',
+      _notes(
+        _service.guide(
+          cfg.copyWith(survivalPutting: SurvivalPutting.losePutts),
+          0,
+          _meters,
+        ),
+      ),
+      ['A missed putt is gone next time.'],
     );
-    expect(_items(g).keys, ['Distance', 'Putts']);
+    expect(
+      _notes(
+        _service.guide(
+          cfg.copyWith(
+            survivalLivesStyle: SurvivalLivesStyle.word,
+            survivalPutting: SurvivalPutting.fixedPutts,
+          ),
+          0,
+          _meters,
+        ),
+      ),
+      ['A miss is a letter.'],
+    );
   });
 
   test('Survival that steps up shows the distance on this page', () {
@@ -211,25 +241,91 @@ void main() {
       survivalIncreasing: true,
       survivalPutting: SurvivalPutting.fixedPutts,
     );
+    final g = _service.guide(cfg, 0, _meters, sequence: 2);
+    expect(g.distance, '7 m');
+    expect(_notes(g), contains('Longer every time the station is played.'));
+  });
+
+  test('Time: be quick, and no number the sign already has', () {
+    final time = _cfg(_plain).copyWith(roundEnd: RoundEnd.time);
     expect(
-      _items(_service.guide(cfg, 0, _meters, sequence: 2))['Distance'],
-      '7 m',
+      _notes(_service.guide(time.copyWith(missPenaltySeconds: 5), 0, _meters)),
+      ['Be quick, but every miss costs time.'],
+    );
+    expect(
+      _notes(_service.guide(time.copyWith(missPenaltySeconds: 0), 0, _meters)),
+      ['Be quick.'],
     );
   });
 
-  test('Gauntlet and Time say what it takes', () {
-    final gauntlet = _cfg(_plain)
-        .copyWith(roundEnd: RoundEnd.gauntlet, gauntletMakesToAdvance: 2);
-    expect(
-      _service.guide(gauntlet, 0, _meters).whatToDo,
-      'Take 3 putts from 5 m. Make at least 2 to clear the station.',
+  group('Gauntlet: what it takes to move on, and when you go back', () {
+    final five = _cfg(_plain).copyWith(
+      roundEnd: RoundEnd.gauntlet,
+      stations: [
+        for (int i = 0; i < 5; i++)
+          StationDef(key: 'S${i + 1}', putts: 3, distanceIndex: 1),
+      ],
+      gauntletMakesToAdvance: 2,
+      gauntletRoute: GauntletRoute.oneWay,
     );
-    final time = _cfg(_plain)
-        .copyWith(roundEnd: RoundEnd.time, missPenaltySeconds: 5);
-    expect(
-      _service.guide(time, 0, _meters).whatToDo,
-      'Take 3 putts from 5 m. Be quick, but every miss adds 5 seconds.',
-    );
+
+    test('back one on a full miss', () {
+      expect(
+        _rules(five.copyWith(gauntletAfterMiss: GauntletMiss.backOne), 2),
+        [
+          (2, GauntletMove.onward, '2 or more: on to S4'),
+          (1, GauntletMove.stay, 'Make 1: try S3 again'),
+          (0, GauntletMove.back, 'Miss all: back to S2'),
+        ],
+      );
+    });
+
+    test('try again, needing all of them', () {
+      final cfg = five.copyWith(
+        gauntletAfterMiss: GauntletMiss.tryAgain,
+        gauntletMakesToAdvance: 0,
+      );
+      expect(_rules(cfg, 2), [
+        (3, GauntletMove.onward, 'Make all 3: on to S4'),
+        (2, GauntletMove.stay, 'Otherwise: try S3 again'),
+      ]);
+    });
+
+    test('back to start', () {
+      expect(
+        _rules(five.copyWith(gauntletAfterMiss: GauntletMiss.backToStart), 2),
+        [
+          (2, GauntletMove.onward, '2 or more: on to S4'),
+          (1, GauntletMove.back, 'Make 1: back to S2'),
+          (0, GauntletMove.toStart, 'Miss all: back to S1'),
+        ],
+      );
+    });
+
+    test('S1 has nowhere to go back to, the last one finishes', () {
+      final cfg = five.copyWith(gauntletAfterMiss: GauntletMiss.backOne);
+      expect(_rules(cfg, 0), [
+        (2, GauntletMove.onward, '2 or more: on to S2'),
+        (1, GauntletMove.stay, 'Otherwise: try S1 again'),
+      ]);
+      expect(_rules(cfg, 4).first, (2, GauntletMove.finish, '2 or more: done'));
+    });
+
+    test('there and back names no station it cannot know', () {
+      final cfg = five.copyWith(
+        gauntletAfterMiss: GauntletMiss.backOne,
+        gauntletRoute: GauntletRoute.thereAndBack,
+      );
+      expect(_rules(cfg, 2).first.$3, '2 or more: on to the next station');
+      expect(_rules(cfg, 2).last.$3, 'Miss all: back one station');
+      expect(_rules(cfg, 4).first.$3, '2 or more: turn back to S4');
+    });
+
+    test('the guide has the rules and no points', () {
+      final g = _service.guide(five, 2, _meters);
+      expect(g.gauntletRules, isNotEmpty);
+      expect(g.putts.max, isNull);
+    });
   });
 
   test('a tie-break has points per make but no bonuses', () {
@@ -241,11 +337,9 @@ void main() {
       ),
     );
     final g = _service.guide(cfg, 0, _meters, tieBreak: true);
-    expect(g.whatToDo, 'Tie-break on the last station. Take 3 putts from 5 m.');
-    expect(_items(g), {
-      'Distance': '5 m',
-      'Putts': '3',
-      'Points per make': '2',
-    });
+    expect(g.putts.values, ['2', '2', '2']);
+    expect(g.putts.allBonus, isNull);
+    expect(g.putts.max, 6);
+    expect(_notes(g), ['Tie-break on the last station.']);
   });
 }

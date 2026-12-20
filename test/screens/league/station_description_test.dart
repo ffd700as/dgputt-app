@@ -10,6 +10,7 @@ import 'package:dgputt/theme/theme.dart';
 import 'package:firebase_core/firebase_core.dart';
 // ignore: depend_on_referenced_packages
 import 'package:firebase_core_platform_interface/test.dart';
+import 'package:dgputt/screens/league/views/event/views/register_score/components/station_infographic.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -207,8 +208,8 @@ void main() {
       await open(tester, _format([_s1, _s2]));
       await tester.tap(info);
       await tester.pumpAndSettle();
-      expect(find.textContaining('Take 2 putts'), findsOneWidget);
-      expect(find.text('Points per make'), findsOneWidget);
+      expect(find.byType(StationInfographic), findsOneWidget);
+      expect(find.text('Max'), findsOneWidget);
       expect(find.text('How the round works'), findsOneWidget);
     });
 
@@ -227,6 +228,7 @@ void main() {
       expect(find.text('Kneel down'), findsOneWidget);
       // The sign is on the first drawing only.
       expect(find.text('Reach S2'), findsOneWidget);
+      expect(find.textContaining('on to S2'), findsOneWidget);
       // Below the fold: each station has its own drawing.
       await tester.scrollUntilVisible(
         find.text('Behind the tree'),

@@ -27,17 +27,9 @@ class WinConditionSignRow extends StatelessWidget {
         ],
       );
     }
-    final colors = context.appColors;
     return Row(
       children: [
-        CustomPaint(
-          size: Size.square(102 * unit),
-          painter: _SymbolPainter(
-            symbol: sign.symbol,
-            ink: colors.textPrimary,
-            accent: colors.primary,
-          ),
-        ),
+        WinConditionSymbolIcon(symbol: sign.symbol, size: 102 * unit),
         SizedBox(width: 10 * unit),
         Expanded(
           child: SizedBox(
@@ -66,6 +58,31 @@ class WinConditionSignRow extends StatelessWidget {
         borderRadius: BorderRadius.circular(10 * unit),
       ),
       child: FittedBox(child: AppText.heading2(letter)),
+    );
+  }
+}
+
+/// A win condition's symbol in the drawing's line style.
+class WinConditionSymbolIcon extends StatelessWidget {
+  const WinConditionSymbolIcon({
+    super.key,
+    required this.symbol,
+    required this.size,
+  });
+
+  final WinConditionSymbol symbol;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    return CustomPaint(
+      size: Size.square(size),
+      painter: _SymbolPainter(
+        symbol: symbol,
+        ink: colors.textPrimary,
+        accent: colors.primary,
+      ),
     );
   }
 }
