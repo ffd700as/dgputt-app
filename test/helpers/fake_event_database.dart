@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -14,6 +16,8 @@ class FakeEventDatabase {
   /// Paths written to.
   final List<String> writes = <String>[];
 
+  final StreamController<void> _changes = StreamController<void>.broadcast();
+
   DatabaseReference get ref => _FakeRef(this, '');
 
   Object? read(String path) {
@@ -29,11 +33,8 @@ class FakeEventDatabase {
     writes.add(path);
     final List<String> keys = _keys(path);
     final Object? stored = _asStored(value);
-    if (keys.isEmpty) {
-      _root = stored;
-      return;
-    }
-    _root = _asStored(_with(_root, keys, stored));
+    _root = keys.isEmpty ? stored : _asStored(_with(_root, keys, stored));
+    _changes.add(null);
   }
 
   static Map<Object?, Object?> _with(
@@ -103,6 +104,14 @@ class _FakeRef extends Fake implements DatabaseReference {
   Future<DataSnapshot> get() async => _FakeSnapshot(_db.read(path));
 
   @override
+  Stream<DatabaseEvent> get onValue async* {
+    yield _FakeDatabaseEvent(await get());
+    await for (final void _ in _db._changes.stream) {
+      yield _FakeDatabaseEvent(await get());
+    }
+  }
+
+  @override
   Future<void> set(Object? value) async => _db.write(path, value);
 
   @override
@@ -139,6 +148,13 @@ class _FakeResult extends Fake implements TransactionResult {
 
   @override
   final bool committed;
+
+  @override
+  final DataSnapshot snapshot;
+}
+
+class _FakeDatabaseEvent extends Fake implements DatabaseEvent {
+  _FakeDatabaseEvent(this.snapshot);
 
   @override
   final DataSnapshot snapshot;

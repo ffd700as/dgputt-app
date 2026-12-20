@@ -22,7 +22,9 @@ import 'package:dgputt/services/compete/rating/player_rating_config.dart';
 import 'package:dgputt/services/compete/rating/player_rating_engine.dart';
 import 'package:dgputt/services/league/bracket_winner_propagation_service.dart';
 import 'package:dgputt/services/league/cornhole_match_end_service.dart';
+import 'package:dgputt/services/league/cornhole_score_sheet.dart';
 import 'package:dgputt/screens/league/views/event/cornhole/components/league_set_card.dart';
+import 'package:dgputt/utils/map_utils.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/foundation.dart';
@@ -142,6 +144,13 @@ class _CornholeRegisterScoreState extends State<CornholeRegisterScore> {
   List<String?> dst = [];
   CornholeMatch? activeMatch;
   final List<_CornholeSetState> _sets = [];
+
+  /// The sets as the database last had them. What differs on screen was
+  /// changed on this phone.
+  CornholeScoreSheet _storedSheet = const CornholeScoreSheet(
+    <int?>[],
+    <int?>[],
+  );
   bool isLoading = false;
   bool matchFinished = false;
   bool get _isAdmin => widget.isAdminOverride || _ep.adminRegisterScoreView;
@@ -193,6 +202,10 @@ class _CornholeRegisterScoreState extends State<CornholeRegisterScore> {
   static const bool _bracketPropDebug = false;
 
   int get _finishedGameInit => 2;
+
+  /// How long a save waits for the database before the player is told. It may
+  /// still land later, which is safe: it works on the match as stored then.
+  static const Duration _saveTimeout = Duration(seconds: 15);
 
   void _updateStandaloneResultFlowState(VoidCallback fn) {
     if (!mounted) return;
@@ -337,44 +350,17 @@ class _CornholeRegisterScoreState extends State<CornholeRegisterScore> {
     final String prevSelectedPlayer = selectedPlayerKey;
     bool autoAdvanceAfterUpdate = false;
 
-    final List<int> player1Sequences = _parseSequence(
-      match.player1['sequences'],
-    );
-    final List<int> player2Sequences = _parseSequence(
-      match.player2['sequences'],
-    );
-
     final bool finishedFlag = match.finished ?? false;
     final bool editingScore = match.editingScore == true;
     final bool localFinished = finishedFlag && !editingScore && !_isAdmin;
-    final List<List<int>> team1MemberSeq = _memberSequencesFromMatch(
-      match.player1,
-    );
-    final List<List<int>> team2MemberSeq = _memberSequencesFromMatch(
-      match.player2,
-    );
-    final bool hasMemberSequences =
-        _isDoubles && team1MemberSeq.isNotEmpty && team2MemberSeq.isNotEmpty;
-
-    final List<_CornholeSetState> newSets = hasMemberSequences
-        ? _buildSetsFromMembers(
-            team1MemberSeq,
-            team2MemberSeq,
-            localFinished,
-            editingScore: editingScore,
-          )
-        : _buildSetsFromSequences(
-            player1Sequences,
-            player2Sequences,
-            localFinished,
-            editingScore: editingScore,
-          );
-
     setState(() {
       _assignPlayerIdentities(match);
+      _storedSheet = _sheetOf(match.player1, match.player2);
       _sets
         ..clear()
-        ..addAll(newSets);
+        ..addAll(
+          _buildSets(_storedSheet, addNext: !localFinished && !editingScore),
+        );
 
       player1Score = _parseScore(match.player1['score']);
       player2Score = _parseScore(match.player2['score']);
@@ -517,56 +503,6 @@ class _CornholeRegisterScoreState extends State<CornholeRegisterScore> {
     return match.first.displayName ?? uid;
   }
 
-  List<int> _parseSequence(dynamic raw) {
-    if (raw == null) return [];
-    if (raw is List) {
-      return raw
-          .map(
-            (value) =>
-                value is int ? value : int.tryParse(value.toString()) ?? 0,
-          )
-          .toList();
-    }
-    if (raw is Map) {
-      final entries = raw.entries.toList()
-        ..sort((a, b) {
-          final int keyA = int.tryParse(a.key.toString()) ?? 0;
-          final int keyB = int.tryParse(b.key.toString()) ?? 0;
-          return keyA.compareTo(keyB);
-        });
-      return entries
-          .map(
-            (entry) => entry.value is int
-                ? entry.value as int
-                : int.tryParse(entry.value.toString()) ?? 0,
-          )
-          .toList();
-    }
-    if (raw is Iterable) {
-      return raw
-          .map(
-            (value) =>
-                value is int ? value : int.tryParse(value.toString()) ?? 0,
-          )
-          .toList();
-    }
-    final parsed = int.tryParse(raw.toString());
-    if (parsed == null) return [];
-    return [parsed];
-  }
-
-  List<List<int>> _memberSequencesFromMatch(Map<String, dynamic> team) {
-    final rawMembers = team['members'];
-    if (rawMembers is! List) return const [];
-    final List<List<int>> sequences = [];
-    for (final m in rawMembers) {
-      if (m is! Map) continue;
-      final memberMap = Map<String, dynamic>.from(m);
-      sequences.add(_parseSequence(memberMap['sequences']));
-    }
-    return sequences;
-  }
-
   int _stableSeedHash(String seed) {
     int hash = 0;
     for (final code in seed.codeUnits) {
@@ -592,128 +528,41 @@ class _CornholeRegisterScoreState extends State<CornholeRegisterScore> {
     return _stableSeedHash(seed) % count;
   }
 
-  List<_CornholeSetState> _buildSetsFromSequences(
-    List<int> player1Sequences,
-    List<int> player2Sequences,
-    bool finished, {
-    bool editingScore = false,
+  /// The sets in a match's two sides.
+  CornholeScoreSheet _sheetOf(
+    Map<String, dynamic> player1,
+    Map<String, dynamic> player2,
+  ) => CornholeScoreSheet.fromMatch(
+    player1: player1,
+    player2: player2,
+    doubles: _isDoubles,
+    startingOffset: _startingMemberOffset,
+  );
+
+  CornholeScoreSheet get _sheetOnScreen => CornholeScoreSheet(
+    <int?>[for (final set in _sets) set.player1Hits],
+    <int?>[for (final set in _sets) set.player2Hits],
+  );
+
+  /// [_refreshStarters] then works out who starts each set.
+  List<_CornholeSetState> _buildSets(
+    CornholeScoreSheet sheet, {
+    required bool addNext,
   }) {
-    final sets = <_CornholeSetState>[];
     _defaultStarter =
         activeMatch?.starterUid != null &&
             activeMatch!.starterUid == activeMatch!.player2['uid']?.toString()
         ? 'player2'
         : 'player1';
-    final int existingRounds = math.max(
-      player1Sequences.length,
-      player2Sequences.length,
-    );
-    String starterForNext = _defaultStarter;
-
-    for (int i = 0; i < existingRounds; i++) {
-      final set = _CornholeSetState(
-        starterKey: starterForNext,
-        player1Hits: i < player1Sequences.length ? player1Sequences[i] : null,
-        player2Hits: i < player2Sequences.length ? player2Sequences[i] : null,
-      );
-      sets.add(set);
-      final String? winner = set.winnerKey(_getPoints);
-      if (winner != null && winner.isNotEmpty) {
-        starterForNext = winner;
-      }
-    }
-
-    if (sets.isEmpty) {
-      sets.add(_CornholeSetState(starterKey: _defaultStarter));
-    } else if (!finished && !editingScore && sets.last.isComplete) {
-      sets.add(_CornholeSetState(starterKey: starterForNext));
-    }
-
-    return sets;
-  }
-
-  List<_CornholeSetState> _buildSetsFromMembers(
-    List<List<int>> team1Sequences,
-    List<List<int>> team2Sequences,
-    bool finished, {
-    bool editingScore = false,
-  }) {
-    final int memberCount = math.max(
-      1,
-      math.max(team1Sequences.length, team2Sequences.length),
-    );
-    _defaultStarter =
-        activeMatch?.starterUid != null &&
-            activeMatch!.starterUid == activeMatch!.player2['uid']?.toString()
-        ? 'player2'
-        : 'player1';
-    int maxSeqLen = 0;
-    for (final seq in team1Sequences) {
-      if (seq.length > maxSeqLen) maxSeqLen = seq.length;
-    }
-    for (final seq in team2Sequences) {
-      if (seq.length > maxSeqLen) maxSeqLen = seq.length;
-    }
-
-    int teamTotalSets(List<List<int>> sequences) {
-      if (sequences.isEmpty) return 0;
-      int maxLen = 0;
-      for (final seq in sequences) {
-        if (seq.length > maxLen) maxLen = seq.length;
-      }
-      if (sequences.length <= 1) return maxLen;
-      return maxLen * sequences.length;
-    }
-
-    final int totalSets = math.max(
-      teamTotalSets(team1Sequences),
-      teamTotalSets(team2Sequences),
-    );
-    final List<_CornholeSetState> sets = [];
-
-    int? hitsForTeamAtSet(
-      List<List<int>> sequences,
-      int setIndex,
-      int memberIndex,
-      int turnIndex,
-    ) {
-      if (sequences.isEmpty) return null;
-      if (sequences.length == 1) {
-        return setIndex < sequences[0].length ? sequences[0][setIndex] : null;
-      }
-      if (memberIndex >= sequences.length) return null;
-      return turnIndex < sequences[memberIndex].length
-          ? sequences[memberIndex][turnIndex]
-          : null;
-    }
-
-    for (int i = 0; i < totalSets; i++) {
-      final int memberIndex = _memberIndexForSet(i, memberCount: memberCount);
-      final int turnIndex = i ~/ memberCount;
-      final int? leftHits = hitsForTeamAtSet(
-        team1Sequences,
-        i,
-        memberIndex,
-        turnIndex,
-      );
-      final int? rightHits = hitsForTeamAtSet(
-        team2Sequences,
-        i,
-        memberIndex,
-        turnIndex,
-      );
-      sets.add(
+    final List<_CornholeSetState> sets = <_CornholeSetState>[
+      for (int i = 0; i < sheet.length; i++)
         _CornholeSetState(
           starterKey: _defaultStarter,
-          player1Hits: leftHits,
-          player2Hits: rightHits,
+          player1Hits: sheet.hits('player1', i),
+          player2Hits: sheet.hits('player2', i),
         ),
-      );
-    }
-
-    if (sets.isEmpty) {
-      sets.add(_CornholeSetState(starterKey: _defaultStarter));
-    } else if (!finished && !editingScore && sets.last.isComplete) {
+    ];
+    if (sets.isEmpty || (addNext && sets.last.isComplete)) {
       sets.add(_CornholeSetState(starterKey: _defaultStarter));
     }
     return sets;
@@ -1086,75 +935,17 @@ class _CornholeRegisterScoreState extends State<CornholeRegisterScore> {
   }
 
   void _calculateScores() {
-    player1Score = 0;
-    player2Score = 0;
-
-    for (final set in _sets) {
-      if (set.player1Hits != null) {
-        player1Score += _getPoints(set.player1Hits!);
-      }
-      if (set.player2Hits != null) {
-        player2Score += _getPoints(set.player2Hits!);
-      }
-    }
+    final CornholeScoreSheet sheet = _sheetOnScreen;
+    player1Score = sheet.score('player1');
+    player2Score = sheet.score('player2');
   }
 
-  int _getPoints(int hits) {
-    switch (hits) {
-      case 0:
-        return 0;
-      case 1:
-        return 1;
-      case 2:
-        return 3;
-      default:
-        return 0;
-    }
-  }
+  int _getPoints(int hits) => CornholeScoreSheet.pointsFor(hits);
 
-  List<int> _sequenceFor(String player) {
-    final List<int> sequence = [];
-    for (final set in _sets) {
-      final int? hits = player == 'player1' ? set.player1Hits : set.player2Hits;
-      if (hits == null) break;
-      sequence.add(hits);
-    }
-    return sequence;
-  }
-
-  List<int> _sequenceForMember(String player, int memberIndex) {
-    final List<int> sequence = [];
-    final List<Map<String, dynamic>> members = player == 'player1'
-        ? _team1Members
-        : _team2Members;
-    final bool singleMember = members.length <= 1;
-    for (int i = 0; i < _sets.length; i++) {
-      if (!singleMember &&
-          _memberIndexForSet(i, memberCount: _teamMemberCount) != memberIndex) {
-        continue;
-      }
-      final _CornholeSetState set = _sets[i];
-      final int? hits = player == 'player1' ? set.player1Hits : set.player2Hits;
-      if (hits == null) break;
-      sequence.add(hits);
-    }
-    return sequence;
-  }
-
-  int _completedSetCount() {
-    int count = 0;
-    for (final set in _sets) {
-      if (set.isComplete) count++;
-    }
-    return count;
-  }
-
-  bool _canResolveWinnerForCurrentSetVolume() {
+  bool _canResolveWinnerAfter(int completedSets) {
     if (!_isDoublesMatch || _isSoloVsTeamMatch) return true;
-    final int completedSets = _completedSetCount();
-    final int cycleSize = math.max(1, _teamMemberCount);
-    if (completedSets == 0) return false;
-    return completedSets % cycleSize == 0;
+    return completedSets > 0 &&
+        completedSets % math.max(1, _teamMemberCount) == 0;
   }
 
   int? _configuredMaxSets() {
@@ -1174,29 +965,25 @@ class _CornholeRegisterScoreState extends State<CornholeRegisterScore> {
 
   /// 'player1' or 'player2' for the winner, [_drawKey] for a draw, or null
   /// while the match goes on.
-  String? _checkMatchOver() {
-    final bool hasIncompleteSet = _sets.any(
-      (set) => !set.isComplete && !set.isEmpty,
-    );
-    if (hasIncompleteSet) {
-      return null;
-    }
+  String? _checkMatchOver() =>
+      _resultOf(_sheetOnScreen, suddenDeath: activeMatch?.suddenDeath == true);
+
+  String? _resultOf(CornholeScoreSheet sheet, {required bool suddenDeath}) {
+    if (sheet.hasHalfSet) return null;
 
     // In doubles, do not determine match winner until every active teammate
     // has thrown the same number of sets (e.g. 2v2 => resolve after 2, 4, 6...).
-    if (!_canResolveWinnerForCurrentSetVolume()) {
-      return null;
-    }
+    if (!_canResolveWinnerAfter(sheet.completedSets)) return null;
 
     final CornholeMatchEnd? end = CornholeMatchEndService.resolve(
-      player1Score: player1Score,
-      player2Score: player2Score,
+      player1Score: sheet.score('player1'),
+      player2Score: sheet.score('player2'),
       pointsToWin: maxPoints,
       winByTwo: _ep.activeEvent?.winByTwo ?? false,
-      suddenDeath: activeMatch?.suddenDeath == true,
+      suddenDeath: suddenDeath,
       drawsAllowed: _drawsAllowed,
       maxSets: _configuredMaxSets(),
-      completedSets: _completedSetCount(),
+      completedSets: sheet.completedSets,
     );
     return switch (end) {
       CornholeMatchEnd.player1 => 'player1',
@@ -1206,12 +993,95 @@ class _CornholeRegisterScoreState extends State<CornholeRegisterScore> {
     };
   }
 
+  /// What a match stores for [sheet], keyed by path below the match.
+  Map<String, dynamic> _scoreUpdates(
+    CornholeScoreSheet sheet, {
+    required String? result,
+    required Map<String, dynamic> player1,
+    required Map<String, dynamic> player2,
+    required bool suddenDeath,
+    required bool editingScore,
+    required bool finished,
+  }) {
+    final Map<String, dynamic> updates = <String, dynamic>{
+      'startingMemberOffset': _startingMemberOffset,
+      'suddenDeath': suddenDeath,
+      'draw': !editingScore && result == _drawKey,
+      'editingScore': editingScore,
+      'finished': finished,
+      'started': true,
+    };
+    for (final (String key, Map<String, dynamic> side, Map<String, dynamic> opp)
+        in [('player1', player1, player2), ('player2', player2, player1)]) {
+      updates['$key/sequences'] = sheet.sequence(key);
+      updates['$key/score'] = sheet.score(key);
+      updates['$key/winner'] =
+          !editingScore && (opp['uid'] == 'BYE' || result == key);
+      if (!_isDoublesMatch) continue;
+      final List<Map<String, dynamic>> members = _normalizeMembers(side);
+      updates['$key/members'] = <Map<String, dynamic>>[
+        for (int i = 0; i < members.length; i++)
+          <String, dynamic>{
+            ...members[i],
+            'sequences': sheet.memberSequence(
+              key,
+              i,
+              members: members.length,
+              teamSize: _teamMemberCount,
+              startingOffset: _startingMemberOffset,
+            ),
+          },
+      ];
+    }
+    return updates;
+  }
+
+  /// [match] with [updates] from [_scoreUpdates] made.
+  static Map<String, dynamic> _withUpdates(
+    Map<String, dynamic> match,
+    Map<String, dynamic> updates,
+  ) {
+    final Map<String, dynamic> out = <String, dynamic>{...match};
+    updates.forEach((String path, dynamic value) {
+      final List<String> keys = path.split('/');
+      if (keys.length == 1) {
+        out[path] = value;
+        return;
+      }
+      out[keys.first] = <String, dynamic>{
+        ..._sideMap(out[keys.first]),
+        keys.last: value,
+      };
+    });
+    return out;
+  }
+
+  static Map<String, dynamic> _sideMap(Object? raw) =>
+      raw is Map ? convertKeysToStrings(raw) : <String, dynamic>{};
+
+  void _showUndecided() {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: AppText.bodySmall(
+          _drawsAllowed
+              ? 'Match can only be finished with a winner or a draw.'
+              : 'Match can only be finished when a winning result is defined.',
+        ),
+      ),
+    );
+  }
+
   Future<bool> _updateMatchInFirebase({
     bool finished = false,
     bool editingScore = false,
     String? standaloneStatusOverride,
     bool syncLocalState = true,
   }) async {
+    // Taken before anything is awaited: a score arriving from another phone
+    // rebuilds the sets on screen.
+    final CornholeScoreSheet before = _storedSheet;
+    final CornholeScoreSheet now = _sheetOnScreen;
     final int roundIndex = _currentMatchRoundIndex();
     final String currentMatchId = activeMatch?.id?.toString() ?? '';
     final String? currentShortId = activeMatch?.shortId?.toString();
@@ -1233,19 +1103,11 @@ class _CornholeRegisterScoreState extends State<CornholeRegisterScore> {
       }
       return false;
     }
-    String? resolvedWinner = editingScore ? null : _checkMatchOver();
-    if (finished && (resolvedWinner == null || resolvedWinner.isEmpty)) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: AppText.bodySmall(
-              _drawsAllowed
-                  ? 'Match can only be finished with a winner or a draw.'
-                  : 'Match can only be finished when a winning result is defined.',
-            ),
-          ),
-        );
-      }
+    final String? resolvedWinner = editingScore
+        ? null
+        : _resultOf(now, suddenDeath: activeMatch?.suddenDeath == true);
+    if (widget.standaloneMode && finished && resolvedWinner == null) {
+      _showUndecided();
       return false;
     }
     final String uid1 = activeMatch?.player1['uid']?.toString() ?? '';
@@ -1254,58 +1116,43 @@ class _CornholeRegisterScoreState extends State<CornholeRegisterScore> {
         activeMatch?.player1['displayName']?.toString() ?? player1Name;
     final String name2 =
         activeMatch?.player2['displayName']?.toString() ?? player2Name;
-    final bool player1Winner =
-        !editingScore &&
-        (uid2 == 'BYE' ||
-            (resolvedWinner != null && resolvedWinner == 'player1'));
-    final bool player2Winner =
-        !editingScore &&
-        (uid1 == 'BYE' ||
-            (resolvedWinner != null && resolvedWinner == 'player2'));
-    final bool isDraw = !editingScore && resolvedWinner == _drawKey;
     final bool persistedFinished = widget.standaloneMode
         ? (finished && !editingScore)
         : (matchFinished || finished);
     final String persistedStatus =
         standaloneStatusOverride ?? (persistedFinished ? 'finished' : 'active');
 
-    Map<String, dynamic> updates = {
-      'player1/sequences': _sequenceFor('player1'),
-      'player2/sequences': _sequenceFor('player2'),
-      'player1/score': player1Score,
-      'player2/score': player2Score,
-      'player1/winner': player1Winner,
-      'player2/winner': player2Winner,
-      'startingMemberOffset': _startingMemberOffset,
-      'suddenDeath': activeMatch?.suddenDeath ?? false,
-      'draw': isDraw,
-      'editingScore': editingScore,
-      'finished': persistedFinished,
-      'started': true,
-    };
+    Map<String, dynamic> updates = _scoreUpdates(
+      now,
+      result: resolvedWinner,
+      player1: activeMatch?.player1 ?? const <String, dynamic>{},
+      player2: activeMatch?.player2 ?? const <String, dynamic>{},
+      suddenDeath: activeMatch?.suddenDeath ?? false,
+      editingScore: editingScore,
+      finished: persistedFinished,
+    );
 
-    if (_isDoublesMatch) {
-      final List<Map<String, dynamic>> team1 = _team1Members;
-      final List<Map<String, dynamic>> team2 = _team2Members;
-      final int memberCount = math.max(1, math.max(team1.length, team2.length));
-
-      List<Map<String, dynamic>> buildMemberList(
-        List<Map<String, dynamic>> base,
-        String playerKey,
-      ) {
-        final List<Map<String, dynamic>> list = [];
-        for (int i = 0; i < base.length && i < memberCount; i++) {
-          final Map<String, dynamic> member = Map<String, dynamic>.from(
-            base[i],
-          );
-          member['sequences'] = _sequenceForMember(playerKey, i);
-          list.add(member);
+    void syncActiveMatch() {
+      if (!syncLocalState || !mounted) return;
+      setState(() {
+        for (final (String key, Map<String, dynamic> side) in [
+          ('player1', activeMatch!.player1),
+          ('player2', activeMatch!.player2),
+        ]) {
+          for (final String field in const ['sequences', 'score', 'winner']) {
+            side[field] = updates['$key/$field'];
+          }
+          if (updates['$key/members'] != null) {
+            side['members'] = updates['$key/members'];
+          }
         }
-        return list;
-      }
-
-      updates['player1/members'] = buildMemberList(team1, 'player1');
-      updates['player2/members'] = buildMemberList(team2, 'player2');
+        activeMatch!.startingMemberOffset = _startingMemberOffset;
+        activeMatch!.suddenDeath = updates['suddenDeath'] == true;
+        activeMatch!.draw = updates['draw'] == true;
+        activeMatch!.editingScore = editingScore;
+        activeMatch!.finished = updates['finished'] == true;
+        activeMatch!.started = true;
+      });
     }
 
     if (widget.standaloneMode && _standaloneMatchRef != null) {
@@ -1345,115 +1192,97 @@ class _CornholeRegisterScoreState extends State<CornholeRegisterScore> {
         player2DistanceIndex: _p2DistanceIdx ?? _sharedDistanceIndex,
         handicap: _isHandicapFromData ? true : null,
       );
-      if (syncLocalState && mounted) {
-        setState(() {
-          activeMatch!.player1['sequences'] = updates['player1/sequences'];
-          activeMatch!.player2['sequences'] = updates['player2/sequences'];
-          activeMatch!.player1['score'] = player1Score;
-          activeMatch!.player2['score'] = player2Score;
-          activeMatch!.player1['winner'] = player1Winner;
-          activeMatch!.player2['winner'] = player2Winner;
-          activeMatch!.startingMemberOffset = _startingMemberOffset;
-          activeMatch!.suddenDeath = updates['suddenDeath'] == true;
-          activeMatch!.draw = isDraw;
-          if (updates['player1/members'] != null) {
-            activeMatch!.player1['members'] = updates['player1/members'];
-          }
-          if (updates['player2/members'] != null) {
-            activeMatch!.player2['members'] = updates['player2/members'];
-          }
-          activeMatch!.editingScore = editingScore;
-          activeMatch!.finished = persistedFinished;
-          activeMatch!.started = true;
-        });
-      }
+      syncActiveMatch();
       return true;
     }
 
     if (_ep.eventRef == null) {
-      if (syncLocalState && mounted) {
-        setState(() {
-          activeMatch!.player1['sequences'] = updates['player1/sequences'];
-          activeMatch!.player2['sequences'] = updates['player2/sequences'];
-          activeMatch!.player1['score'] = player1Score;
-          activeMatch!.player2['score'] = player2Score;
-          activeMatch!.player1['winner'] = player1Winner;
-          activeMatch!.player2['winner'] = player2Winner;
-          activeMatch!.startingMemberOffset = _startingMemberOffset;
-          activeMatch!.suddenDeath = updates['suddenDeath'] == true;
-          activeMatch!.draw = isDraw;
-          if (updates['player1/members'] != null) {
-            activeMatch!.player1['members'] = updates['player1/members'];
-          }
-          if (updates['player2/members'] != null) {
-            activeMatch!.player2['members'] = updates['player2/members'];
-          }
-          activeMatch!.editingScore = editingScore;
-          activeMatch!.finished = persistedFinished;
-          activeMatch!.started = true;
-        });
-      }
+      syncActiveMatch();
       return true;
     }
 
     try {
-      await _ep.eventRef!
+      // The other side may be scoring on another phone, so this phone's
+      // changes go into the match as stored, and that decides the result.
+      Map<String, dynamic> saved = const <String, dynamic>{};
+      bool undecided = false;
+      Object? planError;
+      final TransactionResult result = await _ep.eventRef!
           .child('matches')
           .child('$roundIndex')
           .child(currentMatchKey)
-          .update(updates);
+          .runTransaction((Object? stored) {
+            undecided = false;
+            planError = null;
+            saved = const <String, dynamic>{};
+            // Null can just mean "not loaded here yet". Handing it back makes
+            // the database answer with the real match and run this again.
+            if (stored == null) return Transaction.success(null);
+            try {
+              final Map<String, dynamic> match = _sideMap(stored);
+              final Map<String, dynamic> side1 = _sideMap(match['player1']);
+              final Map<String, dynamic> side2 = _sideMap(match['player2']);
+              final CornholeScoreSheet sheet = CornholeScoreSheet.merge(
+                stored: _sheetOf(side1, side2),
+                before: before,
+                now: now,
+              );
+              final bool suddenDeath = match['suddenDeath'] == true;
+              final String? outcome = editingScore
+                  ? null
+                  : _resultOf(sheet, suddenDeath: suddenDeath);
+              if (finished && outcome == null) {
+                undecided = true;
+                return Transaction.abort();
+              }
+              updates = _scoreUpdates(
+                sheet,
+                result: outcome,
+                player1: side1,
+                player2: side2,
+                suddenDeath: suddenDeath,
+                editingScore: editingScore,
+                finished: outcome != null,
+              );
+              saved = _withUpdates(match, updates);
+              return Transaction.success(saved);
+            } catch (error) {
+              planError = error;
+              return Transaction.abort();
+            }
+          }, applyLocally: false)
+          .timeout(_saveTimeout);
+      if (undecided) {
+        _showUndecided();
+        return false;
+      }
+      if (planError != null || !result.committed || saved.isEmpty) {
+        throw StateError('${planError ?? 'the match was not found'}');
+      }
 
-      final String winnerUid = player1Winner
-          ? uid1
-          : (player2Winner ? uid2 : '');
-      final String winnerName = player1Winner
-          ? (activeMatch?.player1['displayName']?.toString() ?? '')
-          : (player2Winner
-                ? (activeMatch?.player2['displayName']?.toString() ?? '')
-                : '');
-      final List<Map<String, dynamic>> winnerMembers = player1Winner
-          ? _normalizeWinnerMembers(activeMatch?.player1['members'])
-          : _normalizeWinnerMembers(activeMatch?.player2['members']);
+      final Map<String, dynamic> winner =
+          <Map<String, dynamic>>[
+            _sideMap(saved['player1']),
+            _sideMap(saved['player2']),
+          ].firstWhere(
+            (Map<String, dynamic> side) => side['winner'] == true,
+            orElse: () => const <String, dynamic>{},
+          );
+      final String winnerUid = winner['uid']?.toString() ?? '';
 
-      if ((finished || matchFinished) && winnerUid.isNotEmpty) {
-        _bp(
-          'winner resolved '
-          'uid=$winnerUid name=$winnerName '
-          'p1Winner=$player1Winner p2Winner=$player2Winner',
-        );
+      if (saved['finished'] == true && winnerUid.isNotEmpty) {
         await _propagateWinnerToNextMatch(
           roundIndex: roundIndex,
           currentMatchKey: currentMatchKey,
           currentMatchId: currentMatchId,
           currentShortId: currentShortId,
           winnerUid: winnerUid,
-          winnerName: winnerName,
-          winnerMembers: winnerMembers,
+          winnerName: winner['displayName']?.toString() ?? '',
+          winnerMembers: _normalizeWinnerMembers(winner['members']),
         );
       }
 
-      if (syncLocalState && mounted) {
-        setState(() {
-          activeMatch!.player1['sequences'] = updates['player1/sequences'];
-          activeMatch!.player2['sequences'] = updates['player2/sequences'];
-          activeMatch!.player1['score'] = player1Score;
-          activeMatch!.player2['score'] = player2Score;
-          activeMatch!.player1['winner'] = player1Winner;
-          activeMatch!.player2['winner'] = player2Winner;
-          activeMatch!.startingMemberOffset = _startingMemberOffset;
-          activeMatch!.suddenDeath = updates['suddenDeath'] == true;
-          activeMatch!.draw = isDraw;
-          if (updates['player1/members'] != null) {
-            activeMatch!.player1['members'] = updates['player1/members'];
-          }
-          if (updates['player2/members'] != null) {
-            activeMatch!.player2['members'] = updates['player2/members'];
-          }
-          activeMatch!.editingScore = editingScore;
-          activeMatch!.finished = persistedFinished;
-          activeMatch!.started = true;
-        });
-      }
+      syncActiveMatch();
       return true;
     } catch (e) {
       _bp('updateMatch error: $e');
