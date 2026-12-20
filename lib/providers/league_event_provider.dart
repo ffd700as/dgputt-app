@@ -2571,6 +2571,8 @@ class LeagueEventProvider extends ChangeNotifier {
       if ((rs[roundIndex].putts ?? 0) > 0) return true;
     }
     for (final CornholeMatch m in matchesPerRound[roundIndex] ?? const []) {
+      // A walkover is decided without anyone putting.
+      if (m.player1['uid'] == 'BYE' || m.player2['uid'] == 'BYE') continue;
       if (_sideHasScoring(m.player1) || _sideHasScoring(m.player2)) {
         return true;
       }
