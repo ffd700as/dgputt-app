@@ -206,6 +206,32 @@ void main() {
     expect(find.text('Round 1 is confirmed'), findsNothing);
   });
 
+  testWidgets('a confirm that missed statistics can be repeated', (
+    tester,
+  ) async {
+    final _Event event = flexEvent()
+      ..saveResult = const RoundSaveResult(notSaved: <String>['Ada']);
+    event.duringSave = () => save(event, ['Ada', 'Bo']);
+    Future<void> confirm() async {
+      await tester.tap(find.text('Confirm'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Confirm and Save').last);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+    }
+
+    await open(tester, event);
+    await confirm();
+    expect(find.byType(RegisterScoreView), findsOneWidget);
+
+    event.saveResult = const RoundSaveResult();
+    await tester.pump(const Duration(seconds: 10));
+    await tester.pumpAndSettle();
+    await confirm();
+    expect(event.savedRounds, [0, 0]);
+    expect(find.byType(RegisterScoreView), findsNothing);
+  });
+
   testWidgets('the TD stays to correct scores, with nothing to confirm', (
     tester,
   ) async {

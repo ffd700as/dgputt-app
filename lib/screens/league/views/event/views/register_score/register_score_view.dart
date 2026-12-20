@@ -62,9 +62,9 @@ class _RegisterScoreViewState extends State<RegisterScoreView> {
   bool _confirming = false;
   bool _leavingConfirmed = false;
 
-  /// This phone's own confirm of a bracket match wasn't fully saved. The match
-  /// can count as confirmed all the same, with statistics still missing, so
-  /// the screen stays open to confirm again.
+  /// This phone's own confirm wasn't fully saved. The scores can count as
+  /// confirmed all the same, with statistics still missing, so the screen
+  /// stays open to confirm again.
   bool _mustConfirmAgain = false;
 
   bool get _isBracketNonCornhole =>
@@ -2254,7 +2254,7 @@ class _RegisterScoreViewState extends State<RegisterScoreView> {
                         // Stay here so the group can confirm again.
                         setState(() {
                           _confirming = false;
-                          _mustConfirmAgain = _isBracketNonCornhole;
+                          _mustConfirmAgain = true;
                         });
                         showErrorSnackbar(
                           'Not all scores were saved',
