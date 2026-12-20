@@ -245,6 +245,7 @@ Everything a league admin (Tournament Director) needs to know about running leag
 #### Stations Format
 
 - Create custom station layouts with per-station distance, putt count, and weights.
+- Write a short description per station. Players see it in About event and behind the info button in score entry.
 - Save as templates for reuse across events.
 - Use league templates, global templates, or your personal templates.
 

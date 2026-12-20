@@ -14,6 +14,7 @@ import 'package:dgputt/services/league/bracket_view_service.dart';
 import 'package:dgputt/services/league/bracket_match_context_service.dart';
 import 'package:dgputt/services/league/bracket_match_rule_service.dart';
 import 'package:dgputt/screens/league/views/event/views/register_score/components/register_score_scores.dart';
+import 'package:dgputt/screens/league/views/event/views/register_score/components/station_info_button.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
@@ -1642,10 +1643,20 @@ class _RegisterScoreViewState extends State<RegisterScoreView> {
         playersInMyGroup = _groupDoublesPlayers(playersInMyGroup);
         _leaveIfConfirmed();
 
+        final FormatConfig? stationsFormat = isStations
+            ? value.roundFormat
+            : null;
+        final int? infoStation = _infoStationIndex(stationsFormat);
+        final bool hasStationInfo = StationInfoButton.hasInfo(
+          stationsFormat,
+          infoStation,
+        );
+
         return Scaffold(
           appBar: AppBar(
             toolbarHeight: 40,
-            leadingWidth: 100,
+            // The info button takes its room from here, not from the title.
+            leadingWidth: hasStationInfo ? 56 : 100,
             leading: IconButton(
               icon: Icon(
                 Icons.adaptive.arrow_back,
@@ -1741,7 +1752,14 @@ class _RegisterScoreViewState extends State<RegisterScoreView> {
             centerTitle: true,
 
             // Include Save button in the app bar, if all putts are entered.
-            actions: [_buildSaveButton(value)],
+            actions: [
+              _buildSaveButton(value),
+              if (hasStationInfo)
+                StationInfoButton(
+                  format: stationsFormat,
+                  stationIndex: infoStation,
+                ),
+            ],
           ),
           body: Column(
             children: [
@@ -1961,6 +1979,16 @@ class _RegisterScoreViewState extends State<RegisterScoreView> {
         ],
       ),
     );
+  }
+
+  /// Station the info button is about: the one on screen, or null when each
+  /// player is at their own. Tie-breaks are played on the last station.
+  int? _infoStationIndex(FormatConfig? cfg) {
+    if (cfg == null || cfg.stations.isEmpty) return null;
+    final int last = cfg.stations.length - 1;
+    if (_isTieBreakPageIndex(pageIndex)) return last;
+    if (cfg.perPlayerStation) return null;
+    return min(leagueEventProvider.stationIndexForSequence(pageIndex), last);
   }
 
   Widget _stationMetaLine(LeagueEventProvider provider, int stationIndex) {

@@ -210,6 +210,23 @@ void main() {
       expect(_item(st, 'Distances'), isNotNull);
     });
 
+    test('shows the description on the station that has one', () {
+      final cfg = _stations(
+        stations: [
+          const StationDef(
+            key: 's1',
+            putts: 3,
+          ).withDescription('Putt from behind the tree'),
+          const StationDef(key: 's2', putts: 3),
+        ],
+      );
+      final st = _service
+          .build(_event(cfg: cfg), standardDistances: _meters)
+          .section(EventAboutService.stationsTitle)!;
+      expect(st.stations.first.description, 'Putt from behind the tree');
+      expect(st.stations.last.description, isNull);
+    });
+
     test('no distance mode shows no distance', () {
       final cfg = _stations(mode: StationDistanceMode.none);
       final st = _service

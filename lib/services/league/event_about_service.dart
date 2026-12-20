@@ -26,6 +26,7 @@ class EventAboutStation {
     required this.pointsPerHit,
     this.distance,
     this.details = const <String>[],
+    this.description,
   });
 
   /// "S1", or the station's own label.
@@ -38,6 +39,9 @@ class EventAboutStation {
 
   /// Scoring, bonuses, tags and other rules for this station.
   final List<String> details;
+
+  /// The admin's own text about the station, if any.
+  final String? description;
 }
 
 /// A titled group of About lines. [stations] is only set on the Stations
@@ -557,6 +561,13 @@ class EventAboutService {
     );
   }
 
+  /// "S1", or "S1 · Uphill" with the station's own label.
+  static String stationTitle(StationDef station, int index) {
+    final String override = (station.labelOverride ?? '').trim();
+    final String key = FormatConfig.autoLabel(index);
+    return override.isEmpty ? key : '$key · $override';
+  }
+
   /// Details for the station at [index] in [cfg].
   EventAboutStation stationDetails(
     FormatConfig cfg,
@@ -564,7 +575,6 @@ class EventAboutService {
     List<String> standardDistances,
   ) {
     final StationDef s = cfg.stations[index];
-    final String override = (s.labelOverride ?? '').trim();
     final List<String> details = <String>[];
     final StationPointsRules pts = s.points;
 
@@ -599,13 +609,12 @@ class EventAboutService {
     if (s.tags.isNotEmpty) details.add(s.tags.join(', '));
 
     return EventAboutStation(
-      title: override.isEmpty
-          ? FormatConfig.autoLabel(index)
-          : '${FormatConfig.autoLabel(index)} · $override',
+      title: stationTitle(s, index),
       distance: cfg.stationDistanceText(s, standardDistances),
       putts: s.putts,
       pointsPerHit: plainHits ? 1 : s.weight,
       details: details,
+      description: s.description,
     );
   }
 
