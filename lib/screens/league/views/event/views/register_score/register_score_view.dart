@@ -2128,9 +2128,7 @@ class _RegisterScoreViewState extends State<RegisterScoreView> {
               });
     // Always the round on screen. The current round can move on while this
     // screen is open, and confirming that one would save it as DNS.
-    final int roundIndex = _isBracketNonCornhole
-        ? max(0, value.currentRound - 1)
-        : regRound;
+    final int roundIndex = regRound;
     final bool allowAdminConfirmForPuttFormats =
         value.adminRegisterScoreView &&
         (value.eventFormat == EventFormat.stormputt ||

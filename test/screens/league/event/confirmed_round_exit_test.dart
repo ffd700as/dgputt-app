@@ -335,13 +335,18 @@ void main() {
       expect(find.byType(RegisterScoreView), findsNothing);
     });
 
-    testWidgets('the TD stays to correct the match', (tester) async {
+    testWidgets('the TD stays, and confirms the round on screen', (
+      tester,
+    ) async {
       final _Event event = bracketEvent()
+        ..currentRound = 2
         ..openAdminRegisterScoreForExactMatch(roundIndex: 0, matchId: 'm-A01');
       await open(tester, event);
       confirmMatch(event);
       await tester.pumpAndSettle();
       expect(find.byType(RegisterScoreView), findsOneWidget);
+      await pressConfirm(tester);
+      expect(event.savedRounds, [0]);
     });
   });
 }
