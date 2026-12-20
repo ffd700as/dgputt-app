@@ -1225,7 +1225,14 @@ class _CornholeRegisterScoreState extends State<CornholeRegisterScore> {
       'round=$roundIndex id=$currentMatchId shortId=$currentShortId key=$currentMatchKey '
       'finishedArg=$finished matchFinished=$matchFinished score=$player1Score-$player2Score',
     );
-    if (currentMatchKey.isEmpty) return false;
+    if (currentMatchKey.isEmpty) {
+      if (finished && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: AppText.bodySmall('The match could not be found.')),
+        );
+      }
+      return false;
+    }
     String? resolvedWinner = editingScore ? null : _checkMatchOver();
     if (finished && (resolvedWinner == null || resolvedWinner.isEmpty)) {
       if (mounted) {
@@ -2908,7 +2915,8 @@ class _CornholeRegisterScoreState extends State<CornholeRegisterScore> {
 
     bool matchPersisted = false;
     try {
-      await _updateMatchInFirebase(finished: true);
+      // Not saved: the reason is on screen, and Finish can be pressed again.
+      if (!await _updateMatchInFirebase(finished: true)) return;
       matchPersisted = true;
       if (mounted) {
         setState(() {
