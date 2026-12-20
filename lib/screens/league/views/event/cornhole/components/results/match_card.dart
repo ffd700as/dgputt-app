@@ -1,3 +1,4 @@
+import 'package:dgputt/components/rating/player_rating_label.dart';
 import 'package:dgputt/constants/constants.dart';
 import 'package:dgputt/models/cornhole_models.dart';
 import 'package:dgputt/models/league_models.dart';
@@ -361,6 +362,17 @@ class MatchCard extends StatelessWidget {
       rightAttempts,
     );
 
+    // Other Cornhole events show ratings in their standings. A bracket has
+    // none, so the match says what it did to each player's rating.
+    final bool showRatings =
+        finished && eventProvider.eventType == EventType.bracket;
+    final CornholeMatchRatingChange? leftRating = showRatings
+        ? match.ratingChangeFor(leftUid)
+        : null;
+    final CornholeMatchRatingChange? rightRating = showRatings
+        ? match.ratingChangeFor(rightUid)
+        : null;
+
     // Center the card and constrain its max width so it doesn't sprawl
     return Center(
       child: ConstrainedBox(
@@ -433,6 +445,8 @@ class MatchCard extends StatelessWidget {
                         finished: finished,
                         leftHighlight: leftIsMe,
                         rightHighlight: rightIsMe,
+                        leftRating: leftRating,
+                        rightRating: rightRating,
                       ),
                 if (onEdit != null)
                   Align(
@@ -788,6 +802,8 @@ class _HeaderRow extends StatelessWidget {
   final bool finished;
   final bool leftHighlight;
   final bool rightHighlight;
+  final CornholeMatchRatingChange? leftRating;
+  final CornholeMatchRatingChange? rightRating;
   const _HeaderRow({
     required this.leftNameLines,
     required this.rightNameLines,
@@ -800,6 +816,8 @@ class _HeaderRow extends StatelessWidget {
     required this.finished,
     this.leftHighlight = false,
     this.rightHighlight = false,
+    this.leftRating,
+    this.rightRating,
   });
 
   @override
@@ -816,6 +834,7 @@ class _HeaderRow extends StatelessWidget {
             finished: finished,
             alignRight: true,
             highlight: leftHighlight,
+            rating: leftRating,
           ),
         ),
         const HorizontalGap.medium(),
@@ -835,6 +854,7 @@ class _HeaderRow extends StatelessWidget {
             finished: finished,
             alignRight: false,
             highlight: rightHighlight,
+            rating: rightRating,
           ),
         ),
       ],
@@ -850,6 +870,7 @@ class _HeaderPlayerBox extends StatelessWidget {
   final bool finished;
   final bool alignRight;
   final bool highlight;
+  final CornholeMatchRatingChange? rating;
 
   const _HeaderPlayerBox({
     required this.nameLines,
@@ -859,6 +880,7 @@ class _HeaderPlayerBox extends StatelessWidget {
     required this.finished,
     required this.alignRight,
     this.highlight = false,
+    this.rating,
   });
 
   @override
@@ -951,6 +973,18 @@ class _HeaderPlayerBox extends StatelessWidget {
               ),
             ),
           ),
+          if (rating != null)
+            Align(
+              alignment: textAlignment,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: PlayerRatingLabel(
+                  uid: null,
+                  rating: rating!.newRating,
+                  delta: rating!.delta,
+                ),
+              ),
+            ),
         ],
       ),
     );

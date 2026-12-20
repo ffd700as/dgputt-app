@@ -46,4 +46,17 @@ void main() {
     expect(const RoundSaveResult(notSaved: ['a']).isComplete, false);
     expect(const RoundSaveResult(withoutScores: ['a']).isComplete, false);
   });
+
+  test('a round is saved for a group only once everyone is saved', () {
+    final saved = _player('saved', [
+      _round([6], finished: true),
+    ]);
+    final open = _player('open', [
+      _round([6]),
+    ]);
+    expect(areRoundsSaved([saved, saved], 0), isTrue);
+    expect(areRoundsSaved([saved, open], 0), isFalse);
+    expect(areRoundsSaved([saved], 1), isFalse);
+    expect(areRoundsSaved([], 0), isFalse);
+  });
 }

@@ -76,6 +76,9 @@ class Round {
   List<String>? tags;
   int? group;
   bool? finished;
+
+  /// The round in an event is saved, but not yet in the player's statistics.
+  bool statsPending;
   bool? dns;
   bool? dnf;
   bool? rated;
@@ -124,6 +127,7 @@ class Round {
     this.tags,
     this.group,
     this.finished,
+    this.statsPending = false,
     this.dns,
     this.dnf,
     this.rated,
@@ -161,6 +165,7 @@ class Round {
       tags = json['tags'] != null ? List<String>.from(json['tags']) : null,
       group = json['group'],
       finished = json['finished'],
+      statsPending = json['savingKey'] != null,
       dns = json['dns'],
       dnf = json['dnf'],
       rated = (json['rated'] as bool?) ?? true,

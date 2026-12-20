@@ -14,6 +14,7 @@ import 'package:dgputt/screens/league/views/event/cornhole/cornhole_register_sco
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/horizontal_gap.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
+import 'package:dgputt/services/league/bracket_match_context_service.dart';
 
 // --- Local helpers to keep build() tidy ---
 bool _canShowRegisterScore(LeagueEventProvider v) {
@@ -177,7 +178,13 @@ Widget _buildRegisterOrJoinButton(
   final bool cornholeRoundReady = _cornholeRoundReadyForUser(v, roundIndex);
   final bool bracketMatchFinished =
       v.eventType == EventType.bracket &&
-      v.currentUserBracketMatchFinished(roundIndex);
+      v.currentUserBracketMatchFinished(roundIndex) &&
+      // With statistics missing, the player can go back and confirm again.
+      !(BracketMatchContextService.currentMatch(
+            provider: v,
+            roundIndex: roundIndex,
+          )?.statsPending ??
+          false);
   final bool bracketEliminated =
       v.eventType == EventType.bracket && v.currentUserEliminatedFromBracket();
 

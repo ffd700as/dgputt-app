@@ -444,6 +444,19 @@ class _BracketSummaryTabState extends State<_BracketSummaryTab> {
       return -CornholeMatch.compareByNumberThenId(a.match, b.match);
     });
 
+    // The newest rated match has the rating the player ended on, and the
+    // changes add up to the event's.
+    int? ratingAfter;
+    int? ratingDelta;
+    for (final _BracketPlayerMatchDetails info in playerMatches) {
+      final CornholeMatchRatingChange? change = info.match.ratingChangeFor(
+        playerUid,
+      );
+      if (change == null) continue;
+      ratingAfter ??= change.newRating;
+      ratingDelta = (ratingDelta ?? 0) + change.delta;
+    }
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -495,6 +508,8 @@ class _BracketSummaryTabState extends State<_BracketSummaryTab> {
                                 ),
                                 PlayerRatingLabel(
                                   uid: playerUid,
+                                  rating: ratingAfter,
+                                  delta: ratingDelta,
                                   compact: false,
                                   wrap: (context, child) => Row(
                                     mainAxisSize: MainAxisSize.min,
@@ -658,6 +673,7 @@ class _BracketSummaryTabState extends State<_BracketSummaryTab> {
       finished: finished,
       started: true,
       number: ((match['index'] as num?)?.toInt() ?? 0) + 1,
+      ratingSummary: match['ratingSummary'] as Map<String, dynamic>?,
     );
   }
 }
@@ -940,6 +956,7 @@ class _RoundBlock extends StatelessWidget {
         number: existing.number,
         suddenDeath: existing.suddenDeath,
         startingMemberOffset: existing.startingMemberOffset,
+        ratingSummary: existing.ratingSummary,
       );
     }
 
@@ -1034,6 +1051,7 @@ class _RoundBlock extends StatelessWidget {
       finished: dbFinished || isBye,
       started: true,
       number: number,
+      ratingSummary: match['ratingSummary'] as Map<String, dynamic>?,
     );
   }
 

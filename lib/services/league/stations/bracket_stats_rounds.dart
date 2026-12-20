@@ -14,8 +14,17 @@ const String bracketStatsSavedField = 'statsSaved';
 /// One player's round in a bracket match, for their personal statistics.
 typedef BracketStatsRound = ({String uid, StationsStatsRound stats});
 
-/// Turns a decided Stations bracket match into a statistics round for each
-/// player, from the match sides as stored.
+/// One player's Stormputt round in a bracket match, for the same.
+typedef StormputtStatsRound = ({
+  String uid,
+  int hits,
+  int putts,
+  List<int> hitsPerDst,
+  List<int> puttsPerDst,
+});
+
+/// Turns a decided bracket match into a statistics round for each player,
+/// from the match sides as stored.
 ///
 /// Tie-break stations aren't part of the format, so they never count. A
 /// player whose match ended before their own round did gets an incomplete
@@ -81,6 +90,58 @@ class BracketStatsRounds {
           cutShort: !_playedOut(cfg, m, progress),
         );
         if (stats != null) out.add((uid: uid, stats: stats));
+      }
+    }
+    return out;
+  }
+
+  /// The Stormputt rounds of a match with [puttsPerStation] putts. As in
+  /// other Stormputt events, a round that isn't complete, or has no hits, is
+  /// left out.
+  List<StormputtStatsRound> forStormputt({
+    required Map<String, dynamic> side1,
+    required Map<String, dynamic> side2,
+    required bool doubles,
+    required List<int> puttsPerStation,
+  }) {
+    final List<Map<String, dynamic>> sides = [side1, side2];
+    if (sides.any((s) => s['uid']?.toString() == 'BYE')) {
+      return const <StormputtStatsRound>[];
+    }
+    final List<StormputtStatsRound> out = <StormputtStatsRound>[];
+    for (final Map<String, dynamic> side in sides) {
+      final List<Map<String, dynamic>> members = _rules.membersOf(
+        side,
+        doubles: doubles,
+      );
+      final MatchSide played = _rules.sideOf(side, doubles: doubles);
+      for (int j = 0; j < members.length; j++) {
+        final String uid = members[j]['uid']?.toString() ?? '';
+        if (uid.isEmpty) continue;
+        final MatchMember m = played.members[j];
+        // The first station is at the second distance (5 m).
+        final List<int> hitsPerDst = List<int>.filled(12, 0);
+        final List<int> puttsPerDst = List<int>.filled(12, 0);
+        int hits = 0;
+        int putts = 0;
+        bool complete = true;
+        for (int s = 0; s < puttsPerStation.length; s++) {
+          final int h = s < m.hits.length ? m.hits[s] : 0;
+          final int p = s < m.putts.length ? m.putts[s] : 0;
+          if (p < puttsPerStation[s]) complete = false;
+          hitsPerDst[s + 1] = h;
+          puttsPerDst[s + 1] = p;
+          hits += h;
+          putts += p;
+        }
+        if (!complete || hits <= 0) continue;
+        out.add((
+          uid: uid,
+          hits: hits,
+          putts: putts,
+          hitsPerDst: hitsPerDst,
+          puttsPerDst: puttsPerDst,
+        ));
       }
     }
     return out;
