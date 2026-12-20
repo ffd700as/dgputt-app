@@ -225,6 +225,12 @@ void main() {
       await tester.tap(info);
       await tester.pumpAndSettle();
       expect(find.text('Kneel down'), findsOneWidget);
+      // Below the fold: each station has its own drawing.
+      await tester.scrollUntilVisible(
+        find.text('Behind the tree'),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
       expect(find.text('Behind the tree'), findsOneWidget);
     });
   });

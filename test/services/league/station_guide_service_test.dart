@@ -37,6 +37,8 @@ void main() {
     expect(g.title, 'S1 · Uphill');
     expect(g.whatToDo, 'Take 3 putts from 5 m.');
     expect(g.description, 'Kneel down');
+    expect(g.distance, '5 m');
+    expect(g.elevatedBasket, isTrue);
     expect(_items(g), {
       'Distance': '5 m',
       'Putts': '3',
@@ -53,6 +55,8 @@ void main() {
         .copyWith(distanceMode: StationDistanceMode.none);
     final g = _service.guide(cfg, 0, _meters);
     expect(g.whatToDo, 'Take 1 putt.');
+    expect(g.distance, isNull);
+    expect(g.elevatedBasket, isFalse);
     expect(_items(g).containsKey('Distance'), isFalse);
   });
 

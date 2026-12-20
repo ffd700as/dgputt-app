@@ -8,6 +8,8 @@ class StationGuide {
     required this.whatToDo,
     required this.items,
     this.description,
+    this.distance,
+    this.elevatedBasket = false,
   });
 
   /// "S1", or "S1 · Uphill" with the station's own label.
@@ -21,6 +23,12 @@ class StationGuide {
 
   /// Distance, putts, points, bonuses and tags: only what applies.
   final List<EventAboutItem> items;
+
+  /// "7 m" in the viewer's unit, or null when the station has no distance.
+  final String? distance;
+
+  /// Whether the station is tagged with an elevated basket.
+  final bool elevatedBasket;
 }
 
 /// Builds the station guide in score entry.
@@ -29,6 +37,9 @@ class StationGuide {
 /// distance list in their unit setting.
 class StationGuideService {
   const StationGuideService();
+
+  /// The tag in the admin's tag list that raises the basket in the drawing.
+  static const String _elevatedTag = 'elevated';
 
   /// Guide to station [index] (0 = S1). [sequence] is the page played, which
   /// sets the distance in a Survival that steps it up every time. A
@@ -50,6 +61,10 @@ class StationGuideService {
       title: EventAboutService.stationTitle(base, index),
       whatToDo: _whatToDo(cfg, base, distance, tieBreak),
       description: base.description,
+      distance: distance,
+      elevatedBasket: base.tags.any(
+        (String t) => t.trim().toLowerCase() == _elevatedTag,
+      ),
       items: <EventAboutItem>[
         if (distance != null)
           EventAboutItem(

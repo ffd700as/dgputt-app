@@ -4,6 +4,7 @@ import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/models/format_config.dart';
 import 'package:dgputt/screens/league/views/event/views/about/widgets/about_item_row.dart';
+import 'package:dgputt/screens/league/views/event/views/register_score/components/station_drawing.dart';
 import 'package:dgputt/services/league/event_about_service.dart';
 import 'package:dgputt/services/league/stations/station_guide_service.dart';
 import 'package:material_ui/material_ui.dart';
@@ -98,6 +99,11 @@ class _GuideCard extends StatelessWidget {
     return _InfoCard(
       title: guide.title,
       children: [
+        StationDrawing(
+          distance: guide.distance,
+          elevatedBasket: guide.elevatedBasket,
+        ),
+        const VerticalGap.medium(),
         AppText.body(guide.whatToDo),
         if (guide.description != null) ...[
           const VerticalGap.small(),
