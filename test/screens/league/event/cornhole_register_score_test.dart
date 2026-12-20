@@ -254,6 +254,78 @@ void main() {
     expect(find.text('Results'), findsOneWidget);
   });
 
+  /// Bo's phone presses Save & Finish.
+  void savedByBo() => db.write('matches/0/m-A01/confirmed', true);
+
+  testWidgets('the other players get Done when one has saved', (tester) async {
+    await open(tester);
+    await enter(tester, 2);
+    await enter(tester, 0);
+    expect(find.text('Save & Finish'), findsOneWidget);
+
+    savedByBo();
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ScoreButtons), findsNothing);
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(find.text('Results'), findsOneWidget);
+    expect(event.statsSaves, 0);
+  });
+
+  testWidgets('Go Back can\'t change a match another player just saved', (
+    tester,
+  ) async {
+    await open(tester);
+    await enter(tester, 2);
+    await enter(tester, 0);
+    // Ada taps before her phone hears that Bo saved.
+    db.silent = true;
+    savedByBo();
+    tester.widget<ScoreButtons>(find.byType(ScoreButtons)).goBack!();
+    await tester.pumpAndSettle();
+
+    expect(db.read('matches/0/m-A01/finished'), true);
+    expect(db.read('matches/0/m-A01/player1/sequences'), <int>[2, 2, 2, 2]);
+  });
+
+  testWidgets('a save that lands late still leaves Finish for statistics', (
+    tester,
+  ) async {
+    await open(tester);
+    await enter(tester, 2);
+    await enter(tester, 0);
+    final Object? match = db.read('matches/0/m-A01');
+    db.write('matches/0/m-A01', null);
+    await finish(tester);
+    db.write('matches/0/m-A01', <Object?, Object?>{
+      ...match! as Map,
+      'confirmed': true,
+    });
+    await tester.pumpAndSettle();
+
+    expect(find.text('Done'), findsNothing);
+    await finish(tester);
+    expect(event.statsSaves, 1);
+  });
+
+  testWidgets('a saved match can\'t be undone while statistics are missing', (
+    tester,
+  ) async {
+    await open(tester);
+    await enter(tester, 2);
+    await enter(tester, 0);
+    event.saveResult = const RoundSaveResult(notSaved: <String>['Bo']);
+    await finish(tester);
+
+    expect(db.read('matches/0/m-A01/confirmed'), true);
+    expect(find.text('Save & Finish'), findsOneWidget);
+    expect(
+      tester.widget<ScoreButtons>(find.byType(ScoreButtons)).goBack,
+      isNull,
+    );
+  });
+
   testWidgets('undo takes back the last score', (tester) async {
     await open(tester);
     await enter(tester, 2);

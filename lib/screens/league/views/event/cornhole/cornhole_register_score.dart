@@ -32,6 +32,7 @@ import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:dgputt/design_system/app_button.dart';
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
@@ -191,6 +192,14 @@ class _CornholeRegisterScoreState extends State<CornholeRegisterScore> {
   String? _activeMatchDbKeyId;
   String? _activeMatchDbKeyShortId;
   bool _skipAutoAdvanceOnce = false;
+
+  /// Finish was pressed here. Stays set: a save that timed out may still land,
+  /// and this phone then has statistics left to save.
+  bool _finishPressed = false;
+
+  /// Another phone saved the match while it was open here, so there is nothing
+  /// left to do but leave.
+  bool _confirmedElsewhere = false;
   final StandaloneMatchResultFlowController _standaloneResultFlow =
       StandaloneMatchResultFlowController();
   bool _isHandlingStandaloneFinish = false;
@@ -367,7 +376,7 @@ class _CornholeRegisterScoreState extends State<CornholeRegisterScore> {
       player1Score = _parseScore(match.player1['score']);
       player2Score = _parseScore(match.player2['score']);
       final String? winner = editingScore ? null : _checkMatchOver();
-      matchFinished = localFinished || winner != null;
+      matchFinished = localFinished || winner != null || _confirmedElsewhere;
       gameInit = matchFinished ? _finishedGameInit : 1;
       winnerKey = winner ?? '';
 
@@ -737,6 +746,10 @@ class _CornholeRegisterScoreState extends State<CornholeRegisterScore> {
           map['shortId'] ??= activeMatch?.shortId;
           final CornholeMatch updatedMatch = CornholeMatch.fromJson(map);
           if (!mounted) return;
+          _confirmedElsewhere =
+              updatedMatch.confirmed &&
+              (_confirmedElsewhere ||
+                  (!_finishPressed && !(activeMatch?.confirmed ?? false)));
           activeMatch = updatedMatch;
           final bool skipAutoAdvance = _skipAutoAdvanceOnce;
           _skipAutoAdvanceOnce = false;
@@ -845,7 +858,7 @@ class _CornholeRegisterScoreState extends State<CornholeRegisterScore> {
   }
 
   Future<void> _enterScore(int score) async {
-    if (isLoading) return;
+    if (isLoading || _confirmedElsewhere) return;
 
     final String player = selectedPlayerKey;
     final int index = selectedSequenceIndex;
@@ -1084,6 +1097,7 @@ class _CornholeRegisterScoreState extends State<CornholeRegisterScore> {
     // rebuilds the sets on screen.
     final CornholeScoreSheet before = _storedSheet;
     final CornholeScoreSheet now = _sheetOnScreen;
+    final bool knownConfirmed = activeMatch?.confirmed ?? false;
     final int roundIndex = _currentMatchRoundIndex();
     final String currentMatchId = activeMatch?.id?.toString() ?? '';
     final String? currentShortId = activeMatch?.shortId?.toString();
@@ -1153,6 +1167,7 @@ class _CornholeRegisterScoreState extends State<CornholeRegisterScore> {
         activeMatch!.draw = updates['draw'] == true;
         activeMatch!.editingScore = editingScore;
         activeMatch!.finished = updates['finished'] == true;
+        activeMatch!.confirmed = finished && !widget.standaloneMode;
         activeMatch!.started = true;
       });
     }
@@ -1208,6 +1223,7 @@ class _CornholeRegisterScoreState extends State<CornholeRegisterScore> {
       // changes go into the match as stored, and that decides the result.
       Map<String, dynamic> saved = const <String, dynamic>{};
       bool undecided = false;
+      bool alreadyConfirmed = false;
       Object? planError;
       final TransactionResult result = await _ep.eventRef!
           .child('matches')
@@ -1215,6 +1231,7 @@ class _CornholeRegisterScoreState extends State<CornholeRegisterScore> {
           .child(currentMatchKey)
           .runTransaction((Object? stored) {
             undecided = false;
+            alreadyConfirmed = false;
             planError = null;
             saved = const <String, dynamic>{};
             // Null can just mean "not loaded here yet". Handing it back makes
@@ -1222,6 +1239,13 @@ class _CornholeRegisterScoreState extends State<CornholeRegisterScore> {
             if (stored == null) return Transaction.success(null);
             try {
               final Map<String, dynamic> match = _sideMap(stored);
+              // Another phone saved the match, and this one had not heard.
+              if (!knownConfirmed &&
+                  match['finished'] == true &&
+                  match['confirmed'] == true) {
+                alreadyConfirmed = true;
+                return Transaction.abort();
+              }
               final Map<String, dynamic> side1 = _sideMap(match['player1']);
               final Map<String, dynamic> side2 = _sideMap(match['player2']);
               final CornholeScoreSheet sheet = CornholeScoreSheet.merge(
@@ -1247,6 +1271,11 @@ class _CornholeRegisterScoreState extends State<CornholeRegisterScore> {
                 finished: outcome != null,
               );
               saved = _withUpdates(match, updates);
+              if (finished) {
+                saved['confirmed'] = true;
+              } else {
+                saved.remove('confirmed');
+              }
               return Transaction.success(saved);
             } catch (error) {
               planError = error;
@@ -1254,6 +1283,9 @@ class _CornholeRegisterScoreState extends State<CornholeRegisterScore> {
             }
           }, applyLocally: false)
           .timeout(_saveTimeout);
+      // The result stands. Finish carries on to the statistics, which only
+      // adds what is missing.
+      if (alreadyConfirmed) return finished;
       if (undecided) {
         _showUndecided();
         return false;
@@ -1469,8 +1501,12 @@ class _CornholeRegisterScoreState extends State<CornholeRegisterScore> {
     if (mounted) setState(() => isLoading = false);
   }
 
+  /// Once a match is saved, only the TD can change it.
+  bool get _canGoBack =>
+      widget.standaloneMode || _isAdmin || !(activeMatch?.confirmed ?? false);
+
   void _goBack() {
-    if (isLoading) return;
+    if (isLoading || _confirmedElsewhere || !_canGoBack) return;
     if (gameInit == _finishedGameInit) {
       _revertFinishedMatch();
     } else {
@@ -2775,6 +2811,7 @@ class _CornholeRegisterScoreState extends State<CornholeRegisterScore> {
 
   Future<void> _finishLeagueMatch() async {
     if (isLoading) return;
+    _finishPressed = true;
     setState(() {
       isLoading = true;
     });
@@ -3389,6 +3426,36 @@ class _CornholeRegisterScoreState extends State<CornholeRegisterScore> {
     );
   }
 
+  Widget _buildSavedByOther() {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8.0, right: 16, left: 16),
+      child: Container(
+        width: double.infinity,
+        padding: context.appDimensions.paddingCard,
+        decoration: BoxDecoration(
+          color: context.appColors.surface,
+          borderRadius: BorderRadius.circular(
+            context.appDimensions.radiusSheet,
+          ),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            AppText.body('The match is saved', textAlign: TextAlign.center),
+            const VerticalGap.large(),
+            SizedBox(
+              width: double.infinity,
+              child: AppButton.primary(
+                label: 'Done',
+                onPressed: () => Navigator.of(context).maybePop(),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildScoreButtons() {
     if (widget.standaloneMode && _standaloneResultFlow.isPreparingPreview) {
       return Padding(
@@ -3408,6 +3475,7 @@ class _CornholeRegisterScoreState extends State<CornholeRegisterScore> {
     if (widget.standaloneMode && matchFinished) {
       return const SizedBox.shrink();
     }
+    if (_confirmedElsewhere) return _buildSavedByOther();
     return Padding(
       padding: const EdgeInsets.only(bottom: 8.0, right: 16, left: 16),
       child: ScoreButtons(
@@ -3422,7 +3490,7 @@ class _CornholeRegisterScoreState extends State<CornholeRegisterScore> {
         crossAxisCount: 1,
         finishedInit: _finishedGameInit,
         gameInit: gameInit,
-        goBack: _goBack,
+        goBack: _canGoBack ? _goBack : null,
         isLoading: isLoading,
         itemCount: 1,
         maxHits: '2',

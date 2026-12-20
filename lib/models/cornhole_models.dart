@@ -33,6 +33,10 @@ class CornholeMatch {
   Map<String, dynamic> player2;
   bool? finished;
 
+  /// A player pressed Save & Finish. `finished` is set already when the
+  /// deciding score is entered, which can still be undone.
+  bool confirmed;
+
   /// The match is confirmed, but not yet in all players' statistics.
   final bool statsPending;
   bool? started;
@@ -56,6 +60,7 @@ class CornholeMatch {
     required this.player1,
     required this.player2,
     this.finished,
+    this.confirmed = false,
     this.statsPending = false,
     this.started,
     this.editingScore,
@@ -73,6 +78,7 @@ class CornholeMatch {
     'player1': player1,
     'player2': player2,
     'finished': finished,
+    if (confirmed) 'confirmed': true,
     'started': started,
     'editingScore': editingScore,
     'number': number,
@@ -118,6 +124,9 @@ class CornholeMatch {
       player1: player1Map,
       player2: player2Map,
       finished: processedJson['finished'] == true,
+      confirmed:
+          processedJson['finished'] == true &&
+          processedJson['confirmed'] == true,
       statsPending: processedJson['statsPending'] == true,
       started: processedJson['started'],
       editingScore: processedJson['editingScore'] == true,

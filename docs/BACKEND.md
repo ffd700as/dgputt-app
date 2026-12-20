@@ -110,6 +110,9 @@ does.
   holds the round's key while the save is under way, and turns `true` in the
   same write as the round. The match itself has `statsPending` until everyone
   is saved; until then Confirm stays available, also to the TD.
+- A Cornhole match is `finished` as soon as the deciding score is entered, and
+  `confirmed` once a player presses Save & Finish. The other phones then show
+  Done, and only the TD can change the match.
 - Classic and flex rounds get a `savingKey` next to `finished` in the event.
   It holds the key the round is stored under, and is removed in the same write
   as the round. A finished round that still has one is missing from the
