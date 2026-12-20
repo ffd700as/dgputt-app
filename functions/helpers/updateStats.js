@@ -1,4 +1,5 @@
 const admin = require("./firebaseAdmin");
+const { isLowestBest, globalGameKey } = require("./statsGameRules");
 
 /**
  * Initialize or update statistics for a given category and key based on a round.
@@ -134,21 +135,15 @@ function initOrUpdateStats(
       (round.tags && !round.tags.includes("Incomplete")) ||
       !round.tags
     ) {
-      // For certain games, lower score is better (e.g., "hundred", "runsjo", "madslien")
+      // For certain games, lower score is better (see statsGameRules)
       if (
-        (round.game.startsWith("hundred") ||
-          round.game.startsWith("runsjo") ||
-          round.game.startsWith("madslien")) &&
+        isLowestBest(round.game) &&
         round.score < (statsObj[round.game]?.pb || Infinity)
       ) {
         statsObj[round.game].pb = round.score;
       } else if (
         // For other games, higher score is better
-        !(
-          round.game.startsWith("hundred") ||
-          round.game.startsWith("runsjo") ||
-          round.game.startsWith("madslien")
-        ) &&
+        !isLowestBest(round.game) &&
         round.score > (statsObj[round.game]?.pb || 0)
       ) {
         statsObj[round.game].pb = round.score;
@@ -388,20 +383,28 @@ async function updateStats(root, snapshot, context, operation) {
   const globalStatsRoot = "_totalStats/global";
   const userStatsRoot = `_totalStats/user/${uid}`;
 
+  const globalRound = { ...round, game: globalGameKey(round.game) };
+
   // Update global stats at multiple levels: root, year, month, day
-  await updateStatsAtPath(globalStatsRoot, "", round, operation, true);
-  await updateStatsAtPath(globalStatsRoot, yearUtc, round, operation, true);
+  await updateStatsAtPath(globalStatsRoot, "", globalRound, operation, true);
+  await updateStatsAtPath(
+    globalStatsRoot,
+    yearUtc,
+    globalRound,
+    operation,
+    true
+  );
   await updateStatsAtPath(
     globalStatsRoot,
     `${yearUtc}/${monthUtc}`,
-    round,
+    globalRound,
     operation,
     true
   );
   await updateStatsAtPath(
     globalStatsRoot,
     `${yearUtc}/${monthUtc}/${dayUtc}`,
-    round,
+    globalRound,
     operation,
     false
   );

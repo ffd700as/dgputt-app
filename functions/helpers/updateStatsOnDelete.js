@@ -14,6 +14,7 @@
  */
 
 const admin = require("./firebaseAdmin");
+const { isLowestBest, countsForGame } = require("./statsGameRules");
 
 
 const num = (v) => {
@@ -140,9 +141,7 @@ const findNewPB = async (uid, gameType, excludedKey) => {
   }
 
   // List game types where lowest score is PB, otherwise highest is PB
-  const isLowestScoreGame = ["hundred", "runsjo", "madslien"].some((type) =>
-    gameType.startsWith(type)
-  );
+  const isLowestScoreGame = isLowestBest(gameType);
 
   const filteredScores = Object.entries(rounds)
     .filter(([key, round]) => {
@@ -236,10 +235,11 @@ const updateStats = async (ref, roundData, uid, roundId) => {
       (putts, i) => num(putts) - num(roundData.puttsPerDst?.[i])
     );
 
-    // Update statsPerGame
+    // Update statsPerGame. Incomplete rounds were never added there.
     const gameKey = statsGameKey(roundData.game);
     if (
       gameKey &&
+      countsForGame(roundData) &&
       stats.statsPerGame &&
       stats.statsPerGame[gameKey]
     ) {

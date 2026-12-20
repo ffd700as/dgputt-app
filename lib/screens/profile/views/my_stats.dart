@@ -14,6 +14,7 @@ import 'package:lottie/lottie.dart';
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/horizontal_gap.dart';
+import 'package:dgputt/utils/stations_round_label.dart';
 
 class MyStats extends StatefulWidget {
   const MyStats({super.key});
@@ -46,6 +47,7 @@ class _RoundsState extends State<MyStats> {
     'cornhole',
     'sevens',
     'streak',
+    'stations',
   ];
 
   bool isDeleting = false;
@@ -332,6 +334,9 @@ class _RoundsState extends State<MyStats> {
                           shrinkWrap: true,
                           itemCount: item.length,
                           itemBuilder: (context, index) {
+                            final stations = stationsRoundLabel(
+                              sortedRounds[index],
+                            );
                             return Container(
                               margin: const EdgeInsets.symmetric(
                                 horizontal: 2,
@@ -473,12 +478,27 @@ class _RoundsState extends State<MyStats> {
                                                     ),
                                                   ),
                                                 ),
-                                                sortedRounds[index]['tags'] ==
-                                                        null
-                                                    ? Container()
-                                                    : AppText.label(
-                                                        '${sortedRounds[index]['tags'].reduce((value, element) => '$value, $element')}',
-                                                      ),
+                                                if (stations != null)
+                                                  SizedBox(
+                                                    width: 200,
+                                                    child: AppText.label(
+                                                      [
+                                                        if (stations
+                                                            .format
+                                                            .isNotEmpty)
+                                                          stations.format,
+                                                        ...?sortedRounds[index]['tags'],
+                                                      ].join(' · '),
+                                                      maxLines: 1,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                    ),
+                                                  )
+                                                else if (sortedRounds[index]['tags'] !=
+                                                    null)
+                                                  AppText.label(
+                                                    '${sortedRounds[index]['tags'].reduce((value, element) => '$value, $element')}',
+                                                  ),
                                               ],
                                             ),
                                           ],
@@ -513,8 +533,9 @@ class _RoundsState extends State<MyStats> {
                                                                         )
                                                                 ? sortedRounds[index]['putts']
                                                                       .toString()
-                                                                : sortedRounds[index]['score']
-                                                                      .toString(),
+                                                                : stations?.value ??
+                                                                      sortedRounds[index]['score']
+                                                                          .toString(),
                                                             style:
                                                                 sortedRounds[index]['hits'] /
                                                                         sortedRounds[index]['putts'] ==
@@ -544,7 +565,9 @@ class _RoundsState extends State<MyStats> {
                                                         ],
                                                       ),
                                                       AppText.label(
-                                                        'score'.toUpperCase(),
+                                                        (stations?.label ??
+                                                                'score')
+                                                            .toUpperCase(),
                                                       ),
                                                     ],
                                                   ),
