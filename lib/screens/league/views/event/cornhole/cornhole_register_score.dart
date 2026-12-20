@@ -3426,6 +3426,38 @@ class _CornholeRegisterScoreState extends State<CornholeRegisterScore> {
     );
   }
 
+  /// How the saved match changed the ratings. The phone that saved it stores
+  /// them a moment after the match.
+  List<Widget> _savedRatingRows() {
+    final Map<String, dynamic>? summary = activeMatch?.ratingSummary;
+    if (summary == null) {
+      return <Widget>[
+        AppText.bodySmall(
+          'Rating changes show here when they are ready.',
+          color: context.appColors.textMuted,
+          textAlign: TextAlign.center,
+        ),
+      ];
+    }
+    return <Widget>[
+      for (final (String key, String name, int score) in [
+        ('player1', player1Name, player1Score),
+        ('player2', player2Name, player2Score),
+      ])
+        _RatingPreviewRow(
+          player: CompeteMatchPlayerResult(
+            uid: '',
+            displayName: name,
+            score: score,
+            isWinner: winnerKey == key,
+            ratingChange: CompeteMatchPlayerRatingChange.fromMap(
+              _sideMap(summary[key]),
+            ),
+          ),
+        ),
+    ];
+  }
+
   Widget _buildSavedByOther() {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8.0, right: 16, left: 16),
@@ -3442,6 +3474,10 @@ class _CornholeRegisterScoreState extends State<CornholeRegisterScore> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             AppText.body('The match is saved', textAlign: TextAlign.center),
+            if (_leagueCornholeRatingEnabled) ...[
+              const VerticalGap.medium(),
+              ..._savedRatingRows(),
+            ],
             const VerticalGap.large(),
             SizedBox(
               width: double.infinity,

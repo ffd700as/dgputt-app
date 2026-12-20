@@ -72,6 +72,7 @@ void main() {
     List<int> ada = const <int>[2, 2, 2],
     List<int> bo = const <int>[0, 0, 0],
     bool doublesAsTd = false,
+    bool rated = false,
   }) async {
     int points(List<int> hits) =>
         hits.fold(0, (int sum, int h) => sum + const <int>[0, 1, 3][h]);
@@ -120,6 +121,7 @@ void main() {
         id: 'e',
         title: 'Cornhole',
         format: EventFormat.cornhole,
+        ratingEnabled: rated,
       )
       ..players = players
       ..checkedInPlayers = players
@@ -271,6 +273,37 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Results'), findsOneWidget);
     expect(event.statsSaves, 0);
+  });
+
+  testWidgets('the rating changes show above Done', (tester) async {
+    await open(tester, rated: true);
+    // Bo's phone enters the last scores and saves.
+    db.write('matches/0/m-A01', <Object?, Object?>{
+      ...db.read('matches/0/m-A01')! as Map,
+      'player1': side('Ada', const <int>[2, 2, 2, 2], 12),
+      'player2': side('Bo', const <int>[0, 0, 0, 0], 0),
+      'finished': true,
+      'confirmed': true,
+    });
+    await tester.pumpAndSettle();
+    expect(find.text('Done'), findsOneWidget);
+    expect(find.textContaining('when they are ready'), findsOneWidget);
+
+    db.write('matches/0/m-A01/ratingSummary', <String, dynamic>{
+      'player1': <String, dynamic>{'old': 1500, 'new': 1506, 'delta': 6},
+      'player2': <String, dynamic>{'old': 1541, 'new': 1540, 'delta': -1},
+    });
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('when they are ready'), findsNothing);
+    expect(find.text('1500 -> 1506'), findsOneWidget);
+    expect(find.text('+6'), findsOneWidget);
+    expect(find.text('1541 -> 1540'), findsOneWidget);
+    expect(find.text('-1'), findsOneWidget);
+    expect(
+      tester.getCenter(find.text('-1')).dy,
+      lessThan(tester.getCenter(find.text('Done')).dy),
+    );
   });
 
   testWidgets('Go Back can\'t change a match another player just saved', (
