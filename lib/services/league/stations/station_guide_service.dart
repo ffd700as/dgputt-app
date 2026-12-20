@@ -240,6 +240,9 @@ class StationGuideService {
 
   static PuttRow _puttRow(FormatConfig cfg, int index, bool tieBreak) {
     final StationDef s = cfg.stations[index];
+    // Lose missed putts: each player has their own putts left, one per
+    // life, so there is no one number to draw.
+    if (cfg.isLosePutts && !tieBreak) return const PuttRow(values: <String>[]);
     // Survival, Time and Gauntlet are not played for points.
     if (cfg.onePointPerHit) {
       return PuttRow(values: List<String>.filled(s.putts, ''));
@@ -297,7 +300,7 @@ class StationGuideService {
         return <StationNote>[
           switch (cfg.survivalPutting) {
             SurvivalPutting.losePutts => const StationNote(
-              'A missed putt is gone next time.',
+              'One putt per life left. A missed putt is gone next time.',
               symbol: WinConditionSymbol.heart,
             ),
             _ when cfg.usesWord => const StationNote('A miss is a letter.'),

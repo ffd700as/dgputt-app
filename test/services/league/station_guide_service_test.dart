@@ -210,16 +210,16 @@ void main() {
       'A miss costs a life.',
       'Keep putting until you have made them all.',
     ]);
-    expect(
-      _notes(
-        _service.guide(
-          cfg.copyWith(survivalPutting: SurvivalPutting.losePutts),
-          0,
-          _meters,
-        ),
-      ),
-      ['A missed putt is gone next time.'],
+    final losePutts = _service.guide(
+      cfg.copyWith(survivalPutting: SurvivalPutting.losePutts),
+      0,
+      _meters,
     );
+    // Putts left differ per player: no putters, the note says it.
+    expect(losePutts.putts.values, isEmpty);
+    expect(_notes(losePutts), [
+      'One putt per life left. A missed putt is gone next time.',
+    ]);
     expect(
       _notes(
         _service.guide(
