@@ -397,7 +397,7 @@ class CornholeResultsService {
     final Map<String, dynamic> player2 = Map<String, dynamic>.from(
       match.player2,
     );
-    if ((player1['members'] is List) || (player2['members'] is List)) {
+    if (_isTeam(player1) || _isTeam(player2)) {
       logMessage('skip rating (team match) id=${match.id}');
       return;
     }
@@ -419,7 +419,7 @@ class CornholeResultsService {
       return;
     }
 
-    final DatabaseReference db = FirebaseDatabase.instance.ref();
+    final DatabaseReference db = eventRef.root;
 
     // Re-fetch match from the event path so scores are authoritative,
     // avoiding races where the in-memory match data hasn't been updated yet.
@@ -532,6 +532,16 @@ class CornholeResultsService {
         '${eventRef.path}/matches/$roundIndex/$eventMatchKey/ratingSummary':
             summary,
     });
+  }
+
+  /// Whether [side] is a team. Singles brackets also list members: only the
+  /// player, with the same uid as the side.
+  bool _isTeam(Map<String, dynamic> side) {
+    final Object? members = side['members'];
+    if (members is! List) return false;
+    if (members.length != 1) return true;
+    final Object? only = members.first;
+    return only is! Map || only['uid'] != side['uid'];
   }
 
   bool _isRealRatingPlayer(String uid) =>

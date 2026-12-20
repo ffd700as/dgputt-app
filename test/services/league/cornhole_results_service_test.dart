@@ -40,8 +40,13 @@ void main() {
   Future<List<String>> save({
     Map<String, dynamic>? player1,
     Map<String, dynamic>? player2,
-  }) => CornholeResultsService(eventRef: db.ref, dstIndex: 2, logger: (_) {})
-      .saveRound(
+    bool rated = false,
+  }) =>
+      CornholeResultsService(
+        eventRef: rated ? db.ref.child('_single_events/event') : db.ref,
+        dstIndex: 2,
+        logger: (_) {},
+      ).saveRound(
         matches: <CornholeMatch>[
           CornholeMatch(
             id: 'm',
@@ -49,7 +54,8 @@ void main() {
             player2: player2 ?? side('Bo', 3),
           ),
         ],
-        targetUids: <String>{'Ada', 'Bo'},
+        targetUids: <String>{'Ada', 'Bo', 'team'},
+        ratingEnabled: rated,
         roundIndex: 0,
         context: _Context(),
         onProgress: (_) {},
@@ -74,15 +80,14 @@ void main() {
   });
 
   // Singles brackets list the player as a member, without throws of their own.
-  test('a singles bracket match is saved for both players', () async {
-    Map<String, dynamic> bracketSide(String uid, int score) =>
-        <String, dynamic>{
-          ...side(uid, score),
-          'members': <Map<String, dynamic>>[
-            <String, dynamic>{'uid': uid, 'displayName': uid},
-          ],
-        };
+  Map<String, dynamic> bracketSide(String uid, int score) => <String, dynamic>{
+    ...side(uid, score),
+    'members': <Map<String, dynamic>>[
+      <String, dynamic>{'uid': uid, 'displayName': uid},
+    ],
+  };
 
+  test('a singles bracket match is saved for both players', () async {
     expect(
       await save(player1: bracketSide('Ada', 4), player2: bracketSide('Bo', 3)),
       isEmpty,
@@ -91,6 +96,43 @@ void main() {
     expect(rounds('Ada'), 1);
     expect(rounds('Bo'), 1);
     expect(rounds('_rounds'), 2);
+  });
+
+  const String ratedMatch = '_competeMatches/matches/event_event_r0_m';
+
+  test('a singles bracket match is sent to rating', () async {
+    await save(
+      player1: bracketSide('Ada', 4),
+      player2: bracketSide('Bo', 3),
+      rated: true,
+    );
+
+    expect(db.read('$ratedMatch/rated'), isTrue);
+    expect(db.read('$ratedMatch/player1/uid'), 'Ada');
+    expect(db.read('$ratedMatch/player2/uid'), 'Bo');
+  });
+
+  test('a team match is never sent to rating', () async {
+    Map<String, dynamic> team(List<String> uids) => <String, dynamic>{
+      ...side('team', 4),
+      'members': <Map<String, dynamic>>[
+        for (final String uid in uids)
+          <String, dynamic>{'uid': uid, 'displayName': uid},
+      ],
+    };
+
+    await save(
+      player1: team(<String>['Ada', 'Cy']),
+      player2: bracketSide('Bo', 3),
+      rated: true,
+    );
+    // A pair with one player is still a team.
+    await save(
+      player1: team(<String>['Ada']),
+      player2: bracketSide('Bo', 3),
+      rated: true,
+    );
+    expect(db.read(ratedMatch), isNull);
   });
 
   test('teammates only get their own throws', () async {
