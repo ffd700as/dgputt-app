@@ -377,7 +377,6 @@ dgputt offers a generous free tier with core practice features. A subscription u
 
 ## Additional Features
 
-- **News Feed** - In-app blog with app updates, user stories, and tips & technique articles.
 - **Quick Actions** - iOS/Android home screen shortcuts to jump directly into My Stats, Progress, Twenty, JYLY, or StormPutt.
 - **Shareable Scorecards** - Share round results with friends.
 - **Onboarding** - Guided intro with key value propositions: "Practice with intent", "See progress instantly", "Step up with confidence".

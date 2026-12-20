@@ -7,7 +7,6 @@ import 'package:dgputt/models/entitlement.dart';
 import 'package:dgputt/providers/revenuecat_provider.dart';
 import 'package:dgputt/screens/more/components/more_tile.dart';
 import 'package:dgputt/screens/more/components/list_header.dart';
-import 'package:dgputt/screens/more/news/news_view.dart';
 import 'package:dgputt/utils/launch_url.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
@@ -64,22 +63,6 @@ class _MoreViewState extends State<MoreView> {
                   }, SetOptions(merge: true));
             },
             trailing: Icons.open_in_new,
-          ),
-          const VerticalGap.medium(),
-          const ListHeader(text: 'Blog'),
-          MoreTile(
-            leading: Icon(
-              Icons.newspaper,
-              size: 20,
-              color: context.appColors.onSecondary,
-            ),
-            color: kGreenC,
-            title: 'Blog',
-            press: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const NewsView()),
-            ),
-            trailing: Icons.adaptive.arrow_forward,
           ),
           const VerticalGap.medium(),
           const ListHeader(text: 'Contact & Support'),
