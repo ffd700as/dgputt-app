@@ -541,15 +541,24 @@ class _CornholeTdToolsPageViewState extends State<CornholeTdToolsPageView> {
               : 'Needs round 1 matches first',
         ),
       ],
-      below: drawn
-          ? TdSetupMatchList(
+      below: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TdSetupSummary(
+            items: [TdSetupItem.format(context, value, roundIndex)],
+          ),
+          if (drawn) ...[
+            const VerticalGap.small(),
+            TdSetupMatchList(
               title: 'Round 1 matches',
               matches: [
                 for (final m in matches)
                   (_sideName(m.player1), _sideName(m.player2)),
               ],
-            )
-          : null,
+            ),
+          ],
+        ],
+      ),
     );
   }
 
@@ -876,7 +885,15 @@ class _CornholeTdToolsPageViewState extends State<CornholeTdToolsPageView> {
                                     // were paired from them, so setting one up
                                     // again is never offered.
                                     if (index < value.rounds - 1) {
-                                      return const SizedBox.shrink();
+                                      return TdSetupSummary(
+                                        items: [
+                                          TdSetupItem.format(
+                                            context,
+                                            value,
+                                            index,
+                                          ),
+                                        ],
+                                      );
                                     }
                                     final bool drawn =
                                         matches != null && matches.isNotEmpty;
@@ -919,6 +936,7 @@ class _CornholeTdToolsPageViewState extends State<CornholeTdToolsPageView> {
                                     // After the first score there is nothing
                                     // to redo, so the line goes away.
                                     final List<TdSetupItem> items = [
+                                      TdSetupItem.format(context, value, index),
                                       if (value.isDoubles &&
                                           !value.isFloatingTeams)
                                         TdSetupItem.teams(context, value),

@@ -13,6 +13,13 @@ class StationDef {
   /// Most putts a station can have. The score buttons fit up to 10.
   static const int maxPutts = 10;
 
+  /// Longest [description] an admin can write.
+  static const int maxDescriptionLength = 300;
+
+  /// Where [description] sits in [metadata]. Kept there because app versions
+  /// from before it existed save [metadata] unchanged, so they don't drop it.
+  static const String _descriptionKey = 'description';
+
   /// A fresh station: distance not set, 2 putts, 1 point per make.
   static const StationDef blank = StationDef(
     key: '',
@@ -129,6 +136,25 @@ class StationDef {
     'metadata': metadata ?? <String, dynamic>{},
     if (!points.isPlain) 'points': points.toJson(),
   };
+
+  /// The admin's short text about the station, or null when there is none.
+  String? get description {
+    final String text = (_coerceString(metadata?[_descriptionKey]) ?? '')
+        .trim();
+    return text.isEmpty ? null : text;
+  }
+
+  /// This station with [text] as its [description]; blank removes it.
+  StationDef withDescription(String? text) {
+    final Map<String, dynamic> next = <String, dynamic>{...?metadata};
+    final String trimmed = (text ?? '').trim();
+    if (trimmed.isEmpty) {
+      next.remove(_descriptionKey);
+    } else {
+      next[_descriptionKey] = trimmed;
+    }
+    return copyWith(metadata: next);
+  }
 
   /// True if this station uses a standard distance from SettingsProvider.
   bool get isStandard =>

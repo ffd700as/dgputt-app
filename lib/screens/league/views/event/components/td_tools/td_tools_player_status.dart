@@ -36,7 +36,7 @@ class TdToolsPlayerStatus extends StatelessWidget {
             : value.hasUngroupedPlayers(index));
 
     // Compute counts
-    final int requiredPutts = value.activeEvent?.totalPuttsRequired ?? 36;
+    final int requiredPutts = _requiredPutts;
     int finishedCount = 0;
     int ongoingCount = 0;
     if (isDoubles) {
@@ -171,6 +171,9 @@ class TdToolsPlayerStatus extends StatelessWidget {
     return 0;
   }
 
+  int get _requiredPutts =>
+      value.activeEvent?.totalPuttsRequiredForRound(index) ?? 36;
+
   String _playerStatus(LeaguePlayer player, int requiredPutts) {
     final List<dynamic>? roundsList = player.rounds;
     final dynamic roundData = (roundsList != null && index < roundsList.length)
@@ -209,7 +212,7 @@ class TdToolsPlayerStatus extends StatelessWidget {
   Widget _buildTeamRow(BuildContext context, List<LeaguePlayer> team) {
     final LeaguePlayer first = team.first;
     final String label = value.pairLabelForPlayer(first);
-    final int requiredPutts = value.activeEvent?.totalPuttsRequired ?? 36;
+    final int requiredPutts = _requiredPutts;
     final String status = _teamStatus(team, requiredPutts);
     final int groupNo = _teamGroupNumber(team);
 
@@ -312,7 +315,7 @@ class TdToolsPlayerStatus extends StatelessWidget {
     LeaguePlayer player,
     int playerIndex,
   ) {
-    final int requiredPutts = value.activeEvent?.totalPuttsRequired ?? 36;
+    final int requiredPutts = _requiredPutts;
     final String status = _playerStatus(player, requiredPutts);
 
     return Column(

@@ -10,6 +10,7 @@ import 'package:dgputt/models/league_event_enums.dart';
 import 'package:dgputt/providers/league_event_provider.dart';
 import 'package:dgputt/services/league/bracket_view_service.dart';
 import 'package:dgputt/screens/league/views/event/cornhole/cornhole_register_score.dart';
+import 'package:dgputt/screens/league/views/event/shared/td_tools/td_setup_summary.dart';
 import 'package:dgputt/screens/league/views/event/shared/td_tools/td_tools_event_actions.dart';
 import 'package:dgputt/screens/league/views/event/views/bracket/bracket_setup_checklist.dart';
 import 'package:dgputt/screens/league/views/event/views/bracket/bracket_view.dart';
@@ -373,13 +374,35 @@ class BracketTdToolsPageView extends StatelessWidget {
                       child: TabBarView(
                         children: [
                           for (final round in displayRounds)
-                            _TdStagePane(
-                              value: value,
-                              stageIndex:
-                                  (round['index'] as num?)?.toInt() ?? 0,
-                              round: round,
-                              isCornholeBracket: isCornholeBracket,
-                              toMatch: _toCornholeMatch,
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Padding(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal:
+                                        context.appDimensions.paddingPage.left,
+                                  ),
+                                  child: TdSetupSummary(
+                                    items: [
+                                      TdSetupItem.format(
+                                        context,
+                                        value,
+                                        (round['index'] as num?)?.toInt() ?? 0,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Expanded(
+                                  child: _TdStagePane(
+                                    value: value,
+                                    stageIndex:
+                                        (round['index'] as num?)?.toInt() ?? 0,
+                                    round: round,
+                                    isCornholeBracket: isCornholeBracket,
+                                    toMatch: _toCornholeMatch,
+                                  ),
+                                ),
+                              ],
                             ),
                         ],
                       ),

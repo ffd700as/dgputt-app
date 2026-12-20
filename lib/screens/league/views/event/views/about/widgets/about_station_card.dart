@@ -5,7 +5,8 @@ import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/services/league/event_about_service.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// One station in the About page: distance, putts, points and any bonuses.
+/// One station in the About page: distance, putts, points, any bonuses
+/// and the admin's description.
 class AboutStationCard extends StatelessWidget {
   const AboutStationCard({super.key, required this.station});
 
@@ -47,6 +48,10 @@ class AboutStationCard extends StatelessWidget {
                 for (final String d in station.details) ...[
                   const VerticalGap.tiny(),
                   AppText.label(d, color: colors.textMuted),
+                ],
+                if (station.description != null) ...[
+                  const VerticalGap.small(),
+                  AppText.bodySmall(station.description!),
                 ],
               ],
             ),

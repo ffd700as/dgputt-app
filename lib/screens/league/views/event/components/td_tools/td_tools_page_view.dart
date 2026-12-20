@@ -206,6 +206,7 @@ class _TdToolsPageViewState extends State<TdToolsPageView> {
       EditScores(value: value, index: index),
     ];
     final List<TdSetupItem> setup = [
+      TdSetupItem.format(context, value, index),
       if (classic && usesTdGroups && !saved)
         TdSetupItem.groups(context, value, index),
       if (value.isDoubles && (classic || isFlexEvent))

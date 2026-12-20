@@ -245,6 +245,9 @@ Everything a league admin (Tournament Director) needs to know about running leag
 #### Stations Format
 
 - Create custom station layouts with per-station distance, putt count, and weights.
+- Write a short description per station. Players see it in About event and in the station guide.
+- **Station guide:** the info button in score entry explains the station on screen: a drawing with the distance (the tags Elevated, Uphill, Downhill and Obstacle change it: tall pole, grassy hill, brick wall) and a symbol for the win condition (none for a Score without a clock), the putts as putters with the points per make, bonuses and the most points (Gauntlet: what the makes lead to, on, again or back), the description, other tags and how the round works. No number is shown twice.
+- **Format per round:** the format in Create and Edit event is the starting format, for round 1. It locks once the event starts. Each round's page in TD Tools shows its format and edits it for that round only, until the round has scores. A new round starts with the format of the round before it. The win condition is the same for every round. About event shows the rules and stations of each round when they differ. StormPutt (18 or 36 putts) and Cornhole (distance) work the same way.
 - Save as templates for reuse across events.
 - Use league templates, global templates, or your personal templates.
 
@@ -377,7 +380,6 @@ dgputt offers a generous free tier with core practice features. A subscription u
 
 ## Additional Features
 
-- **News Feed** - In-app blog with app updates, user stories, and tips & technique articles.
 - **Quick Actions** - iOS/Android home screen shortcuts to jump directly into My Stats, Progress, Twenty, JYLY, or StormPutt.
 - **Shareable Scorecards** - Share round results with friends.
 - **Onboarding** - Guided intro with key value propositions: "Practice with intent", "See progress instantly", "Step up with confidence".

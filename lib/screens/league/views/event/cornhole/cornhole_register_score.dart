@@ -1203,8 +1203,7 @@ class _CornholeRegisterScoreState extends State<CornholeRegisterScore> {
         winnerName: resolvedWinner == null
             ? null
             : (resolvedWinner == 'player1' ? name1 : name2),
-        distanceIndex:
-            widget.standaloneDistanceIndex ?? _ep.activeEvent?.dstIndex ?? 0,
+        distanceIndex: _sharedDistanceIndex,
         player1DistanceIndex: _p1DistanceIdx ?? _sharedDistanceIndex,
         player2DistanceIndex: _p2DistanceIdx ?? _sharedDistanceIndex,
         handicap: _isHandicapFromData ? true : null,
@@ -1798,8 +1797,7 @@ class _CornholeRegisterScoreState extends State<CornholeRegisterScore> {
       final String opponentName =
           activeMatch!.player2['displayName']?.toString() ?? player2Name;
       final String challengeId = widget.standaloneChallengeId ?? '';
-      final int distanceIndex =
-          widget.standaloneDistanceIndex ?? _ep.activeEvent?.dstIndex ?? 0;
+      final int distanceIndex = _sharedDistanceIndex;
       final int player1DistanceIndex = _p1DistanceIdx ?? distanceIndex;
       final int player2DistanceIndex = _p2DistanceIdx ?? distanceIndex;
       final bool rated =
@@ -2472,8 +2470,7 @@ class _CornholeRegisterScoreState extends State<CornholeRegisterScore> {
         widget.standaloneMode && _standaloneMatchRef != null
         ? await _standaloneMatchRef!.child('rated').get()
         : null;
-    final int distanceIndex =
-        widget.standaloneDistanceIndex ?? _ep.activeEvent?.dstIndex ?? 0;
+    final int distanceIndex = _sharedDistanceIndex;
 
     return NewMatchPrefill.fromViewer(
       formatType: MatchFormatRegistry.cornhole,
@@ -2561,8 +2558,7 @@ class _CornholeRegisterScoreState extends State<CornholeRegisterScore> {
     final String starterUid = math.Random().nextBool()
         ? players.challengerUid
         : players.opponentUid;
-    final int distanceIndex =
-        widget.standaloneDistanceIndex ?? _ep.activeEvent?.dstIndex ?? 0;
+    final int distanceIndex = _sharedDistanceIndex;
     final int replayPlayer1DistanceIndex = _distanceIndexForReplayUid(
       players.challengerUid,
       fallbackDistanceIndex: distanceIndex,
@@ -2741,8 +2737,12 @@ class _CornholeRegisterScoreState extends State<CornholeRegisterScore> {
     return dst[idx.clamp(0, dst.length - 1)] ?? '-';
   }
 
+  /// This match's distance: the round's own, in a league event.
   int get _sharedDistanceIndex =>
-      widget.standaloneDistanceIndex ?? _ep.activeEvent?.dstIndex ?? 0;
+      widget.standaloneDistanceIndex ??
+      _ep.activeEvent?.roundValueFor(_currentMatchRoundIndex()) ??
+      _ep.activeEvent?.dstIndex ??
+      0;
 
   String _player1DistanceLabel() =>
       _distanceLabelForIndex(_p1DistanceIdx ?? _sharedDistanceIndex);
@@ -2765,7 +2765,7 @@ class _CornholeRegisterScoreState extends State<CornholeRegisterScore> {
       context,
       listen: false,
     );
-    final int idx = _ep.activeEvent?.dstIndex ?? 0;
+    final int idx = _sharedDistanceIndex;
     return settings.meterDistanceForFullIndex(idx);
   }
 
@@ -2800,7 +2800,7 @@ class _CornholeRegisterScoreState extends State<CornholeRegisterScore> {
       activeMatch?.player2['uid']?.toString() ?? '',
       player1Score,
       player2Score,
-      _ep.activeEvent?.dstIndex ?? 0,
+      _sharedDistanceIndex,
     ].join('|');
     if (_leagueRatingPreviewFuture == null || _leagueRatingPreviewKey != key) {
       _leagueRatingPreviewKey = key;

@@ -269,8 +269,34 @@ class LeagueEvent {
   FormatConfig? formatConfigForRound(int? roundIndex) =>
       (roundIndex == null ? null : roundFormats[roundIndex]) ?? formatConfig;
 
+  /// StormPutt: putts, Cornhole: distance index, for rounds that differ from
+  /// the event's own ([stormPuttPutts], [dstIndex]), which the newest round
+  /// plays. Keyed by 0-based round index. Read through [roundValueFor].
+  Map<int, int> roundValues;
+
+  /// The database field [roundValues] hold, or null for other formats.
+  static String? roundValueKey(EventFormat? format) => switch (format) {
+    EventFormat.stormputt => 'stormPuttPutts',
+    EventFormat.cornhole => 'dstIndex',
+    _ => null,
+  };
+
+  /// Putts (StormPutt) or distance index (Cornhole) of round [roundIndex];
+  /// null [roundIndex] is the event's own.
+  int? roundValueFor(int? roundIndex) {
+    final int? own = roundIndex == null ? null : roundValues[roundIndex];
+    return switch (format) {
+      EventFormat.stormputt => (own ?? stormPuttPutts) == 18 ? 18 : 36,
+      EventFormat.cornhole => own ?? dstIndex,
+      _ => null,
+    };
+  }
+
+  /// Cornhole distance of every round, or null when rounds differ.
+  int? get sharedDstIndex => roundValues.isEmpty ? dstIndex : null;
+
   /// True when some rounds are played with another format than others.
-  bool get hasRoundFormats => roundFormats.isNotEmpty;
+  bool get hasRoundFormats => roundFormats.isNotEmpty || roundValues.isNotEmpty;
 
   bool? checkIn;
 
@@ -352,6 +378,7 @@ class LeagueEvent {
     this.seasonId,
     this.formatConfig,
     Map<int, FormatConfig>? roundFormats,
+    Map<int, int>? roundValues,
     this.checkIn,
     this.checkInMode,
     this.started,
@@ -380,7 +407,8 @@ class LeagueEvent {
     this.playerMode = PlayerMode.singles,
     this.doublesPairingMode = DoublesPairingMode.random,
     this.stormPuttPutts,
-  }) : roundFormats = roundFormats ?? <int, FormatConfig>{};
+  }) : roundFormats = roundFormats ?? <int, FormatConfig>{},
+       roundValues = roundValues ?? <int, int>{};
 
   @override
   String toString() {
@@ -483,6 +511,7 @@ class LeagueEvent {
       roundFormats: parsedFormat == EventFormat.stations
           ? parseRoundFormats(json['roundFormats'])
           : null,
+      roundValues: parseRoundValues(json['roundFormats'], parsedFormat),
       checkIn: json['checkIn'] ?? false,
       checkInMode: CheckInMode.parse(
         json['checkInMode'],
@@ -548,6 +577,9 @@ class LeagueEvent {
         'formatConfig': formatConfig!.toJson(),
       if (format == EventFormat.stations && roundFormats.isNotEmpty)
         'roundFormats': roundFormatsToJson(roundFormats),
+      if (roundValueKey(format) case final String key
+          when roundValues.isNotEmpty)
+        'roundFormats': roundValuesToJson(roundValues, key),
       'checkIn': resolvedCheckInMode.requiresCheckIn,
       'checkInMode': resolvedCheckInMode.name,
       'started': started,
@@ -585,12 +617,40 @@ class LeagueEvent {
   /// Per-round formats from the database. The Realtime Database turns a
   /// map keyed '0', '1', ... into a list (with nulls for gaps), so both
   /// shapes are read.
-  static Map<int, FormatConfig> parseRoundFormats(Object? raw) {
-    final Map<int, FormatConfig> out = <int, FormatConfig>{};
+  static Map<int, FormatConfig> parseRoundFormats(
+    Object? raw,
+  ) => <int, FormatConfig>{
+    for (final MapEntry<int, Map<dynamic, dynamic>> e in _perRound(raw).entries)
+      e.key: FormatConfig.fromJson(Map<String, dynamic>.from(e.value)),
+  };
+
+  /// [roundValues] of an event of [format] from the same database field.
+  static Map<int, int> parseRoundValues(Object? raw, EventFormat? format) {
+    final String? key = roundValueKey(format);
+    return <int, int>{
+      if (key != null)
+        for (final MapEntry<int, Map<dynamic, dynamic>> e in _perRound(
+          raw,
+        ).entries)
+          if (e.value[key] case final num value) e.key: value.toInt(),
+    };
+  }
+
+  /// [roundValues] as stored, under [key] for each round.
+  static Map<String, dynamic> roundValuesToJson(
+    Map<int, int> values,
+    String key,
+  ) => <String, dynamic>{
+    for (final MapEntry<int, int> e in values.entries)
+      '${e.key}': <String, int>{key: e.value},
+  };
+
+  static Map<int, Map<dynamic, dynamic>> _perRound(Object? raw) {
+    final Map<int, Map<dynamic, dynamic>> out = <int, Map<dynamic, dynamic>>{};
     void add(Object? key, Object? value) {
       final int? i = int.tryParse('$key');
       if (i == null || i < 0 || value is! Map) return;
-      out[i] = FormatConfig.fromJson(Map<String, dynamic>.from(value));
+      out[i] = value;
     }
 
     if (raw is List) {
@@ -821,6 +881,9 @@ class LeagueEvent {
   /// [requiredPuttsPerStation] for round [roundIndex], which may have its
   /// own format.
   List<int> requiredPuttsPerStationForRound(int? roundIndex) {
+    if (format == EventFormat.stormputt) {
+      return List<int>.filled(6, roundValueFor(roundIndex)! ~/ 6);
+    }
     final FormatConfig? own = roundIndex == null
         ? null
         : roundFormats[roundIndex];
@@ -841,6 +904,7 @@ class LeagueEvent {
 
   /// [totalPuttsRequired] for round [roundIndex].
   int totalPuttsRequiredForRound(int? roundIndex) {
+    if (format == EventFormat.stormputt) return roundValueFor(roundIndex)!;
     final FormatConfig? own = roundIndex == null
         ? null
         : roundFormats[roundIndex];

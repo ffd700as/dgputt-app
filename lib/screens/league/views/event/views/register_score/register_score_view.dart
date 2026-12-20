@@ -14,6 +14,7 @@ import 'package:dgputt/services/league/bracket_view_service.dart';
 import 'package:dgputt/services/league/bracket_match_context_service.dart';
 import 'package:dgputt/services/league/bracket_match_rule_service.dart';
 import 'package:dgputt/screens/league/views/event/views/register_score/components/register_score_scores.dart';
+import 'package:dgputt/screens/league/views/event/views/register_score/components/station_info_button.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
@@ -1384,10 +1385,20 @@ class _RegisterScoreViewState extends State<RegisterScoreView> {
       listen: false,
     );
     _openedAsAdmin = leagueEventProvider.adminRegisterScoreView;
-    // Stations can change between rounds: read the entered round's format.
-    leagueEventProvider.setRegisterScope(true);
-    _ensureTeamAssignedOrExit();
     isFlex = leagueEventProvider.eventType == EventType.flex;
+    // If not admin and isFlex is true, update regRound.
+    if (!leagueEventProvider.adminRegisterScoreView && isFlex) {
+      // Guard currentPlayerRound for safety
+      regRound = leagueEventProvider.currentPlayerRound > 0
+          ? leagueEventProvider.currentPlayerRound - 1
+          : 0;
+    } else {
+      regRound = leagueEventProvider.regRound;
+    }
+    if (regRound < 0) regRound = 0;
+    // Stations can change between rounds: read the entered round's format.
+    leagueEventProvider.setRegisterRound(regRound);
+    _ensureTeamAssignedOrExit();
     isStations = leagueEventProvider.eventFormat == EventFormat.stations;
     // Read dynamic stations from typed FormatConfig (fallback to defaults)
     final FormatConfig? cfg = leagueEventProvider.roundFormat;
@@ -1424,16 +1435,6 @@ class _RegisterScoreViewState extends State<RegisterScoreView> {
     _baseStationLabels = List<String>.from(stationLabels);
     _baseStationKeys = List<String>.from(stationKeys);
     _baseStationDistanceIdx = List<int>.from(stationDistanceIdx);
-    // If not admin and isFlex is true, update regRound.
-    if (!leagueEventProvider.adminRegisterScoreView && isFlex) {
-      // Guard currentPlayerRound for safety
-      regRound = leagueEventProvider.currentPlayerRound > 0
-          ? leagueEventProvider.currentPlayerRound - 1
-          : 0;
-    } else {
-      regRound = leagueEventProvider.regRound;
-    }
-    if (regRound < 0) regRound = 0;
     pageController = PageController(initialPage: 0);
     setInitialPageIndex();
     setInitialPlayerIndex();
@@ -1460,7 +1461,7 @@ class _RegisterScoreViewState extends State<RegisterScoreView> {
     // pops after saving), switch admin mode off so the next open from the
     // TD tools starts clean.
     leagueEventProvider.closeAdminRegisterScoreView(notify: false);
-    leagueEventProvider.setRegisterScope(false);
+    leagueEventProvider.setRegisterRound(null);
     _indicatorController.dispose();
     pageController.dispose();
     super.dispose();
@@ -1642,10 +1643,17 @@ class _RegisterScoreViewState extends State<RegisterScoreView> {
         playersInMyGroup = _groupDoublesPlayers(playersInMyGroup);
         _leaveIfConfirmed();
 
+        final FormatConfig? roundFormat = isStations ? value.roundFormat : null;
+        final FormatConfig? infoFormat =
+            roundFormat == null || roundFormat.stations.isEmpty
+            ? null
+            : roundFormat;
+
         return Scaffold(
           appBar: AppBar(
             toolbarHeight: 40,
-            leadingWidth: 100,
+            // The info button takes its room from here, not from the title.
+            leadingWidth: infoFormat != null ? 56 : 100,
             leading: IconButton(
               icon: Icon(
                 Icons.adaptive.arrow_back,
@@ -1741,7 +1749,17 @@ class _RegisterScoreViewState extends State<RegisterScoreView> {
             centerTitle: true,
 
             // Include Save button in the app bar, if all putts are entered.
-            actions: [_buildSaveButton(value)],
+            actions: [
+              _buildSaveButton(value),
+              if (infoFormat != null)
+                StationInfoButton(
+                  format: infoFormat,
+                  stations: _infoStations(infoFormat),
+                  sequence: pageIndex,
+                  standardDistances: dst,
+                  tieBreak: _isTieBreakPageIndex(pageIndex),
+                ),
+            ],
           ),
           body: Column(
             children: [
@@ -1961,6 +1979,30 @@ class _RegisterScoreViewState extends State<RegisterScoreView> {
         ],
       ),
     );
+  }
+
+  /// Stations the info button is about: the one on screen, or in a
+  /// Gauntlet or Score by makes the ones the group's players putt from on
+  /// this page. Empty means every station. Tie-breaks are played on the
+  /// last station.
+  List<int> _infoStations(FormatConfig cfg) {
+    final int last = cfg.stations.length - 1;
+    if (_isTieBreakPageIndex(pageIndex)) return <int>[last];
+    if (!cfg.perPlayerStation) {
+      return <int>[
+        min(leagueEventProvider.stationIndexForSequence(pageIndex), last),
+      ];
+    }
+    final Set<int> at = <int>{};
+    for (final LeaguePlayer player in playersInMyGroup) {
+      final Round? round = _roundFor(player);
+      if (round == null) continue;
+      // Through the Gauntlet before this page: at no station.
+      final int? done = leagueEventProvider.gauntletStateFor(round)?.finishedAt;
+      if (done != null && done <= pageIndex) continue;
+      at.add(min(leagueEventProvider.ownStationFor(round, pageIndex), last));
+    }
+    return at.toList()..sort();
   }
 
   Widget _stationMetaLine(LeagueEventProvider provider, int stationIndex) {

@@ -312,6 +312,29 @@ void main() {
       );
     });
 
+    test('a round with its own format uses its own stations', () {
+      final event = stationsEvent(
+        stations: const <StationDef>[
+          StationDef(key: 's1', distanceIndex: 6, putts: 5),
+        ],
+      );
+      event.roundFormats = {
+        0: event.formatConfig!.copyWith(
+          stations: const <StationDef>[
+            StationDef(key: 's1', distanceIndex: 1, putts: 3),
+          ],
+        ),
+      };
+      double at(int round) => FieldResultsRatingService.averageDistanceMeters(
+        event,
+        roundIndex: round,
+      );
+      expect(at(0), 5.0);
+      expect(at(1), 10.0);
+      expect(event.totalPuttsRequiredForRound(0), 3);
+      expect(event.totalPuttsRequiredForRound(1), 5);
+    });
+
     test('Stations with no configured stations falls back', () {
       expect(
         FieldResultsRatingService.averageDistanceMeters(
