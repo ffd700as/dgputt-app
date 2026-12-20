@@ -282,8 +282,8 @@ class _GauntletRuleRow extends StatelessWidget {
       GauntletMove.back => Icons.arrow_back,
       GauntletMove.toStart => Icons.first_page,
     };
-    // Many putts shrink to fit the space of six.
-    final double size = putts <= 4 ? 22 : 88 / putts.clamp(4, 99);
+    // Many putts shrink to fit the box, 3 px of padding each included.
+    final double size = putts <= 4 ? 22 : 92 / putts - 3;
     return Row(
       children: [
         SizedBox(
