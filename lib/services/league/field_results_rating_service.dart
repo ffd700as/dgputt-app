@@ -105,13 +105,16 @@ class FieldResultsRatingService {
   ///
   /// Stormputt has fixed 5..10 m stations, so it always uses the configured
   /// mean. Stations takes the putt-weighted mean of its stations, where a
-  /// custom or undefined distance falls back to that same mean.
-  static double averageDistanceMeters(LeagueEvent event) {
+  /// custom or undefined distance falls back to that same mean. A round can
+  /// play its own stations: [roundIndex] (0-based) picks whose to use, null
+  /// the event's newest format.
+  static double averageDistanceMeters(LeagueEvent event, {int? roundIndex}) {
     const double fallback = PlayerRatingConfig.ratingDistanceMetersStormputt;
     if (event.format != EventFormat.stations) return fallback;
 
     final List<StationDef> stations =
-        event.formatConfig?.stations ?? const <StationDef>[];
+        event.formatConfigForRound(roundIndex)?.stations ??
+        const <StationDef>[];
     int totalPutts = 0;
     double weighted = 0.0;
     for (final StationDef s in stations) {
@@ -211,14 +214,12 @@ class FieldResultsRatingService {
       );
     }
 
-    final int putts = event.totalPuttsRequired;
-    if (putts < 1) {
+    if (event.totalPuttsRequired < 1 && !event.hasRoundFormats) {
       _log('skip rating (no required putts) event=${eventRef.key}');
       return const FieldRatingRunSummary.notRated(
         FieldRatingSkipReason.noRequiredPutts,
       );
     }
-    final double avgDistance = averageDistanceMeters(event);
     final String format = event.format == EventFormat.stations
         ? 'stations'
         : 'stormputt';
@@ -257,13 +258,23 @@ class FieldResultsRatingService {
         );
         if (ratingId.isEmpty) continue;
 
+        // Each round is rated on the stations it was played with.
+        final int putts = event.totalPuttsRequiredForRound(roundIndex);
+        if (putts < 1) {
+          _log('skip round=$roundIndex (no required putts)');
+          continue;
+        }
+
         final FieldRatingOutcome outcome =
             await FieldRatingService.applyFieldRatingUpdate(
               db: db,
               ratingId: ratingId,
               entrants: byRound[roundIndex]!,
               putts: putts,
-              avgDistanceMeters: avgDistance,
+              avgDistanceMeters: averageDistanceMeters(
+                event,
+                roundIndex: roundIndex,
+              ),
               meta: FieldRatingMeta(
                 eventId: eventRef.key ?? eventRef.path,
                 eventPath: eventRef.path,

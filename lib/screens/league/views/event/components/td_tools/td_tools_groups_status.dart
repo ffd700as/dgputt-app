@@ -80,7 +80,10 @@ class TdToolsGroupsStatus extends StatelessWidget {
                 return (rounds[currentRound - 1].putts ?? 0) == 0;
               });
               final int requiredPutts =
-                  value.activeEvent?.totalPuttsRequired ?? 36;
+                  value.activeEvent?.totalPuttsRequiredForRound(
+                    currentRound - 1,
+                  ) ??
+                  36;
               bool groupIsFinished = playersInGroup.every((player) {
                 final rounds = player.rounds;
                 if (rounds == null || rounds.length < currentRound) {

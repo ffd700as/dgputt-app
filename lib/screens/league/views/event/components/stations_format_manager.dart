@@ -58,6 +58,10 @@ Future<void> showStationsFormatManager({
   required StationsTemplateDeleteHandler onDeleteTemplate,
   required StationsApplyHandler onApply,
   bool winConditionLocked = false,
+  String applyLabel = 'Apply format to Event',
+  String applyInfo =
+      'Saves this configuration to the event immediately and closes the '
+      'editor.',
 }) async {
   await Navigator.of(context).push(
     MaterialPageRoute<void>(
@@ -79,6 +83,8 @@ Future<void> showStationsFormatManager({
         onDeleteTemplate: onDeleteTemplate,
         onApply: onApply,
         winConditionLocked: winConditionLocked,
+        applyLabel: applyLabel,
+        applyInfo: applyInfo,
       ),
     ),
   );
@@ -102,6 +108,8 @@ class _StationsFormatManagerPage extends StatefulWidget {
     required this.onDeleteTemplate,
     required this.onApply,
     required this.winConditionLocked,
+    required this.applyLabel,
+    required this.applyInfo,
   });
 
   final String title;
@@ -120,8 +128,11 @@ class _StationsFormatManagerPage extends StatefulWidget {
   final StationsTemplateDeleteHandler onDeleteTemplate;
   final StationsApplyHandler onApply;
 
-  /// Earlier rounds have scores: the win condition can't change.
+  /// The event has other rounds: the win condition can't change.
   final bool winConditionLocked;
+
+  final String applyLabel;
+  final String applyInfo;
 
   @override
   State<_StationsFormatManagerPage> createState() =>
@@ -541,14 +552,11 @@ class _StationsFormatManagerPageState
             const VerticalGap.small(),
             _actionButtonRow(
               button: AppButton.primary(
-                label: 'Apply format to Event',
+                label: widget.applyLabel,
                 onPressed: _handleApply,
                 icon: Icons.check,
               ),
-              onInfo: () => _showActionInfo(
-                'Apply format',
-                'Saves this configuration to the event immediately and closes the editor.',
-              ),
+              onInfo: () => _showActionInfo('Apply format', widget.applyInfo),
             ),
           ],
         ),

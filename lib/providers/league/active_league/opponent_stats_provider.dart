@@ -308,25 +308,35 @@ class OpponentStatsProvider with ChangeNotifier {
         final String? eventId = ev.id;
         final String? leagueId = league.id;
         if (eventId == null || leagueId == null) continue;
-        final int? dstIndex = ev.dstIndex;
+        // Event summaries don't hold the distance of each round.
+        Map<int, int> roundDistances = ev.roundValues;
+        int? dstAt(Object? round) =>
+            roundDistances[int.tryParse('$round')] ?? ev.dstIndex;
         try {
-          final DataSnapshot snap = await FirebaseDatabase.instance
+          final DatabaseReference eventRef = FirebaseDatabase.instance
               .ref()
               .child('_leagues')
               .child(leagueId)
               .child('events')
-              .child(eventId)
-              .child('matches')
-              .get();
+              .child(eventId);
+          final (DataSnapshot snap, DataSnapshot distances) = await (
+            eventRef.child('matches').get(),
+            eventRef.child('roundFormats').get(),
+          ).wait;
+          roundDistances = LeagueEvent.parseRoundValues(
+            distances.value,
+            ev.format,
+          );
           if (_disposed || !hasListeners) return;
           final dynamic matchesRoot = snap.value;
           if (matchesRoot is Map) {
             matchesRoot.forEach(
-              (_, roundVal) => walkRound(roundVal, dstIndex, ev.isDoubles),
+              (round, roundVal) =>
+                  walkRound(roundVal, dstAt(round), ev.isDoubles),
             );
           } else if (matchesRoot is List) {
-            for (final roundVal in matchesRoot) {
-              walkRound(roundVal, dstIndex, ev.isDoubles);
+            for (int i = 0; i < matchesRoot.length; i++) {
+              walkRound(matchesRoot[i], dstAt(i), ev.isDoubles);
             }
           }
         } catch (e) {

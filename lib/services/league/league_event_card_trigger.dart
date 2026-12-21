@@ -257,7 +257,7 @@ class LeagueEventCardTrigger {
         distanceLabel: LeagueEventCardService.rangeLabel(
           format: event.format ?? EventFormat.stormputt,
           distanceLabels: distanceLabels,
-          dstIndex: event.dstIndex,
+          dstIndex: event.sharedDstIndex,
         ),
         flag: flag,
       );
@@ -343,7 +343,7 @@ class LeagueEventCardTrigger {
       distanceLabel: LeagueEventCardService.rangeLabel(
         format: EventFormat.cornhole,
         distanceLabels: distanceLabels,
-        dstIndex: event.dstIndex,
+        dstIndex: event.sharedDstIndex,
       ),
       flag: flag,
     );

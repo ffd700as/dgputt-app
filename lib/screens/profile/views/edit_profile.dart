@@ -1,3 +1,4 @@
+import 'package:dgputt/providers/profile_provider.dart';
 import 'package:dgputt/screens/more/components/list_header.dart';
 import 'package:dgputt/screens/more/components/more_tile.dart';
 import 'package:dgputt/screens/profile/components/pdga_link.dart';
@@ -32,6 +33,7 @@ class _EditProfileState extends State<EditProfile> {
 
   dynamic updateDisplayName() async {
     FocusScope.of(context).unfocus();
+    final ProfileProvider profile = context.read<ProfileProvider>();
     setState(() {
       isLoading = true;
     });
@@ -39,6 +41,9 @@ class _EditProfileState extends State<EditProfile> {
       context,
       listen: false,
     ).changeDisplayName(newDisplayName, context);
+    // The profile page behind this one shows its own copy of the name.
+    await profile.fetchProfileData();
+    if (!mounted) return;
     displayNameController.clear();
     setState(() {
       isLoading = false;

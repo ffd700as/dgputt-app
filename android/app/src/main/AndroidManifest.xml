@@ -28,6 +28,11 @@
             <category android:name="android.intent.category.BROWSABLE" />
             <data android:scheme="https" />
         </intent>
+        <!-- Email Support: without this, Android 11+ reports no email app -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="mailto" />
+        </intent>
         <!-- Share-to-Story targets (Android 11+ package visibility) -->
         <package android:name="com.instagram.android" />
         <package android:name="com.facebook.katana" />

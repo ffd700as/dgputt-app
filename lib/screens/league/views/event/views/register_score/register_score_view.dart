@@ -1,3 +1,6 @@
+import 'package:dgputt/components/offline_banner.dart';
+import 'package:dgputt/services/league/round_save_result.dart';
+import 'package:dgputt/components/error_snackbar.dart';
 import 'package:dgputt/models/round.dart';
 
 import 'dart:math';
@@ -11,6 +14,7 @@ import 'package:dgputt/services/league/bracket_view_service.dart';
 import 'package:dgputt/services/league/bracket_match_context_service.dart';
 import 'package:dgputt/services/league/bracket_match_rule_service.dart';
 import 'package:dgputt/screens/league/views/event/views/register_score/components/register_score_scores.dart';
+import 'package:dgputt/screens/league/views/event/views/register_score/components/station_info_button.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
@@ -52,6 +56,18 @@ class _RegisterScoreViewState extends State<RegisterScoreView> {
   int _selectedGroup = _adminAllGroup;
   bool _teamAssignmentBlocked = false;
 
+  /// Opened from the TD tools. The TD may still correct confirmed scores.
+  late final bool _openedAsAdmin;
+
+  /// This phone is confirming, so it closes the screen itself when done.
+  bool _confirming = false;
+  bool _leavingConfirmed = false;
+
+  /// This phone's own confirm wasn't fully saved. The scores can count as
+  /// confirmed all the same, with statistics still missing, so the screen
+  /// stays open to confirm again.
+  bool _mustConfirmAgain = false;
+
   bool get _isBracketNonCornhole =>
       leagueEventProvider.eventType == EventType.bracket &&
       leagueEventProvider.eventFormat != EventFormat.cornhole;
@@ -86,6 +102,49 @@ class _RegisterScoreViewState extends State<RegisterScoreView> {
       Navigator.of(context).maybePop();
     });
     return false;
+  }
+
+  /// What's on this screen is confirmed: the match in a bracket, otherwise
+  /// the round of everyone in the group. Not while statistics are missing:
+  /// confirming again adds them, on any phone.
+  bool get _groupRoundSaved {
+    if (_mustConfirmAgain) return false;
+    if (!_isBracketNonCornhole) {
+      return areRoundsSaved(playersInMyGroup, regRound) &&
+          playersMissingStatistics(playersInMyGroup, regRound).isEmpty;
+    }
+    if (_currentBracketMatch()?.statsPending ?? false) return false;
+    return _openedAsAdmin
+        ? _currentBracketMatch()?.finished == true
+        : leagueEventProvider.currentUserBracketMatchFinished(regRound);
+  }
+
+  /// Closes the screen, and any dialog on top of it, once someone else has
+  /// confirmed the round. The event's results are right underneath. The TD
+  /// stays, to correct scores.
+  void _leaveIfConfirmed() {
+    if (_openedAsAdmin || _confirming || _leavingConfirmed) return;
+    if (!_groupRoundSaved) return;
+    _leavingConfirmed = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final ModalRoute<dynamic>? route = ModalRoute.of(context);
+      // Already on its way out, e.g. the player just tapped back.
+      if (route == null || !route.isActive) return;
+      // Plain Text so the SnackBar theme picks the readable colour.
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            _isBracketNonCornhole
+                ? 'The match is confirmed'
+                : 'Round ${regRound + 1} is confirmed',
+          ),
+        ),
+      );
+      Navigator.of(context)
+        ..popUntil((Route<dynamic> r) => r == route)
+        ..pop();
+    });
   }
 
   /// Admin view: a player waiting for a group has no card to score on, so
@@ -1325,10 +1384,21 @@ class _RegisterScoreViewState extends State<RegisterScoreView> {
       context,
       listen: false,
     );
-    // Stations can change between rounds: read the entered round's format.
-    leagueEventProvider.setRegisterScope(true);
-    _ensureTeamAssignedOrExit();
+    _openedAsAdmin = leagueEventProvider.adminRegisterScoreView;
     isFlex = leagueEventProvider.eventType == EventType.flex;
+    // If not admin and isFlex is true, update regRound.
+    if (!leagueEventProvider.adminRegisterScoreView && isFlex) {
+      // Guard currentPlayerRound for safety
+      regRound = leagueEventProvider.currentPlayerRound > 0
+          ? leagueEventProvider.currentPlayerRound - 1
+          : 0;
+    } else {
+      regRound = leagueEventProvider.regRound;
+    }
+    if (regRound < 0) regRound = 0;
+    // Stations can change between rounds: read the entered round's format.
+    leagueEventProvider.setRegisterRound(regRound);
+    _ensureTeamAssignedOrExit();
     isStations = leagueEventProvider.eventFormat == EventFormat.stations;
     // Read dynamic stations from typed FormatConfig (fallback to defaults)
     final FormatConfig? cfg = leagueEventProvider.roundFormat;
@@ -1365,16 +1435,6 @@ class _RegisterScoreViewState extends State<RegisterScoreView> {
     _baseStationLabels = List<String>.from(stationLabels);
     _baseStationKeys = List<String>.from(stationKeys);
     _baseStationDistanceIdx = List<int>.from(stationDistanceIdx);
-    // If not admin and isFlex is true, update regRound.
-    if (!leagueEventProvider.adminRegisterScoreView && isFlex) {
-      // Guard currentPlayerRound for safety
-      regRound = leagueEventProvider.currentPlayerRound > 0
-          ? leagueEventProvider.currentPlayerRound - 1
-          : 0;
-    } else {
-      regRound = leagueEventProvider.regRound;
-    }
-    if (regRound < 0) regRound = 0;
     pageController = PageController(initialPage: 0);
     setInitialPageIndex();
     setInitialPlayerIndex();
@@ -1401,7 +1461,7 @@ class _RegisterScoreViewState extends State<RegisterScoreView> {
     // pops after saving), switch admin mode off so the next open from the
     // TD tools starts clean.
     leagueEventProvider.closeAdminRegisterScoreView(notify: false);
-    leagueEventProvider.setRegisterScope(false);
+    leagueEventProvider.setRegisterRound(null);
     _indicatorController.dispose();
     pageController.dispose();
     super.dispose();
@@ -1581,11 +1641,19 @@ class _RegisterScoreViewState extends State<RegisterScoreView> {
           }
         }
         playersInMyGroup = _groupDoublesPlayers(playersInMyGroup);
+        _leaveIfConfirmed();
+
+        final FormatConfig? roundFormat = isStations ? value.roundFormat : null;
+        final FormatConfig? infoFormat =
+            roundFormat == null || roundFormat.stations.isEmpty
+            ? null
+            : roundFormat;
 
         return Scaffold(
           appBar: AppBar(
             toolbarHeight: 40,
-            leadingWidth: 100,
+            // The info button takes its room from here, not from the title.
+            leadingWidth: infoFormat != null ? 56 : 100,
             leading: IconButton(
               icon: Icon(
                 Icons.adaptive.arrow_back,
@@ -1681,10 +1749,21 @@ class _RegisterScoreViewState extends State<RegisterScoreView> {
             centerTitle: true,
 
             // Include Save button in the app bar, if all putts are entered.
-            actions: [_buildSaveButton(value)],
+            actions: [
+              _buildSaveButton(value),
+              if (infoFormat != null)
+                StationInfoButton(
+                  format: infoFormat,
+                  stations: _infoStations(infoFormat),
+                  sequence: pageIndex,
+                  standardDistances: dst,
+                  tieBreak: _isTieBreakPageIndex(pageIndex),
+                ),
+            ],
           ),
           body: Column(
             children: [
+              const OfflineBanner(),
               GestureDetector(
                 onPanUpdate: ((details) {
                   // Swiping in right direction.
@@ -1902,6 +1981,30 @@ class _RegisterScoreViewState extends State<RegisterScoreView> {
     );
   }
 
+  /// Stations the info button is about: the one on screen, or in a
+  /// Gauntlet or Score by makes the ones the group's players putt from on
+  /// this page. Empty means every station. Tie-breaks are played on the
+  /// last station.
+  List<int> _infoStations(FormatConfig cfg) {
+    final int last = cfg.stations.length - 1;
+    if (_isTieBreakPageIndex(pageIndex)) return <int>[last];
+    if (!cfg.perPlayerStation) {
+      return <int>[
+        min(leagueEventProvider.stationIndexForSequence(pageIndex), last),
+      ];
+    }
+    final Set<int> at = <int>{};
+    for (final LeaguePlayer player in playersInMyGroup) {
+      final Round? round = _roundFor(player);
+      if (round == null) continue;
+      // Through the Gauntlet before this page: at no station.
+      final int? done = leagueEventProvider.gauntletStateFor(round)?.finishedAt;
+      if (done != null && done <= pageIndex) continue;
+      at.add(min(leagueEventProvider.ownStationFor(round, pageIndex), last));
+    }
+    return at.toList()..sort();
+  }
+
   Widget _stationMetaLine(LeagueEventProvider provider, int stationIndex) {
     final cfg = provider.roundFormat;
     if (cfg == null || cfg.stations.isEmpty) {
@@ -2073,10 +2176,9 @@ class _RegisterScoreViewState extends State<RegisterScoreView> {
                 }
                 return true;
               });
-    int roundIndex = isFlex
-        ? value.currentPlayerRound - 1
-        : value.currentRound - 1;
-    if (roundIndex < 0) roundIndex = 0;
+    // Always the round on screen. The current round can move on while this
+    // screen is open, and confirming that one would save it as DNS.
+    final int roundIndex = regRound;
     final bool allowAdminConfirmForPuttFormats =
         value.adminRegisterScoreView &&
         (value.eventFormat == EventFormat.stormputt ||
@@ -2085,6 +2187,7 @@ class _RegisterScoreViewState extends State<RegisterScoreView> {
     return Visibility(
       visible:
           showSaveButton &&
+          !_groupRoundSaved &&
           (!value.adminRegisterScoreView || allowAdminConfirmForPuttFormats),
       maintainSize: true,
       maintainAnimation: true,
@@ -2122,6 +2225,9 @@ class _RegisterScoreViewState extends State<RegisterScoreView> {
                   TextButton(
                     onPressed: () async {
                       Navigator.of(context).pop();
+                      // Someone else got there first: the screen is closing.
+                      if (_groupRoundSaved) return;
+                      _confirming = true;
                       showDialog(
                         context: context,
                         barrierDismissible: false,
@@ -2180,14 +2286,29 @@ class _RegisterScoreViewState extends State<RegisterScoreView> {
                         },
                       );
 
-                      await value.finishAndSaveRoundsForPlayers(
-                        playersInMyGroup,
-                        context,
-                        roundIndex,
-                      );
+                      final RoundSaveResult result = await value
+                          .finishAndSaveRoundsForPlayers(
+                            playersInMyGroup,
+                            context,
+                            roundIndex,
+                          );
 
                       if (!mounted) return;
                       Navigator.of(context).pop();
+                      if (result.notSaved.isNotEmpty) {
+                        // Stay here so the group can confirm again.
+                        setState(() {
+                          _confirming = false;
+                          _mustConfirmAgain = true;
+                        });
+                        showErrorSnackbar(
+                          'Not all scores were saved',
+                          'Check your connection and confirm again. '
+                              'Missing: ${result.notSaved.join(', ')}',
+                          context,
+                        );
+                        return;
+                      }
                       Navigator.of(context).pop();
                     },
                     style: TextButton.styleFrom(

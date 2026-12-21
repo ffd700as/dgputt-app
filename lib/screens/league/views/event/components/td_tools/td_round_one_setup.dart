@@ -2,6 +2,7 @@ import 'package:dgputt/providers/league_event_provider.dart';
 import 'package:dgputt/screens/league/views/event/components/td_tools/group_setup/group_setup.dart';
 import 'package:dgputt/screens/league/views/event/shared/td_tools/td_setup_checklist.dart';
 import 'package:dgputt/screens/league/views/event/shared/td_tools/td_setup_steps.dart';
+import 'package:dgputt/screens/league/views/event/shared/td_tools/td_setup_summary.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Getting a Classic event's first round ready: check in, make teams
@@ -24,6 +25,9 @@ class TdRoundOneSetup extends StatelessWidget {
     final int groups = value.groupCountForRound(_roundIndex);
 
     return TdSetupChecklist(
+      below: TdSetupSummary(
+        items: [TdSetupItem.format(context, value, _roundIndex)],
+      ),
       steps: [
         TdSetupSteps.checkIn(context, value, minimum: doubles ? 2 : 1),
         if (doubles) TdSetupSteps.teams(context, value),

@@ -13,6 +13,13 @@ class StationDef {
   /// Most putts a station can have. The score buttons fit up to 10.
   static const int maxPutts = 10;
 
+  /// Longest [description] an admin can write.
+  static const int maxDescriptionLength = 300;
+
+  /// Where [description] sits in [metadata]. Kept there because app versions
+  /// from before it existed save [metadata] unchanged, so they don't drop it.
+  static const String _descriptionKey = 'description';
+
   /// A fresh station: distance not set, 2 putts, 1 point per make.
   static const StationDef blank = StationDef(
     key: '',
@@ -129,6 +136,25 @@ class StationDef {
     'metadata': metadata ?? <String, dynamic>{},
     if (!points.isPlain) 'points': points.toJson(),
   };
+
+  /// The admin's short text about the station, or null when there is none.
+  String? get description {
+    final String text = (_coerceString(metadata?[_descriptionKey]) ?? '')
+        .trim();
+    return text.isEmpty ? null : text;
+  }
+
+  /// This station with [text] as its [description]; blank removes it.
+  StationDef withDescription(String? text) {
+    final Map<String, dynamic> next = <String, dynamic>{...?metadata};
+    final String trimmed = (text ?? '').trim();
+    if (trimmed.isEmpty) {
+      next.remove(_descriptionKey);
+    } else {
+      next[_descriptionKey] = trimmed;
+    }
+    return copyWith(metadata: next);
+  }
 
   /// True if this station uses a standard distance from SettingsProvider.
   bool get isStandard =>
@@ -864,6 +890,28 @@ class FormatConfig {
   /// Laps the round can run to: [maxLaps], or [unlimitedLapCap].
   int get lapLimit => hasLapLimit ? maxLaps : unlimitedLapCap;
 
+  /// The organizer's choice to save each player's round to their personal
+  /// statistics. Only takes effect with [canSaveToStats]: see
+  /// [savesToStats].
+  final bool saveToStats;
+
+  /// Distances in the standard list (`SettingsProvider.meterDstFull`), and
+  /// in every `hitsPerDst` list of the statistics.
+  static const int standardDistanceCount = 12;
+
+  /// Personal statistics count putts per standard distance, so every
+  /// station needs one.
+  bool get canSaveToStats =>
+      stations.isNotEmpty &&
+      distanceMode == StationDistanceMode.standard &&
+      stations.every((s) {
+        final int di = s.distanceIndex ?? -1;
+        return di >= 0 && di < standardDistanceCount;
+      });
+
+  /// Rounds are saved to the players' personal statistics.
+  bool get savesToStats => saveToStats && canSaveToStats;
+
   /// Ranking weight per station saved in a target round; far above any
   /// points total, so fewer stations always ranks first.
   static const int _rankPerStation = 1000000;
@@ -895,6 +943,7 @@ class FormatConfig {
     this.missPenaltySeconds = 5,
     this.scoreTiesOnTime = false,
     this.timeLimitSeconds = 0,
+    this.saveToStats = false,
   }) : storedDistanceMode = distanceMode;
 
   /// The Time win condition: lowest time wins.
@@ -2039,6 +2088,7 @@ class FormatConfig {
       }(),
       scoreTiesOnTime: json['scoreTiesOnTime'] == true,
       timeLimitSeconds: cleanTimeLimitSeconds(json['timeLimitSeconds']),
+      saveToStats: json['saveToStats'] == true,
     );
   }
 
@@ -2095,6 +2145,7 @@ class FormatConfig {
     'missPenaltySeconds': missPenaltySeconds,
     'scoreTiesOnTime': scoreTiesOnTime,
     'timeLimitSeconds': timeLimitSeconds,
+    'saveToStats': saveToStats,
   };
 
   FormatConfig copyWith({
@@ -2124,6 +2175,7 @@ class FormatConfig {
     int? missPenaltySeconds,
     bool? scoreTiesOnTime,
     int? timeLimitSeconds,
+    bool? saveToStats,
   }) {
     return FormatConfig(
       id: id ?? this.id,
@@ -2153,6 +2205,7 @@ class FormatConfig {
       missPenaltySeconds: missPenaltySeconds ?? this.missPenaltySeconds,
       scoreTiesOnTime: scoreTiesOnTime ?? this.scoreTiesOnTime,
       timeLimitSeconds: timeLimitSeconds ?? this.timeLimitSeconds,
+      saveToStats: saveToStats ?? this.saveToStats,
     );
   }
 
@@ -2238,6 +2291,10 @@ class FormatConfig {
     }
 
     if (sumPutts <= 0) return 'Total putts must be > 0.';
+    if (saveToStats && !canSaveToStats) {
+      return 'Set a standard distance on every station, or turn off saving '
+          'rounds to player statistics.';
+    }
     return null;
   }
 }

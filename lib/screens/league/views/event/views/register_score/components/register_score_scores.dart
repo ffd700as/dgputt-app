@@ -19,6 +19,7 @@ import 'package:dgputt/screens/league/views/event/views/register_score/component
 import 'package:dgputt/services/league/bracket_match_context_service.dart';
 import 'package:dgputt/services/league/bracket_match_rule_service.dart';
 import 'package:dgputt/services/league/bracket_score_service.dart';
+import 'package:dgputt/services/league/round_save_result.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -140,6 +141,16 @@ class _RegisterScoreScoresState extends State<RegisterScoreScores> {
     if (rounds == null || widget.regRound >= rounds.length) return null;
     return rounds[widget.regRound];
   }
+
+  /// True once [player]'s round, or the match in a bracket, is confirmed.
+  /// Only the TD can change it from then on.
+  bool _lockedByConfirm(LeaguePlayer? player) =>
+      player != null &&
+      !leagueEventProvider.adminRegisterScoreView &&
+      leagueEventProvider.eventFormat != EventFormat.cornhole &&
+      (_isBracketNonCornhole
+          ? leagueEventProvider.currentUserBracketMatchFinished(widget.regRound)
+          : isRoundSaved(player, widget.regRound));
 
   /// True when [round]'s time is fixed: the round was saved.
   bool _timeLocked(Round round) => leagueEventProvider.isTimeLocked(round);
@@ -318,6 +329,7 @@ class _RegisterScoreScoresState extends State<RegisterScoreScores> {
 
   /// Writes the active player's clock fields.
   Future<void> _writeClock(String uid, Round round) async {
+    if (_lockedByConfirm(_playerWithUid(uid))) return;
     setState(() {});
     _syncClockTicker();
     try {
@@ -838,6 +850,8 @@ class _RegisterScoreScoresState extends State<RegisterScoreScores> {
     int totalPutts, {
     bool clearDnfDns = false,
   }) async {
+    // The confirm can arrive while a score is on its way here.
+    if (_lockedByConfirm(_playerWithUid(uid))) return;
     final bool bracketMatchMode =
         leagueEventProvider.eventType == EventType.bracket &&
         leagueEventProvider.eventFormat != EventFormat.cornhole;
@@ -1776,7 +1790,8 @@ class _RegisterScoreScoresState extends State<RegisterScoreScores> {
   /// add putts).
   Future setScore(int score, {int? madeMask, int? puttsTaken}) async {
     if (widget.value.activePlayerIndex > playersInMyGroupLength - 1 ||
-        isLoading) {
+        isLoading ||
+        _lockedByConfirm(_activePlayer)) {
       return;
     }
 
@@ -1995,6 +2010,7 @@ class _RegisterScoreScoresState extends State<RegisterScoreScores> {
       if (uid == null) continue;
       // Time limit: the end is the saver's own clock, so only theirs.
       if (_timeLimit && uid != saver.uid) continue;
+      if (_lockedByConfirm(mate)) continue;
       final Round r = mate.uid == saver.uid
           ? saved
           : _workingRoundForPlayer(mate);
@@ -2279,6 +2295,7 @@ class _RegisterScoreScoresState extends State<RegisterScoreScores> {
       }
       return;
     }
+    if (_lockedByConfirm(currentPlayer)) return;
     Round currentRound = _workingRoundForPlayer(currentPlayer);
 
     final int? idxDst = _perDstIndex(currentRound);

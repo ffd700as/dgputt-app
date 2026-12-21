@@ -1,4 +1,5 @@
 import 'package:dgputt/components/default_dialog.dart';
+import 'package:dgputt/components/offline_banner.dart';
 import 'package:dgputt/components/venue_map_screen.dart';
 import 'package:dgputt/design_system/app_button.dart';
 import 'package:dgputt/providers/league/active_league/active_league_provider.dart';
@@ -251,6 +252,7 @@ class _NewEventState extends State<NewEvent> {
                     ),
                     child: Column(
                       children: [
+                        const OfflineBanner(),
                         ActionButtons(isAdmin: isAdmin, usePin: usePin),
                         const VerticalGap.small(),
                         if (showTabs)
@@ -811,7 +813,10 @@ class _NewEventState extends State<NewEvent> {
       return null;
     }
     final List<String> distances = settings.dst;
-    final int dstValue = value.activeEvent?.dstIndex ?? value.dstIndex;
+    // The round being played, or the newest one between rounds.
+    final int dstValue = value.dstIndexForRound(
+      value.currentRound > 0 ? value.currentRound - 1 : value.newestRoundIndex,
+    );
     final bool dstInRange = dstValue >= 0 && dstValue < distances.length;
     if (!dstInRange) return null;
     return distances[dstValue];

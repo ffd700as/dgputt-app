@@ -1,6 +1,8 @@
 import 'package:dgputt/models/league_models.dart';
+import 'package:dgputt/models/profile_data.dart';
 import 'package:dgputt/models/round.dart';
 import 'package:dgputt/services/league/event_summary_mirror.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:dgputt/models/league_event_enums.dart';
 
@@ -68,15 +70,17 @@ class LeagueEventService {
         country: (known.country ?? '').trim(),
       );
     }
+    // Only the signed-in player's own login is at hand to fall back on.
+    final User? login = FirebaseAuth.instance.currentUser;
+    final String? loginName = login?.uid == user ? login?.displayName : null;
     try {
       final snap = await userRef.child(user).get();
       final val = snap.value;
       if (val is Map) {
-        final dn = val['displayName'];
         final pn = val['pdgaNumber'];
         final c = val['country'];
         return (
-          displayName: (dn is String) ? dn : '',
+          displayName: displayNameOr(val['displayName'], loginName),
           pdgaNumber: pn is String
               ? pn
               : pn is num
@@ -86,7 +90,11 @@ class LeagueEventService {
         );
       }
     } catch (_) {}
-    return (displayName: '', pdgaNumber: '', country: '');
+    return (
+      displayName: displayNameOr(null, loginName),
+      pdgaNumber: '',
+      country: '',
+    );
   }
 
   Future<String> getDisplayName(String user) async {

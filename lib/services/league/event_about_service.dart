@@ -3,6 +3,7 @@ import 'package:dgputt/models/format_config.dart';
 import 'package:dgputt/models/league_event_enums.dart';
 import 'package:dgputt/models/league_models.dart';
 import 'package:dgputt/screens/compete/events/components/event_meta.dart';
+import 'package:dgputt/services/league/stations/round_format_groups.dart';
 import 'package:intl/intl.dart';
 
 /// One label / value line in an About section, with an optional longer
@@ -26,6 +27,7 @@ class EventAboutStation {
     required this.pointsPerHit,
     this.distance,
     this.details = const <String>[],
+    this.description,
   });
 
   /// "S1", or the station's own label.
@@ -38,6 +40,9 @@ class EventAboutStation {
 
   /// Scoring, bonuses, tags and other rules for this station.
   final List<String> details;
+
+  /// The admin's own text about the station, if any.
+  final String? description;
 }
 
 /// A titled group of About lines. [stations] is only set on the Stations
@@ -108,12 +113,21 @@ class EventAboutService {
     final FormatConfig? cfg = fmt == EventFormat.stations
         ? event.formatConfig
         : null;
+    // Rounds on different stations get a section each, rules included.
+    final List<RoundFormatGroup> perRound = cfg != null && event.hasRoundFormats
+        ? groupRoundFormats(event)
+        : const <RoundFormatGroup>[];
+    final bool split = perRound.length > 1;
 
     final List<EventAboutSection> sections = <EventAboutSection>[
       _whenAndWhere(event, use12HourClock),
       _formatAndType(event, fmt, evType),
-      _rules(event, fmt, evType, cfg, standardDistances),
-      if (cfg != null) _stations(cfg, standardDistances),
+      _rules(event, fmt, evType, split ? null : cfg, standardDistances),
+      if (split)
+        for (final RoundFormatGroup g in perRound)
+          _roundStations(g, evType, standardDistances)
+      else if (cfg != null)
+        _stations(cfg, standardDistances),
       _rating(event),
       _registration(event),
     ].where((s) => !s.isEmpty).toList();
@@ -273,13 +287,16 @@ class EventAboutService {
 
     switch (fmt) {
       case EventFormat.stormputt:
-        final int putts = event.stormPuttPutts == 18 ? 18 : 36;
-        items.add(EventAboutItem('Putts per round', '$putts'));
+        final String? putts = roundValuesText(event, (v) => '$v');
+        if (putts != null) items.add(EventAboutItem('Putts per round', putts));
       case EventFormat.cornhole:
-        final int idx = event.dstIndex ?? -1;
-        if (idx >= 0 && idx < standardDistances.length) {
-          items.add(EventAboutItem('Distance', standardDistances[idx]));
-        }
+        final String? distance = roundValuesText(
+          event,
+          (v) => v >= 0 && v < standardDistances.length
+              ? standardDistances[v]
+              : null,
+        );
+        if (distance != null) items.add(EventAboutItem('Distance', distance));
         items.add(EventAboutItem('First to', '${event.pointsToWin ?? 11}'));
         final int? baskets = event.baskets;
         if (baskets != null) {
@@ -342,6 +359,9 @@ class EventAboutService {
         note: winConditionDescription(cfg),
       ),
     );
+    if (cfg.savesToStats) {
+      items.add(const EventAboutItem('Player statistics', 'Rounds are saved'));
+    }
 
     switch (cfg.roundEnd) {
       case RoundEnd.allStations:
@@ -436,7 +456,18 @@ class EventAboutService {
     }
   }
 
-  static String winConditionDescription(FormatConfig cfg) {
+  static String winConditionDescription(
+    FormatConfig cfg, {
+    bool escalating = false,
+  }) {
+    final String rules = _roundRules(cfg);
+    // Survival, Time and Gauntlet are not played for points.
+    return escalating && !cfg.onePointPerHit
+        ? '$rules Each make scores more than the one before.'
+        : rules;
+  }
+
+  static String _roundRules(FormatConfig cfg) {
     switch (cfg.roundEnd) {
       case RoundEnd.allStations:
         if (cfg.isByMakes) {
@@ -554,6 +585,32 @@ class EventAboutService {
     );
   }
 
+  /// Rules and stations of the rounds in [group], for an event whose rounds
+  /// play different formats.
+  EventAboutSection _roundStations(
+    RoundFormatGroup group,
+    EventType evType,
+    List<String> standardDistances,
+  ) {
+    final List<EventAboutItem> items = <EventAboutItem>[];
+    final List<String> bullets = <String>[];
+    _stationRules(group.format, evType, items, bullets);
+    final EventAboutSection layout = _stations(group.format, standardDistances);
+    return EventAboutSection(
+      title: '${group.label}: ${group.formatName}',
+      items: <EventAboutItem>[...items, ...layout.items],
+      bullets: bullets,
+      stations: layout.stations,
+    );
+  }
+
+  /// "S1", or "S1 · Uphill" with the station's own label.
+  static String stationTitle(StationDef station, int index) {
+    final String override = (station.labelOverride ?? '').trim();
+    final String key = FormatConfig.autoLabel(index);
+    return override.isEmpty ? key : '$key · $override';
+  }
+
   /// Details for the station at [index] in [cfg].
   EventAboutStation stationDetails(
     FormatConfig cfg,
@@ -561,7 +618,6 @@ class EventAboutService {
     List<String> standardDistances,
   ) {
     final StationDef s = cfg.stations[index];
-    final String override = (s.labelOverride ?? '').trim();
     final List<String> details = <String>[];
     final StationPointsRules pts = s.points;
 
@@ -596,13 +652,12 @@ class EventAboutService {
     if (s.tags.isNotEmpty) details.add(s.tags.join(', '));
 
     return EventAboutStation(
-      title: override.isEmpty
-          ? FormatConfig.autoLabel(index)
-          : '${FormatConfig.autoLabel(index)} · $override',
+      title: stationTitle(s, index),
       distance: cfg.stationDistanceText(s, standardDistances),
       putts: s.putts,
       pointsPerHit: plainHits ? 1 : s.weight,
       details: details,
+      description: s.description,
     );
   }
 

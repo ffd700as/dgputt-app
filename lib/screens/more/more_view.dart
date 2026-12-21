@@ -1,12 +1,12 @@
 import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:dgputt/components/error_snackbar.dart';
 import 'package:dgputt/constants/constants.dart';
 import 'package:dgputt/models/entitlement.dart';
 import 'package:dgputt/providers/revenuecat_provider.dart';
 import 'package:dgputt/screens/more/components/more_tile.dart';
 import 'package:dgputt/screens/more/components/list_header.dart';
-import 'package:dgputt/screens/more/news/news_view.dart';
 import 'package:dgputt/utils/launch_url.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
@@ -14,7 +14,6 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
-import 'package:dgputt/design_system/app_text.dart';
 
 class MoreView extends StatefulWidget {
   const MoreView({super.key});
@@ -35,7 +34,6 @@ class _MoreViewState extends State<MoreView> {
   }
 
   Padding buildMoreView() {
-    final String loc = Platform.localeName;
     final bool hasActiveSubscription =
         context.watch<RevenueCatProvider>().entitlement ==
         Entitlement.fullAccess;
@@ -45,7 +43,6 @@ class _MoreViewState extends State<MoreView> {
       child: ListView(
         shrinkWrap: true,
         children: [
-          loc.endsWith('NO') ? const AceAShop(doc: 'aceshop') : Container(),
           const ListHeader(text: 'Shop dgputt Merch'),
           MoreTile(
             leading: Image.asset(
@@ -66,22 +63,6 @@ class _MoreViewState extends State<MoreView> {
                   }, SetOptions(merge: true));
             },
             trailing: Icons.open_in_new,
-          ),
-          const VerticalGap.medium(),
-          const ListHeader(text: 'Blog'),
-          MoreTile(
-            leading: Icon(
-              Icons.newspaper,
-              size: 20,
-              color: context.appColors.onSecondary,
-            ),
-            color: kGreenC,
-            title: 'Blog',
-            press: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const NewsView()),
-            ),
-            trailing: Icons.adaptive.arrow_forward,
           ),
           const VerticalGap.medium(),
           const ListHeader(text: 'Contact & Support'),
@@ -124,7 +105,16 @@ class _MoreViewState extends State<MoreView> {
                 '&body=$encodedBody',
               );
 
-              await openUrl(emailUri.toString());
+              try {
+                await openUrl(emailUri.toString());
+              } catch (_) {
+                if (!mounted) return;
+                showErrorSnackbar(
+                  'Could not open an email app',
+                  'Please write to contact@dgputt.app',
+                  context,
+                );
+              }
             },
             trailing: Icons.open_in_new,
           ),
@@ -154,59 +144,6 @@ class _MoreViewState extends State<MoreView> {
           ),
         ],
       ),
-    );
-  }
-}
-
-class AceAShop extends StatelessWidget {
-  final String doc;
-  const AceAShop({super.key, required this.doc});
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const ListHeader(text: 'Kjøp puttere'),
-        Card(
-          child: ListTile(
-            minLeadingWidth: 0,
-            leading: Container(
-              height: 30,
-              width: 30,
-              decoration: BoxDecoration(
-                color: context.appColors.textPrimary,
-                borderRadius: BorderRadius.circular(5),
-              ),
-              child: Icon(
-                Icons.storefront,
-                color: context.appColors.surface,
-                size: 20,
-              ),
-            ),
-            onTap: () async {
-              await openUrl(
-                'https://aceshop.no/categories/dgputt-putter-pakker',
-              );
-              FirebaseFirestore.instance.collection('ShopClicks').doc(doc).set({
-                'clicks': FieldValue.increment(1),
-              }, SetOptions(merge: true));
-            },
-            title: AppText.body('Aceshop', context: context),
-            trailing: const Icon(Icons.open_in_new, size: 20),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.only(left: 8.0),
-          child: Text(
-            'Kjøp dgputt Putter Pakker hos vår samarbeidspartner Aceshop!',
-            style: context.appText.bodySmall.copyWith(
-              color: context.appColors.textPrimary.withValues(alpha: 0.69),
-            ),
-          ),
-        ),
-        const VerticalGap.medium(),
-      ],
     );
   }
 }

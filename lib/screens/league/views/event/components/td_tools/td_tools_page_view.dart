@@ -21,6 +21,7 @@ import 'package:provider/provider.dart';
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/screens/league/views/event/components/td_tools/finish_event_flow.dart';
+import 'package:dgputt/services/league/round_save_result.dart';
 
 // Page view including groups / player status etc.
 
@@ -137,6 +138,10 @@ class _TdToolsPageViewState extends State<TdToolsPageView> {
   }) {
     final colors = context.appColors;
     final bool saved = value.roundFinished(index);
+    final bool missingStatistics = playersMissingStatistics(
+      value.checkedInPlayers,
+      index,
+    ).isNotEmpty;
     final bool live = isFlexEvent
         ? value.currentRound != 0
         : value.currentRound == index + 1;
@@ -150,7 +155,9 @@ class _TdToolsPageViewState extends State<TdToolsPageView> {
     final Color accent;
     if (saved) {
       title = 'Round ${index + 1} saved';
-      subtitle = 'Scores are saved to players\' profiles.';
+      subtitle = missingStatistics
+          ? 'Some players\' statistics are missing.'
+          : 'Scores are saved to players\' profiles.';
       icon = Icons.task_alt;
       accent = colors.success;
     } else if (live) {
@@ -199,6 +206,7 @@ class _TdToolsPageViewState extends State<TdToolsPageView> {
       EditScores(value: value, index: index),
     ];
     final List<TdSetupItem> setup = [
+      TdSetupItem.format(context, value, index),
       if (classic && usesTdGroups && !saved)
         TdSetupItem.groups(context, value, index),
       if (value.isDoubles && (classic || isFlexEvent))
@@ -256,8 +264,20 @@ class _TdToolsPageViewState extends State<TdToolsPageView> {
                   )
                 : const SizedBox.shrink(),
           ),
+          if (missingStatistics) ...[
+            SaveRounds.missingStatistics(value: value, index: index),
+            const VerticalGap.small(),
+          ],
           if (!isFlexEvent && saved && isLast)
             _NextStepCard(
+              value: value,
+              index: index,
+              pageController: pageController,
+            )
+          else if (saved && isLast)
+            // Flex players finish whenever they like, so everyone being done
+            // must not stop the TD from opening another round.
+            CreateNewRound(
               value: value,
               index: index,
               pageController: pageController,

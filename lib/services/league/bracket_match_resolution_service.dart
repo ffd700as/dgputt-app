@@ -36,27 +36,6 @@ class BracketMatchResolutionService {
     return (match: best, overlap: bestScore);
   }
 
-  String resolveWinnerId({
-    required String uid1,
-    required String uid2,
-    required int score1,
-    required int score2,
-    required bool player1MarkedWinner,
-    required bool player2MarkedWinner,
-  }) {
-    final bool tiedScore = uid1 != 'BYE' && uid2 != 'BYE' && score1 == score2;
-    if (uid1 == 'BYE' && uid2.isNotEmpty && uid2 != 'BYE') return uid2;
-    if (uid2 == 'BYE' && uid1.isNotEmpty && uid1 != 'BYE') return uid1;
-    if (tiedScore) return '';
-    if (score1 > score2) return uid1;
-    if (score2 > score1) return uid2;
-
-    final String existingWinner = player1MarkedWinner
-        ? uid1
-        : (player2MarkedWinner ? uid2 : '');
-    return existingWinner.isNotEmpty ? existingWinner : uid1;
-  }
-
   String statusForWinner({
     required String winnerId,
     required String uid1,

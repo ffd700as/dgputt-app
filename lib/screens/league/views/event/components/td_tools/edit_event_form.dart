@@ -1,7 +1,5 @@
 import 'package:dgputt/services/league/season_service.dart';
 
-import 'dart:convert';
-
 import 'package:dgputt/components/check_in_mode_picker.dart';
 import 'package:dgputt/components/info_header.dart';
 import 'package:dgputt/components/loading_dialog.dart';
@@ -17,18 +15,16 @@ import 'package:dgputt/providers/league_event_provider.dart';
 import 'package:dgputt/providers/setting_provider.dart';
 import 'package:dgputt/screens/league/components/form_element_container.dart';
 import 'package:dgputt/screens/league/views/event/components/td_tools/delete_event.dart';
+import 'package:dgputt/screens/league/views/event/components/td_tools/round_format_editor.dart';
+import 'package:dgputt/screens/league/views/event/shared/td_tools/td_setup_summary.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:dgputt/components/flex_end_date_field.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:dgputt/models/format_config.dart';
-import 'package:dgputt/screens/league/views/event/components/stations_sheets.dart';
 import 'package:dgputt/providers/league/active_league/active_league_provider.dart';
 import 'package:dgputt/screens/league/views/league/components/edit_league/components/admins/edit_league_admins.dart';
-import 'package:dgputt/services/league/stations/format_config_service.dart';
-import 'package:dgputt/screens/league/views/event/components/stations_format_manager.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:dgputt/components/location_picker_field.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/design_system/app_text.dart';
@@ -69,12 +65,6 @@ class _EditEventFormState extends State<EditEventForm> {
   // Bumped to rebuild the format and type pickers from the provider when a
   // change is cancelled or refused, since a dropdown keeps its own selection.
   int _formatPickerRevision = 0;
-
-  FormatConfig? _pendingFormatOverride;
-  final FormatConfigService _formatCfgService = FormatConfigService();
-  List<FormatTemplate> _stationsTemplates = <FormatTemplate>[];
-  String? _selectedStationsTemplateId;
-  List<String> _stationTags = const <String>[];
 
   TextEditingController descriptionController = TextEditingController();
   TextEditingController locationController = TextEditingController();
@@ -155,20 +145,6 @@ class _EditEventFormState extends State<EditEventForm> {
     initialTime: TimeOfDay(hour: dateTime.hour, minute: dateTime.minute),
   );
 
-  Future<void> _loadStationsTemplates() async {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
-    if (uid == null) return;
-    final list = await _formatCfgService.loadAllVisibleTemplates(uid);
-    if (!mounted) return;
-    setState(() => _stationsTemplates = list);
-  }
-
-  Future<void> _loadStationTags() async {
-    final tags = await _formatCfgService.loadGlobalTags();
-    if (!mounted) return;
-    setState(() => _stationTags = tags);
-  }
-
   String _normalizeDivisionCode(String value) {
     final String trimmed = value.trim().toUpperCase();
     if (trimmed.isEmpty) return '';
@@ -218,130 +194,6 @@ class _EditEventFormState extends State<EditEventForm> {
     });
   }
 
-  Future<StationsTemplateListResult> _saveStationsTemplate(
-    FormatConfig cfg, {
-    String? existingTemplateId,
-  }) async {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
-    if (uid == null) {
-      showErrorSnackbar('Missing user', 'Sign in to save templates.', context);
-      return StationsTemplateListResult(
-        templates: _stationsTemplates,
-        selectedTemplateId: _selectedStationsTemplateId,
-      );
-    }
-
-    final String rawName = cfg.name.trim();
-    final String name = rawName.isNotEmpty ? rawName : 'Stations';
-    try {
-      final String savedId = await _formatCfgService.saveUserTemplate(
-        uid: uid,
-        templateId: existingTemplateId,
-        name: name,
-        config: cfg,
-      );
-      final updated = await _formatCfgService.loadAllVisibleTemplates(uid);
-      if (mounted) {
-        setState(() => _stationsTemplates = updated);
-        showSuccessSnackbar('Saved', '"$name" template saved.', context);
-      }
-      return StationsTemplateListResult(
-        templates: updated,
-        selectedTemplateId: savedId,
-      );
-    } on StateError catch (err) {
-      if (mounted) {
-        showErrorSnackbar('Unable to save template', err.message, context);
-      }
-    } catch (_) {
-      if (mounted) {
-        showErrorSnackbar(
-          'Unable to save template',
-          'Please try again.',
-          context,
-        );
-      }
-    }
-
-    return StationsTemplateListResult(
-      templates: _stationsTemplates,
-      selectedTemplateId: _selectedStationsTemplateId,
-    );
-  }
-
-  Future<StationsTemplateListResult> _deleteStationsTemplate(
-    String templateId,
-  ) async {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
-    if (uid == null) {
-      showErrorSnackbar(
-        'Missing user',
-        'Sign in to delete templates.',
-        context,
-      );
-      return StationsTemplateListResult(
-        templates: _stationsTemplates,
-        selectedTemplateId: _selectedStationsTemplateId,
-      );
-    }
-
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete template?'),
-        content: const Text(
-          'This will permanently remove the selected template.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
-    );
-
-    if (confirmed != true) {
-      return StationsTemplateListResult(
-        templates: _stationsTemplates,
-        selectedTemplateId: _selectedStationsTemplateId,
-      );
-    }
-
-    try {
-      await _formatCfgService.deleteUserTemplate(
-        uid: uid,
-        templateId: templateId,
-      );
-      final updated = await _formatCfgService.loadAllVisibleTemplates(uid);
-      if (mounted) {
-        setState(() => _stationsTemplates = updated);
-        showSuccessSnackbar('Deleted', 'Template removed.', context);
-      }
-      final String? fallbackId = updated.isNotEmpty ? updated.first.id : null;
-      return StationsTemplateListResult(
-        templates: updated,
-        selectedTemplateId: fallbackId,
-      );
-    } catch (_) {
-      if (mounted) {
-        showErrorSnackbar(
-          'Unable to delete template',
-          'Please try again.',
-          context,
-        );
-      }
-      return StationsTemplateListResult(
-        templates: _stationsTemplates,
-        selectedTemplateId: _selectedStationsTemplateId,
-      );
-    }
-  }
-
   @override
   void initState() {
     super.initState();
@@ -364,7 +216,7 @@ class _EditEventFormState extends State<EditEventForm> {
     pointsToWinController.text = (activeEvent.pointsToWin ?? 11).toString();
     maxSetsController.text = (activeEvent.maxSets ?? '').toString();
     basketsController.text = (activeEvent.baskets ?? '').toString();
-    _localDstIndex = activeEvent.dstIndex;
+    _localDstIndex = activeEvent.roundValueFor(0);
     final activeLeagueProvider = Provider.of<ActiveLeagueProvider>(
       context,
       listen: false,
@@ -392,7 +244,7 @@ class _EditEventFormState extends State<EditEventForm> {
 
     allowsGrouping = activeEvent.allowsGrouping ?? false;
     // StormPutt default putts (18/36) from event or default 36
-    _stormPuttPutts = (activeEvent.stormPuttPutts == 18) ? 18 : 36;
+    _stormPuttPutts = activeEvent.roundValueFor(0) == 18 ? 18 : 36;
     divisions = _normalizeDivisionsList(league?.divisions ?? const <String>[]);
     divisionsEnabled =
         (activeEvent.divisionsEnabled ?? false) && divisions.isNotEmpty;
@@ -415,15 +267,6 @@ class _EditEventFormState extends State<EditEventForm> {
       limitController.text = activeEvent.limit.toString();
     }
     descriptionController.text = activeEvent.description!;
-
-    if (eventProvider.eventFormat == EventFormat.stations) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          _loadStationsTemplates();
-          _loadStationTags();
-        }
-      });
-    }
   }
 
   /// Shows the PIN admins keep in /_pinSecrets, unless the admin has
@@ -467,90 +310,25 @@ class _EditEventFormState extends State<EditEventForm> {
     );
   }
 
-  Future<void> _openStationsViewer(BuildContext context) async {
-    final provider = context.read<LeagueEventProvider>();
-    final FormatConfig cfg =
-        provider.activeEvent?.formatConfig ??
-        FormatConfig.empty(name: 'Stations');
-    final String name = cfg.name;
+  /// Edits the format round 1 plays, also for rounds that still share it.
+  Future<void> _editStartingFormat(
+    BuildContext context,
+    LeagueEventProvider provider,
+  ) => editRoundFormat(
+    context,
+    provider,
+    rounds: provider.startingFormatRounds,
+    title: 'Starting format',
+  );
 
-    await showStationsViewerSheet(
-      context,
-      title: 'View format',
-      templateName: name,
-      templateConfig: cfg,
-      availableTags: _stationTags,
-    );
-  }
-
-  Future<void> _openStationsEditor(BuildContext context) async {
-    final settings = context.read<SettingsProvider>();
-    final List<String> meterDistances = List<String>.from(
-      settings.meterDstFull,
-    );
-    final List<String> feetDistances = List<String>.from(settings.feetDstFull);
-
-    final eventProvider = context.read<LeagueEventProvider>();
-    final leagueProv = context.read<ActiveLeagueProvider?>();
-    final String? leagueId = leagueProv?.activeLeague?.id;
-    final String? eventId = eventProvider.activeEvent?.id;
-
-    if (leagueId == null || eventId == null) {
-      showErrorSnackbar(
-        'Missing IDs',
-        'Could not resolve league or event id for saving.',
-        context,
-      );
-      return;
-    }
-
-    final FormatConfig initialCfg =
-        _pendingFormatOverride ??
-        eventProvider.activeEvent?.formatConfig ??
-        FormatConfig.empty(name: 'Stations');
-
-    await showStationsFormatManager(
-      context: context,
-      title: 'Edit format',
-      meterDistances: meterDistances,
-      feetDistances: feetDistances,
-      availableTags: _stationTags,
-      initialConfig: initialCfg,
-      templates: _stationsTemplates,
-      hasPreviousConfig: false,
-      previousConfig: null,
-      selectedTemplateId: _selectedStationsTemplateId,
-      onTemplateSelected: (templateId, cfg) {
-        setState(() {
-          _selectedStationsTemplateId = templateId;
-        });
-      },
-      onConfigChanged: (_) {},
-      onSaveTemplate: (cfg, {existingTemplateId}) =>
-          _saveStationsTemplate(cfg, existingTemplateId: existingTemplateId),
-      onDeleteTemplate: _deleteStationsTemplate,
-      winConditionLocked: eventProvider.earlierRoundsHaveScores,
-      onApply: (cfg) async {
-        await eventProvider.updateFormatConfig(
-          leagueId: leagueId,
-          eventId: eventId,
-          config: cfg,
-          isDistanceIndexValid: (i) {
-            final distances = cfg.distanceUnit.toLowerCase().startsWith('m')
-                ? meterDistances
-                : feetDistances;
-            return i == -1 || (i >= 0 && i < distances.length);
-          },
-        );
-        if (mounted) {
-          setState(() => _pendingFormatOverride = cfg);
-        }
-      },
-    );
-    setState(() {
-      _pendingFormatOverride =
-          eventProvider.activeEvent?.formatConfig ?? _pendingFormatOverride;
-    });
+  /// An event switched to cornhole has no distance yet, and can't be saved
+  /// without one, so it can still be picked after the start.
+  bool _distanceLocked(LeagueEventProvider value) {
+    final int? saved = value.activeEvent?.roundValueFor(0);
+    return value.startingFormatLocked &&
+        saved != null &&
+        saved >= 0 &&
+        saved < _dst.length;
   }
 
   /// Asks, then switches the event to the picked format or type.
@@ -660,18 +438,14 @@ class _EditEventFormState extends State<EditEventForm> {
     final LeagueEvent? e = provider.activeEvent;
     setState(() {
       _formatPickerRevision++;
-      _pendingFormatOverride = null;
-      _localDstIndex = e?.dstIndex;
-      _stormPuttPutts = (e?.stormPuttPutts == 18) ? 18 : 36;
+      _localDstIndex = e?.roundValueFor(0);
+      _stormPuttPutts = e?.roundValueFor(0) == 18 ? 18 : 36;
       _doublesPairingMode = provider.doublesPairingMode;
       if (newType == EventType.flex) checkInMode = CheckInMode.none;
     });
 
     if (becomesStations) {
-      await _loadStationsTemplates();
-      await _loadStationTags();
-      if (!mounted) return;
-      await _openStationsEditor(context);
+      await _editStartingFormat(context, provider);
     }
   }
 
@@ -892,33 +666,6 @@ class _EditEventFormState extends State<EditEventForm> {
     );
   }
 
-  FormatConfig? _effectiveStationsConfig(LeagueEventProvider provider) {
-    final FormatConfig? override = _pendingFormatOverride;
-    final FormatConfig? active = provider.activeEvent?.formatConfig;
-    if (override == null) {
-      return active;
-    }
-    if (active == null) {
-      return override;
-    }
-
-    if (_configsMatch(override, active)) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        setState(() => _pendingFormatOverride = null);
-      });
-      return active;
-    }
-    return override;
-  }
-
-  bool _configsMatch(FormatConfig a, FormatConfig b) {
-    if (identical(a, b)) {
-      return true;
-    }
-    return jsonEncode(a.toJson()) == jsonEncode(b.toJson());
-  }
-
   Padding buildActionButtons() {
     LeagueEventProvider eventProvider = Provider.of<LeagueEventProvider>(
       context,
@@ -998,10 +745,6 @@ class _EditEventFormState extends State<EditEventForm> {
                   spinnerColor: kGreenC,
                 );
                 final LeagueEvent e = eventProvider.activeEvent!;
-                final int? desiredDstIndex =
-                    eventProvider.eventFormat == EventFormat.cornhole
-                    ? _localDstIndex ?? e.dstIndex
-                    : e.dstIndex;
 
                 // Compute per-field diffs: only send values that actually changed
                 final String? newTitle = eventTitleController.text.isEmpty
@@ -1135,10 +878,6 @@ class _EditEventFormState extends State<EditEventForm> {
                   }
                 }
 
-                final int? newDstIndex = (desiredDstIndex != e.dstIndex)
-                    ? desiredDstIndex
-                    : null;
-
                 final bool? newAllowsGrouping =
                     (allowsGrouping != (e.allowsGrouping ?? false))
                     ? allowsGrouping
@@ -1196,18 +935,18 @@ class _EditEventFormState extends State<EditEventForm> {
                     ? normalizedDivisions
                     : null;
 
-                // Compute newStormPuttPutts diff
-                int? newStormPuttPutts;
-                if (eventProvider.eventFormat == EventFormat.stormputt) {
-                  // Allow changing 18/36 only if no scores have been entered
-                  final bool hasScores = eventProvider.hasScores;
-                  if (!hasScores) {
-                    final int current = (e.stormPuttPutts == 18) ? 18 : 36;
-                    if (_stormPuttPutts != current) {
-                      newStormPuttPutts = _stormPuttPutts;
-                    }
-                  }
-                }
+                // Round 1's putts or distance, while it can still change.
+                final int? picked = switch (eventProvider.eventFormat) {
+                  EventFormat.stormputt
+                      when !eventProvider.startingFormatLocked =>
+                    _stormPuttPutts,
+                  EventFormat.cornhole when !_distanceLocked(eventProvider) =>
+                    _localDstIndex,
+                  _ => null,
+                };
+                final int? newStartingValue = picked != e.roundValueFor(0)
+                    ? picked
+                    : null;
 
                 await eventProvider.editEvent(
                   title: newTitle,
@@ -1228,11 +967,10 @@ class _EditEventFormState extends State<EditEventForm> {
                   pointsToWin: newPointsToWin,
                   maxSetsEnabled: newMaxSetsEnabled,
                   maxSets: newMaxSets,
-                  dstIndex: newDstIndex,
                   allowsGrouping: newAllowsGrouping,
                   minGroupSize: newMinGroupSize,
                   maxGroupSize: newMaxGroupSize,
-                  stormPuttPutts: newStormPuttPutts,
+                  startingValue: newStartingValue,
                   divisionsEnabled: newDivisionsEnabled,
                   divisions: newDivisions,
                   seasonId: newSeasonId,
@@ -1696,16 +1434,18 @@ class _EditEventFormState extends State<EditEventForm> {
                 },
               ),
               _buildFormatAndTypeSection(value),
-              // StormPutt: allow switching 18/36 only if no scores have been entered
+              // StormPutt: 18 or 36 putts, until the event starts
               if (value.eventFormat == EventFormat.stormputt) ...[
                 const InfoHeader(
-                  text: 'StormPutt Putts',
-                  dialogContent: 'Choose 18 or 36 putts. This is locked once any score is saved.',
+                  text: 'Starting putts (round 1)',
+                  dialogContent:
+                      'The putts round 1 starts with: 18 or 36. A new round starts with the putts of the round before it.\n'
+                      'Change a round on its page in TD Tools, until it has scores.',
                 ),
                 const VerticalGap.tiny(),
                 Builder(
                   builder: (context) {
-                    final bool enabled = !value.hasScores;
+                    final bool enabled = !value.startingFormatLocked;
 
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1738,7 +1478,8 @@ class _EditEventFormState extends State<EditEventForm> {
                         if (!enabled) ...[
                           const VerticalGap.tiny(),
                           AppText.bodySmall(
-                            'Locked: scores have been entered for this event.',
+                            'The event has started. Change the putts on each '
+                            'round\'s page in TD Tools.',
                           ),
                         ],
                         const VerticalGap.small(),
@@ -1750,85 +1491,36 @@ class _EditEventFormState extends State<EditEventForm> {
               // Stations editor (structure locks after any scores)
               if (value.eventFormat == EventFormat.stations) ...[
                 const InfoHeader(
-                  text: 'Stations (Format)',
+                  text: 'Starting format (round 1)',
                   dialogContent:
-                      'Configure stations: distance, putts (1–6), labels and notes.\n'
-                      'Changes apply from the newest round on, and lock once it has scores. '
-                      'Earlier rounds keep their format; the win condition stays the same for every round.',
+                      'The stations round 1 starts with. A new round starts with the format of the round before it.\n'
+                      'Change the format of a round on its page in TD Tools, until it has scores.',
                 ),
                 const VerticalGap.tiny(),
-                Builder(
-                  builder: (_) {
-                    final FormatConfig? cfg = _effectiveStationsConfig(value);
-                    if (cfg == null) {
-                      return const SizedBox.shrink();
-                    }
-                    final int stationCount = cfg.stations.length;
-                    final int totalPutts = cfg.totalPutts;
-                    final String stationLabel = stationCount == 1
-                        ? 'station'
-                        : 'stations';
-                    final String puttLabel = totalPutts == 1 ? 'putt' : 'putts';
-                    final String displayName = cfg.name.trim().isNotEmpty
-                        ? cfg.name.trim()
-                        : 'Stations';
-                    return Padding(
-                      padding: const EdgeInsets.only(
-                        left: 4,
-                        top: 6,
-                        bottom: 8,
+                if (value.formatConfigForRound(0) case final FormatConfig cfg)
+                  TdSetupSummary(
+                    items: [
+                      TdSetupItem(
+                        icon: Icons.flag_outlined,
+                        summary: TdSetupItem.formatSummary(cfg),
+                        issue: null,
+                        fixLabel: 'Edit',
+                        editLabel: value.startingFormatLocked ? 'View' : 'Edit',
+                        onOpen: () => value.startingFormatLocked
+                            ? viewRoundFormat(context, value, 0)
+                            : _editStartingFormat(context, value),
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          AppText.body(displayName),
-                          const VerticalGap.tiny(),
-                          AppText.bodySmall(
-                            '$stationCount $stationLabel • $totalPutts $puttLabel',
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TextButton.icon(
-                      onPressed: value.stationsFormatLocked
-                          ? null
-                          : () => _openStationsEditor(context),
-                      style: TextButton.styleFrom(
-                        foregroundColor: context.appColors.secondary,
-                      ),
-                      icon: const Icon(Icons.edit),
-                      label: AppText.body('Edit format', context: context),
-                    ),
-                    const HorizontalGap.small(),
-                    TextButton.icon(
-                      onPressed: () => _openStationsViewer(context),
-                      style: TextButton.styleFrom(
-                        foregroundColor: context.appColors.secondary,
-                      ),
-                      icon: const Icon(Icons.visibility),
-                      label: AppText.body('View format', context: context),
-                    ),
-                  ],
-                ),
-                if (value.stationsFormatLocked) ...[
-                  const VerticalGap.tiny(),
-                  AppText.bodySmall(
-                    'Locked: round ${value.newestRoundIndex + 1} has scores. '
-                    'Add a new round to change the format from there.',
+                    ],
                   ),
-                ] else if (value.earlierRoundsHaveScores) ...[
-                  const VerticalGap.tiny(),
-                  AppText.bodySmall(
-                    'Changes apply from round ${value.formatChangeRoundIndex + 1}. '
-                    'Earlier rounds keep their format, and the win condition '
-                    'stays the same so scores add up.',
-                  ),
-                ],
+                const VerticalGap.tiny(),
+                AppText.bodySmall(
+                  value.startingFormatLocked
+                      ? 'The event has started. Change the format on each '
+                            'round\'s page in TD Tools.'
+                      : 'Later rounds can be changed on their own page in '
+                            'TD Tools.',
+                  color: context.appColors.textMuted,
+                ),
                 const VerticalGap.small(),
               ],
               // A standalone event has no league leaderboard to be counted in.
@@ -2089,8 +1781,10 @@ class _EditEventFormState extends State<EditEventForm> {
               ],
               if (value.eventFormat == EventFormat.cornhole) ...[
                 const InfoHeader(
-                  text: 'Distance',
-                  dialogContent: 'Choose the distance for the event',
+                  text: 'Starting distance (round 1)',
+                  dialogContent:
+                      'The distance round 1 starts with. A new round starts with the distance of the round before it.\n'
+                      'Change a round on its page in TD Tools, until it has scores.',
                 ),
                 const VerticalGap.tiny(),
                 Wrap(
@@ -2099,7 +1793,9 @@ class _EditEventFormState extends State<EditEventForm> {
                   children: List.generate(
                     _dst.length,
                     (index) => InkWell(
-                      onTap: () => setState(() => _localDstIndex = index),
+                      onTap: _distanceLocked(value)
+                          ? null
+                          : () => setState(() => _localDstIndex = index),
                       child: Chip(
                         backgroundColor: _localDstIndex == index
                             ? context.appColors.successMutedStrong
@@ -2116,7 +1812,13 @@ class _EditEventFormState extends State<EditEventForm> {
                     ),
                   ),
                 ),
-                const SizedBox.shrink(),
+                if (_distanceLocked(value)) ...[
+                  const VerticalGap.tiny(),
+                  AppText.bodySmall(
+                    'The event has started. Change the distance on each '
+                    'round\'s page in TD Tools.',
+                  ),
+                ],
                 const VerticalGap.small(),
               ],
               const InfoHeader(

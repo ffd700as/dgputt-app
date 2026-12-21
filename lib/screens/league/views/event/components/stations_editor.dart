@@ -42,7 +42,7 @@ class StationsEditor extends StatefulWidget {
   /// If true, add/delete/reorder, distances and putts are locked.
   final bool structureLocked;
 
-  /// If true, the win condition can't change: earlier rounds have scores,
+  /// If true, the win condition can't change: the event has other rounds,
   /// and every round's scores add up under the same one.
   final bool winConditionLocked;
 
@@ -90,6 +90,7 @@ class _StationsEditorState extends State<StationsEditor> {
   late int _missPenalty;
   late bool _scoreTiesOnTime;
   late int _timeLimitSeconds;
+  late bool _saveToStats;
   late TextEditingController _horseCtrl;
   late TextEditingController _targetCtrl;
   String? _nameError;
@@ -135,6 +136,7 @@ class _StationsEditorState extends State<StationsEditor> {
     _missPenalty = widget.initialConfig.missPenaltySeconds;
     _scoreTiesOnTime = widget.initialConfig.scoreTiesOnTime;
     _timeLimitSeconds = widget.initialConfig.timeLimitSeconds;
+    _saveToStats = widget.initialConfig.saveToStats;
     _horseCtrl = TextEditingController(text: _horseWord);
     _targetCtrl = TextEditingController(text: '$_targetScore');
   }
@@ -184,6 +186,7 @@ class _StationsEditorState extends State<StationsEditor> {
         _missPenalty = widget.initialConfig.missPenaltySeconds;
         _scoreTiesOnTime = widget.initialConfig.scoreTiesOnTime;
         _timeLimitSeconds = widget.initialConfig.timeLimitSeconds;
+        _saveToStats = widget.initialConfig.saveToStats;
       });
     }
   }
@@ -241,6 +244,7 @@ class _StationsEditorState extends State<StationsEditor> {
       scoreTiesOnTime: _scoreTiesOnTime,
       // Only Score in order plays to a time limit.
       timeLimitSeconds: _timeLimitOn ? _timeLimitSeconds : 0,
+      saveToStats: _saveToStats,
     ).normalizedForDistanceMode();
 
     // Name problems are shown inline under the name field. Station-level
@@ -447,8 +451,8 @@ class _StationsEditorState extends State<StationsEditor> {
         const VerticalGap.tiny(),
         AppText.bodySmall(
           widget.winConditionLocked
-              ? 'Earlier rounds have scores, so the win condition stays '
-                    'the same for every round. ${_winConditionHelp()}'
+              ? 'The win condition is the same for every round, so it '
+                    'can\'t change for one of them. ${_winConditionHelp()}'
               : _winConditionHelp(),
           color: context.appColors.textMuted,
         ),
@@ -1420,6 +1424,48 @@ class _StationsEditorState extends State<StationsEditor> {
     );
   }
 
+  /// Every station has a distance from the standard list, which personal
+  /// statistics need (see [FormatConfig.canSaveToStats]).
+  bool get _allStandardDistances =>
+      _distanceMode == StationDistanceMode.standard &&
+      _stations.isNotEmpty &&
+      _stations.every((s) {
+        final int di = s.distanceIndex ?? -1;
+        return di >= 0 && di < FormatConfig.standardDistanceCount;
+      });
+
+  /// Whether rounds go into the players' own statistics. Can only be turned
+  /// on with a standard distance on every station. If one goes missing
+  /// afterwards it stays on and says so, and the format can't be applied
+  /// until it is fixed or turned off.
+  Widget _buildSaveToStats(bool locked) {
+    final bool allowed = _allStandardDistances;
+    return SwitchListTile.adaptive(
+      key: const ValueKey('save_to_stats'),
+      activeTrackColor: context.appColors.secondary,
+      contentPadding: EdgeInsets.zero,
+      title: AppText.body('Save rounds to player statistics'),
+      subtitle: AppText.bodySmall(
+        !allowed
+            ? 'Needs a standard distance on every station.'
+            : _saveToStats
+            ? "Each player's round is saved to their own statistics when the "
+                  'round or bracket match is saved.'
+            : 'Off: rounds only count in the event.',
+        color: _saveToStats && !allowed
+            ? context.appColors.error
+            : context.appColors.textMuted,
+      ),
+      value: _saveToStats,
+      onChanged: locked || (!allowed && !_saveToStats)
+          ? null
+          : (on) {
+              setState(() => _saveToStats = on);
+              _emit();
+            },
+    );
+  }
+
   void _applyStationCount(int newCount) {
     if (widget.structureLocked) return;
     final int clamped = math.max(1, math.min(newCount, 36));
@@ -1463,6 +1509,7 @@ class _StationsEditorState extends State<StationsEditor> {
         _buildDistanceModeSection(locked),
         const VerticalGap.medium(),
         _buildRoundEndSection(locked),
+        _buildSaveToStats(locked),
         const VerticalGap.small(),
         if (_ladderOn)
           const SizedBox.shrink()
@@ -1534,7 +1581,7 @@ class _StationsEditorState extends State<StationsEditor> {
         customDistanceUnit: _distanceUnit,
         locked: locked,
         onChanged: (upd) {
-          _stations[index] = upd;
+          setState(() => _stations[index] = upd);
           _emit();
         },
       ),
@@ -1606,9 +1653,10 @@ class _StationTileState extends State<_StationTile> {
   late TextEditingController _labelCtrl;
   late TextEditingController _customDistanceCtrl;
   late TextEditingController _weightCtrl;
-  late TextEditingController _notesCtrl;
+  late TextEditingController _descriptionCtrl;
   late TextEditingController _newTagCtrl;
   late final ScrollController _labelScrollCtrl;
+  late final ScrollController _descriptionScrollCtrl;
   late final ScrollController _customDistanceScrollCtrl;
   late final ScrollController _weightScrollCtrl;
   late final ScrollController _tagScrollCtrl;
@@ -1628,6 +1676,7 @@ class _StationTileState extends State<_StationTile> {
     _customDistanceCtrl = TextEditingController(text: distanceState.baseText);
     _newTagCtrl = TextEditingController();
     _labelScrollCtrl = ScrollController(keepScrollOffset: false);
+    _descriptionScrollCtrl = ScrollController(keepScrollOffset: false);
     _customDistanceScrollCtrl = ScrollController(keepScrollOffset: false);
     _weightScrollCtrl = ScrollController(keepScrollOffset: false);
     _tagScrollCtrl = ScrollController(keepScrollOffset: false);
@@ -1635,10 +1684,8 @@ class _StationTileState extends State<_StationTile> {
     _weightCtrl = TextEditingController(
       text: _weightHasError ? '' : _currentStation.weight.toString(),
     );
-    _notesCtrl = TextEditingController(
-      text: (_currentStation.metadata == null)
-          ? ''
-          : (_currentStation.metadata!['notes'] as String? ?? ''),
+    _descriptionCtrl = TextEditingController(
+      text: _currentStation.description ?? '',
     );
   }
 
@@ -1665,7 +1712,12 @@ class _StationTileState extends State<_StationTile> {
           ..text = nextWeightText
           ..selection = TextSelection.collapsed(offset: nextWeightText.length);
       }
-      _notesCtrl.text = '${_currentStation.metadata?['notes'] ?? ''}';
+      // The description is stored trimmed. Only an outside change replaces
+      // the text, so typing keeps its spaces and cursor.
+      final String nextDescription = _currentStation.description ?? '';
+      if (_descriptionCtrl.text.trim() != nextDescription) {
+        _descriptionCtrl.text = nextDescription;
+      }
     }
   }
 
@@ -1675,11 +1727,12 @@ class _StationTileState extends State<_StationTile> {
     _customDistanceCtrl.dispose();
     _newTagCtrl.dispose();
     _labelScrollCtrl.dispose();
+    _descriptionScrollCtrl.dispose();
     _customDistanceScrollCtrl.dispose();
     _weightScrollCtrl.dispose();
     _tagScrollCtrl.dispose();
     _weightCtrl.dispose();
-    _notesCtrl.dispose();
+    _descriptionCtrl.dispose();
     super.dispose();
   }
 
@@ -1801,6 +1854,10 @@ class _StationTileState extends State<_StationTile> {
         children: [
           _buildLabelEditor(locked, s),
           const VerticalGap.small(),
+          if (!locked || s.description != null) ...[
+            _buildDescriptionEditor(locked, s),
+            const VerticalGap.small(),
+          ],
           _buildPuttsPickerRow(locked || widget.puttsFixed, s),
           const VerticalGap.small(),
           if (widget.distanceMode != StationDistanceMode.none) ...[
@@ -1938,6 +1995,37 @@ class _StationTileState extends State<_StationTile> {
             ),
           ],
         ),
+      ],
+    );
+  }
+
+  Widget _buildDescriptionEditor(bool locked, StationDef station) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        AppText.bodySmall('Description', fontWeight: FontWeight.bold),
+        const VerticalGap.tiny(),
+        if (locked)
+          AppText.bodySmall(station.description ?? '')
+        else
+          TextField(
+            key: ValueKey('station_description_${widget.index}'),
+            controller: _descriptionCtrl,
+            scrollController: _descriptionScrollCtrl,
+            minLines: 2,
+            maxLines: 5,
+            maxLength: StationDef.maxDescriptionLength,
+            // Long text wraps, and the keyboard keeps its Done button.
+            keyboardType: TextInputType.text,
+            textInputAction: TextInputAction.done,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: const InputDecoration(
+              border: OutlineInputBorder(),
+              hintText: 'Tell players about this station (optional)',
+            ),
+            onChanged: (txt) => _emit(_currentStation.withDescription(txt)),
+            onSubmitted: (_) => FocusScope.of(context).unfocus(),
+          ),
       ],
     );
   }
