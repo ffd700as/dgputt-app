@@ -665,70 +665,33 @@ void main() {
       expect(recap.rows.single.hitPct, 60);
     });
 
-    /// December with [monthPutts] and [monthHits] at 7m, [storedPutts] and
-    /// [storedHits] of them already filed under the 23rd.
-    Map<String, dynamic> december({
-      required int monthPutts,
-      required int monthHits,
-      int storedPutts = 0,
-      int storedHits = 0,
-    }) => {
-      '2026': {
-        '12': {
-          'puttsPerDst': at7m(monthPutts),
-          'hitsPerDst': at7m(monthHits),
-          '22': {'putts': 210, 'rounds': 1},
-          '23': {
-            'puttsPerDst': at7m(storedPutts),
-            'hitsPerDst': at7m(storedHits),
-          },
-        },
-      },
-    };
-
-    test('measures hit rates against the month, the day included', () {
-      // 100 of 250 before today, 150 of 250 today: 60% against 50%.
-      final recap = build([
-        round(putts: 250, hits: 150),
-      ], totalUserData: december(monthPutts: 250, monthHits: 100))!;
-      expect(recap.rows.single.hitPctDelta, closeTo(10, 0.001));
-    });
-
-    test('says the same whether or not the stored month has caught up', () {
-      final recap = build(
-        [round(putts: 250, hits: 150)],
-        totalUserData: december(
-          monthPutts: 500,
-          monthHits: 250,
-          storedPutts: 250,
-          storedHits: 150,
-        ),
-      )!;
-      expect(recap.rows.single.hitPctDelta, closeTo(10, 0.001));
-    });
-
-    test('the first putting day of a month has nothing to improve on', () {
+    test('measures hit rates against the three months before', () {
       final recap = build(
         [round(putts: 250, hits: 150)],
         totalUserData: {
           '2026': {
-            '11': month(
-              putts: 500,
-              rounds: 5,
-              puttsPerDst: at7m(200),
-              hitsPerDst: at7m(20),
-            ),
+            // Too far back, and the month still going: neither counts.
+            '8': {'puttsPerDst': at7m(900), 'hitsPerDst': at7m(900)},
+            '9': {'puttsPerDst': at7m(100), 'hitsPerDst': at7m(40)},
+            '11': {'puttsPerDst': at7m(100), 'hitsPerDst': at7m(60)},
+            '12': {'puttsPerDst': at7m(900), 'hitsPerDst': at7m(900)},
           },
         },
       )!;
-      expect(recap.rows.single.hitPctDelta, isNull);
+      expect(recap.rows.single.hitPctDelta, closeTo(10, 0.001));
     });
 
     test('makes no comparison with the day before', () {
-      final recap = build([
-        round(putts: 250),
-        round(putts: 10),
-      ], totalUserData: december(monthPutts: 250, monthHits: 100))!;
+      final recap = build(
+        [round(putts: 250), round(putts: 10)],
+        totalUserData: {
+          '2026': {
+            '12': {
+              '22': {'putts': 210, 'rounds': 1},
+            },
+          },
+        },
+      )!;
       expect(recap.puttsDelta, isNull);
       expect(recap.activityDelta, isNull);
     });
@@ -745,7 +708,7 @@ void main() {
         ],
         totalUserData: {
           '2026': {
-            '12': month(
+            '11': month(
               putts: 500,
               rounds: 5,
               puttsPerDst: flat(100),

@@ -116,8 +116,8 @@ class RecapService {
     final putts = _int(node['putts']);
     if (!_qualifies(period, putts, _int(node['rounds']))) return null;
 
-    // A day is only measured against its month, by hit rate: how many putts the
-    // day before happened to have says nothing about this one.
+    // A day is only measured against the months before it, by hit rate: how many
+    // putts the day before happened to have says nothing about this one.
     final previous = period == RecapPeriod.day
         ? null
         : _node(totalUserData, period, period.before(start));
@@ -141,21 +141,8 @@ class RecapService {
           : null,
       rows: _rows(
         node,
+        _baselineNodes(totalUserData, period, start),
         dst,
-        baselineHits: _baseline(
-          totalUserData,
-          period,
-          start,
-          node,
-          'hitsPerDst',
-        ),
-        baselinePutts: _baseline(
-          totalUserData,
-          period,
-          start,
-          node,
-          'puttsPerDst',
-        ),
         minPutts: period == RecapPeriod.day
             ? minPuttsPerDistanceInDay
             : minPuttsPerDistance,
@@ -180,39 +167,19 @@ class RecapService {
     RecapPeriod.year => yearNode(totalUserData, start),
   };
 
-  /// [type] summed over what the hit rates are measured against. The same as
-  /// the progress charts compare with, so a distance the recap calls improved
-  /// is improved by the chart's reckoning too: the month so far for a day, the
-  /// preceding months for a month, the year before for a year.
-  List<int> _baseline(
+  /// The nodes hit rates are measured against - the same ones the progress
+  /// charts compare with, so a distance the recap calls improved is improved by
+  /// the chart's reckoning too: the preceding months for a day or a month, the
+  /// year before for a year.
+  Iterable<Map<Object?, Object?>> _baselineNodes(
     Map<String, dynamic> totalUserData,
     RecapPeriod period,
     DateTime start,
-    Map<Object?, Object?> node,
-    String type,
   ) => switch (period) {
-    RecapPeriod.day => _monthWithDay(totalUserData, start, node, type),
-    RecapPeriod.month => _sum(previousMonthNodes(totalUserData, start), type),
-    RecapPeriod.year => _sum([
-      ?yearNode(totalUserData, period.before(start)),
-    ], type),
+    RecapPeriod.day ||
+    RecapPeriod.month => previousMonthNodes(totalUserData, start),
+    RecapPeriod.year => [?yearNode(totalUserData, period.before(start))],
   };
-
-  /// The month of [day] up to and including it. The stored month may lag behind
-  /// the rounds in [node], so its own idea of the day is swapped for that.
-  List<int> _monthWithDay(
-    Map<String, dynamic> totalUserData,
-    DateTime day,
-    Map<Object?, Object?> node,
-    String type,
-  ) {
-    final month = _sum([?monthNode(totalUserData, day), node], type);
-    final storedDay = statsArray(dayNode(totalUserData, day)?[type]);
-    return [
-      for (final (i, value) in month.indexed)
-        value - (i < storedDay.length ? storedDay[i] : 0),
-    ];
-  }
 
   /// See [Recap.activity].
   int _activity(RecapPeriod period, Map<Object?, Object?> node) =>
@@ -232,13 +199,14 @@ class RecapService {
   /// the table reads.
   List<RecapRow> _rows(
     Map<Object?, Object?> node,
+    Iterable<Map<Object?, Object?>> baseline,
     List<String> dst, {
-    required List<int> baselineHits,
-    required List<int> baselinePutts,
     required int minPutts,
   }) {
     final hits = statsArray(node['hitsPerDst']);
     final putts = statsArray(node['puttsPerDst']);
+    final baselineHits = _sum(baseline, 'hitsPerDst');
+    final baselinePutts = _sum(baseline, 'puttsPerDst');
 
     final indices = _selectionOrder(
       dst.length < putts.length ? dst.length : putts.length,
