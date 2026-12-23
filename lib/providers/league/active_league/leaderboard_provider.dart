@@ -6,7 +6,6 @@ import 'package:dgputt/models/league_event_enums.dart';
 import 'package:dgputt/services/data/convert_services.dart';
 import 'package:flutter/foundation.dart';
 import 'package:firebase_database/firebase_database.dart';
-import 'package:dgputt/models/format_config.dart';
 
 enum LeaderboardFormatFilter {
   stormputt,
@@ -79,6 +78,13 @@ class LeaderboardProvider with ChangeNotifier {
     }
   }
 
+  /// Whether [event] belongs to [season]. No season is all of them, and an
+  /// event without one counts in every season.
+  static bool matchesSeasonFilter(LeagueEvent event, String? season) =>
+      (season ?? '').isEmpty ||
+      event.seasonId == null ||
+      event.seasonId == season;
+
   Future<List<Map<String, dynamic>>> getLeaderboardPlayers(
     ValidRoundsShare? validRoundsShare, {
     String? divisionFilter,
@@ -93,7 +99,10 @@ class LeaderboardProvider with ChangeNotifier {
     final league = activeLeagueProvider.activeLeague;
     if (league == null) return [];
     final List<Map<String, dynamic>> finishedEventsData = [];
-    final Map<String, String> divisionIndex = _buildDivisionIndex(events);
+    final Map<String, String> divisionIndex = _buildDivisionIndex(
+      events,
+      seasonFilter,
+    );
     int totalLeagueRounds = 0;
 
     for (final leagueEvent in events) {
@@ -101,12 +110,7 @@ class LeaderboardProvider with ChangeNotifier {
       if (!matchesFormatFilter(leagueEvent, formatFilter)) {
         continue;
       }
-      if (seasonFilter != null &&
-          seasonFilter.isNotEmpty &&
-          leagueEvent.seasonId != null &&
-          leagueEvent.seasonId != seasonFilter) {
-        continue;
-      }
+      if (!matchesSeasonFilter(leagueEvent, seasonFilter)) continue;
 
       final playersMap = leagueEvent.players;
       if (playersMap == null) continue;
@@ -128,10 +132,8 @@ class LeaderboardProvider with ChangeNotifier {
       finishedEventsData.add({
         'event': leagueEvent.id,
         'finished': leagueEvent.finished,
+        'divisionsEnabled': leagueEvent.divisionsEnabled,
         'players': playersMap,
-        'ppr': leagueEvent.formatConfig != null
-            ? FormatConfigUtils.totalPuttsOf(leagueEvent.formatConfig)
-            : 0,
       });
     }
 
@@ -146,8 +148,10 @@ class LeaderboardProvider with ChangeNotifier {
 
       eventPlayers.forEach((key, value) {
         final bool isDummy = (value['isDummy'] ?? false) as bool;
-        final String? division = _normalizeDivisionCode(
-          value['division'] ?? divisionIndex[key],
+        final String? division = _divisionIn(
+          e['divisionsEnabled'] as bool?,
+          value,
+          divisionIndex[key],
         );
 
         if (divisionFilter != null &&
@@ -215,22 +219,6 @@ class LeaderboardProvider with ChangeNotifier {
       displayNames[uid] = dn;
     });
 
-    // Compute the mode ppr (putts per round) across finished events as representative
-    int representativePpr = 36;
-    if (finishedEventsData.isNotEmpty) {
-      final Map<int, int> freq = {};
-      for (final e in finishedEventsData) {
-        final int p = (e['ppr'] as int?) ?? 0;
-        if (p <= 0) continue;
-        freq[p] = (freq[p] ?? 0) + 1;
-      }
-      if (freq.isNotEmpty) {
-        representativePpr = freq.entries
-            .reduce((a, b) => a.value >= b.value ? a : b)
-            .key;
-      }
-    }
-
     // Null counts every round: no share applies when a single format is picked.
     final int? validRounds = validRoundsShare?.countFor(totalLeagueRounds);
 
@@ -270,35 +258,6 @@ class LeaderboardProvider with ChangeNotifier {
         0,
         (sum, rd) => sum + (rd['hits'] ?? 0),
       );
-      final int totalPutts = validRoundsData.fold(
-        0,
-        (sum, rd) => sum + (rd['putts'] ?? representativePpr),
-      );
-      final double avgHits = validRoundsData.isNotEmpty
-          ? totalHits / validRoundsData.length
-          : 0;
-      final double avgPercent = totalPutts > 0
-          ? (totalHits / totalPutts) * 100
-          : 0;
-
-      final Map<String, int>? bestRound = validRoundsData.isNotEmpty
-          ? validRoundsData.first
-          : null;
-      final int bestRoundHits = bestRound?['hits'] ?? 0;
-      final int bestRoundPutts = bestRound?['putts'] ?? representativePpr;
-      final double bestRoundPercent = bestRoundPutts > 0
-          ? (bestRoundHits / bestRoundPutts) * 100
-          : 0;
-
-      final Map<String, int>? worstRound = validRoundsData.isNotEmpty
-          ? validRoundsData.last
-          : null;
-      final int worstRoundHits = worstRound?['hits'] ?? 0;
-      final int worstRoundPutts = worstRound?['putts'] ?? representativePpr;
-      final double worstRoundPercent = worstRoundPutts > 0
-          ? (worstRoundHits / worstRoundPutts) * 100
-          : 0;
-
       final int totalHitsAll = roundsData.fold(
         0,
         (sum, rd) => sum + (rd['hits'] ?? 0),
@@ -316,15 +275,9 @@ class LeaderboardProvider with ChangeNotifier {
       );
 
       playersList.add({
+        'uid': key,
         'player': displayName,
         'isDummy': value['isDummy'],
-        'roundsData': roundsData,
-        'avgHits': avgHits,
-        'avgPercent': avgPercent,
-        'bestRoundHits': bestRoundHits,
-        'bestRoundPercent': bestRoundPercent,
-        'worstRoundHits': worstRoundHits,
-        'worstRoundPercent': worstRoundPercent,
         'overallHitPercent': overallHitPercent,
         'pos': 0,
         'bestRounds': totalHits,
@@ -439,7 +392,10 @@ class LeaderboardProvider with ChangeNotifier {
     if (league == null) return [];
     final PointsSystem pointsSystem =
         league.pointsSystem ?? PointsSystem.standard;
-    final Map<String, String> divisionIndex = _buildDivisionIndex(events);
+    final Map<String, String> divisionIndex = _buildDivisionIndex(
+      events,
+      seasonFilter,
+    );
 
     final bool cornhole = events.any((e) => e.format == EventFormat.cornhole);
 
@@ -448,12 +404,7 @@ class LeaderboardProvider with ChangeNotifier {
     for (final e in events) {
       if (e.finished != true) continue;
       if (!matchesFormatFilter(e, formatFilter)) continue;
-      if (seasonFilter != null &&
-          seasonFilter.isNotEmpty &&
-          e.seasonId != null &&
-          e.seasonId != seasonFilter) {
-        continue;
-      }
+      if (!matchesSeasonFilter(e, seasonFilter)) continue;
       final players = e.players;
       if (players == null || players.isEmpty) continue;
       finished.add({'event': e.id, 'players': players, 'obj': e});
@@ -467,8 +418,10 @@ class LeaderboardProvider with ChangeNotifier {
       final map = ev['players'] as Map<String, dynamic>;
       map.forEach((uid, pdata) {
         final bool isDummy = (pdata['isDummy'] ?? false) as bool;
-        final String? division = _normalizeDivisionCode(
-          pdata['division'] ?? divisionIndex[uid],
+        final String? division = _divisionIn(
+          (ev['obj'] as LeagueEvent).divisionsEnabled,
+          pdata,
+          divisionIndex[uid],
         );
         if (divisionFilter != null &&
             divisionFilter.isNotEmpty &&
@@ -806,8 +759,10 @@ class LeaderboardProvider with ChangeNotifier {
           // Skip dummy players only if flag is set
           final bool isDummyFlag =
               (eventPlayersMap[uid]?['isDummy'] as bool?) ?? false;
-          final String? division = _normalizeDivisionCode(
-            eventPlayersMap[uid]?['division'] ?? divisionIndex[uid],
+          final String? division = _divisionIn(
+            (ev['obj'] as LeagueEvent).divisionsEnabled,
+            eventPlayersMap[uid],
+            divisionIndex[uid],
           );
           if (divisionFilter != null &&
               divisionFilter.isNotEmpty &&
@@ -949,8 +904,10 @@ class LeaderboardProvider with ChangeNotifier {
         final map = ev['players'] as Map<String, dynamic>;
         map.forEach((uid, pdata) {
           final bool isDummy = (pdata['isDummy'] ?? false) as bool;
-          final String? division = _normalizeDivisionCode(
-            pdata['division'] ?? divisionIndex[uid],
+          final String? division = _divisionIn(
+            (ev['obj'] as LeagueEvent).divisionsEnabled,
+            pdata,
+            divisionIndex[uid],
           );
           if (divisionFilter != null &&
               divisionFilter.isNotEmpty &&
@@ -1214,10 +1171,16 @@ class LeaderboardProvider with ChangeNotifier {
     return {'hits': hits, 'putts': putts};
   }
 
-  Map<String, String> _buildDivisionIndex(List<LeagueEvent> events) {
+  /// The division each player last had in the events of [season], for the
+  /// events that did not use divisions.
+  static Map<String, String> _buildDivisionIndex(
+    List<LeagueEvent> events,
+    String? season,
+  ) {
     final Map<String, String> index = {};
     for (final e in events) {
       if (e.divisionsEnabled != true) continue;
+      if (!matchesSeasonFilter(e, season)) continue;
       final Map<String, dynamic>? players = e.players;
       if (players == null) continue;
       players.forEach((uid, pdata) {
@@ -1230,41 +1193,49 @@ class LeaderboardProvider with ChangeNotifier {
     return index;
   }
 
-  List<String> availableDivisions() {
-    // Summaries carry divisions, and this runs while building the filter row,
-    // before the events themselves are necessarily loaded.
-    final List<LeagueEvent> events =
-        activeLeagueProvider.eventSummaries ??
-        activeLeagueProvider.activeLeague?.events ??
-        const <LeagueEvent>[];
-    final Set<String> codes = {};
-    final List<String>? leagueDivisions =
-        activeLeagueProvider.activeLeague?.divisions;
-    if (leagueDivisions != null && leagueDivisions.isNotEmpty) {
-      codes.addAll(
-        leagueDivisions.map(_normalizeDivisionCode).whereType<String>(),
-      );
-    }
-    for (final e in events) {
-      if (e.divisionsEnabled == true) {
-        final List<String>? divs = e.divisions?.cast<String>();
-        if (divs != null) {
-          codes.addAll(divs.map(_normalizeDivisionCode).whereType<String>());
-        }
-      }
-      final Map<String, dynamic>? players = e.players;
-      if (players != null) {
-        for (final pdata in players.values) {
-          final String? code = _normalizeDivisionCode(pdata['division']);
-          if (code != null) codes.add(code);
-        }
-      }
-    }
-    final List<String> sorted = codes.toList()..sort();
-    return sorted;
+  /// The division a player has in one event. An event without divisions can
+  /// still carry codes copied from an older one, so those are not trusted.
+  static String? _divisionIn(
+    bool? divisionsEnabled,
+    dynamic player,
+    String? fromSeason,
+  ) {
+    final dynamic own = divisionsEnabled == true && player is Map
+        ? player['division']
+        : null;
+    return _normalizeDivisionCode(own) ?? fromSeason;
   }
 
-  String? _normalizeDivisionCode(dynamic raw) {
+  /// The divisions the leaderboard has players in under these filters. Empty
+  /// until the events themselves are loaded.
+  List<String> availableDivisions({
+    String? seasonFilter,
+    LeaderboardFormatFilter? formatFilter,
+  }) => divisionsPlayed(
+    activeLeagueProvider.activeLeague?.events ?? const <LeagueEvent>[],
+    seasonFilter: seasonFilter,
+    formatFilter: formatFilter,
+  );
+
+  static List<String> divisionsPlayed(
+    List<LeagueEvent> events, {
+    String? seasonFilter,
+    LeaderboardFormatFilter? formatFilter,
+  }) {
+    final Map<String, String> index = _buildDivisionIndex(events, seasonFilter);
+    final Set<String> codes = {
+      for (final LeagueEvent e in events)
+        if (e.finished == true &&
+            matchesFormatFilter(e, formatFilter) &&
+            matchesSeasonFilter(e, seasonFilter))
+          for (final MapEntry<String, dynamic> p
+              in (e.players ?? const <String, dynamic>{}).entries)
+            ?_divisionIn(e.divisionsEnabled, p.value, index[p.key]),
+    };
+    return codes.toList()..sort();
+  }
+
+  static String? _normalizeDivisionCode(dynamic raw) {
     if (raw == null) return null;
     final String code = raw.toString().trim().toUpperCase();
     if (code.isEmpty) return null;

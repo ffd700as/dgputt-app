@@ -310,7 +310,6 @@ Once an event is created, the TD has access to a full set of management tools:
 - **Standings View** - Cumulative points/wins across events.
 - **Filters** - By division, season, or format (StormPutt, Cornhole, Stations).
 - **Player Details** - Name, PDGA number, country, per-round scores, best/worst highlighting.
-- **PDF Export** - Generate printable PDF leaderboards with league info and all standings.
 
 ---
 

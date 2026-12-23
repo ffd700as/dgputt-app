@@ -32,6 +32,11 @@ class ActiveLeagueProvider extends ChangeNotifier {
   /// in.
   List<LeagueEvent>? eventSummaries;
 
+  /// The raw `matches` node of each event, by event id. Filled together with
+  /// the full events, which leave it out, so that adding up Cornhole and
+  /// bracket putts takes no further reads.
+  Map<String, Object?> eventMatches = const <String, Object?>{};
+
   /// Whether the last attempt to load them failed.
   ///
   /// Kept apart from an empty list on purpose. This first shipped without it,
@@ -190,6 +195,11 @@ class ActiveLeagueProvider extends ChangeNotifier {
       // another league's rounds and scores to add up.
       if (_isStale(generation)) return;
       final Map<dynamic, dynamic> raw = snapshot.value as Map<dynamic, dynamic>;
+      eventMatches = <String, Object?>{
+        for (final MapEntry<dynamic, dynamic> entry in raw.entries)
+          if (entry.value case {'matches': final Object matches})
+            entry.key.toString(): matches,
+      };
       activeLeague!.events = <LeagueEvent>[
         for (final MapEntry<dynamic, dynamic> entry in raw.entries)
           if (entry.value is Map)

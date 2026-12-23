@@ -86,7 +86,7 @@ After creating the league, open **Edit League** to fine-tune it:
 - **Leaderboard:** **Scores** (each player's rounds and putting stats, best
   and worst rounds highlighted, "Best 8 out of 12 rounds") and **Standings**
   (event points summed across the season). Filter by season, division and
-  format. Export the leaderboard as a **PDF**.
+  format.
 - **Stats:** each player's own rounds in the league, with progress over time,
   score distribution and hits per distance.
 

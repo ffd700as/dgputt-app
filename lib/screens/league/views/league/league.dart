@@ -6,14 +6,12 @@ import 'package:dgputt/providers/league/active_league/active_league_provider.dar
 import 'package:dgputt/providers/environment_provider.dart';
 import 'package:dgputt/providers/revenuecat_provider.dart';
 import 'package:dgputt/screens/league/components/league_loading.dart';
-import 'package:dgputt/screens/league/views/league/components/create_event.dart';
 import 'package:dgputt/screens/league/views/league/components/league_appbar_actions.dart';
 import 'package:dgputt/screens/league/views/league/views/events/events.dart';
 import 'package:dgputt/screens/league/views/league/views/leaderboard/leaderboard.dart';
 import 'package:dgputt/screens/league/views/league/views/players/players.dart';
 import 'package:dgputt/screens/league/views/league/components/your_rounds_tile.dart';
 import 'package:dgputt/providers/league/active_league/your_rounds_provider.dart';
-import 'package:dgputt/screens/paywall/subscribe_body.dart';
 import 'package:dgputt/services/countries/countries.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
@@ -184,31 +182,28 @@ class League extends StatelessWidget {
                 children: [
                   const Events(), // Events tab content
                   const Players(), // Active players this season, by rating
-                  const Leaderboard(), // Leaderboard is free for all users
-                  // Show different stats view based on league format
-                  hasAccess
-                      ? YourRoundsTile(
-                          user: user,
-                          formatFilter: () {
-                            if (primaryFormat == EventFormat.cornhole) {
-                              return StatsFormatFilter.cornhole;
-                            }
-                            if (primaryFormat == EventFormat.stations) {
-                              return StatsFormatFilter.stations;
-                            }
-                            if (primaryFormat == EventFormat.stormputt) {
-                              return StatsFormatFilter.stormputt;
-                            }
-                            return null;
-                          }(),
-                        )
-                      : const _PaywallTabView(),
+                  Leaderboard(currentUid: user), // Free for all users
+                  // The boxes at the top are free, the rest is not.
+                  YourRoundsTile(
+                    user: user,
+                    hasAccess: hasAccess,
+                    formatFilter: () {
+                      if (primaryFormat == EventFormat.cornhole) {
+                        return StatsFormatFilter.cornhole;
+                      }
+                      if (primaryFormat == EventFormat.stations) {
+                        return StatsFormatFilter.stations;
+                      }
+                      if (primaryFormat == EventFormat.stormputt) {
+                        return StatsFormatFilter.stormputt;
+                      }
+                      return null;
+                    }(),
+                  ),
                 ],
               ),
             ),
           ),
-          // Show floating action button to create new event if user is admin
-          floatingActionButton: isAdmin ? const CreateEvent() : null,
         );
       },
     );
@@ -355,14 +350,5 @@ class _LeagueTab extends StatelessWidget {
         child: Text(label, maxLines: 1, softWrap: false),
       ),
     );
-  }
-}
-
-class _PaywallTabView extends StatelessWidget {
-  const _PaywallTabView();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Center(child: SubscribeBody(onlyButton: false));
   }
 }

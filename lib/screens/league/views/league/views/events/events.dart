@@ -3,6 +3,7 @@ import 'package:dgputt/providers/league/active_league/active_league_provider.dar
 import 'package:dgputt/providers/league_event_provider.dart';
 import 'package:dgputt/screens/compete/events/components/single_event_row.dart';
 import 'package:dgputt/screens/league/views/event/event.dart';
+import 'package:dgputt/screens/league/views/league/components/create_event.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:dgputt/design_system/app_button.dart';
@@ -15,6 +16,28 @@ class Events extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isAdmin = context.select<ActiveLeagueProvider, bool>(
+      (p) => p.isAdmin,
+    );
+    if (!isAdmin) return _buildEvents(context);
+
+    final EdgeInsets page = context.appDimensions.paddingPage;
+    return Column(
+      children: [
+        Expanded(child: _buildEvents(context)),
+        // Kept outside the scroll view so it is always reachable.
+        SafeArea(
+          top: false,
+          child: Padding(
+            padding: page.copyWith(top: 8, bottom: 8),
+            child: const CreateEvent(),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildEvents(BuildContext context) {
     final leagueProvider = context.watch<ActiveLeagueProvider>();
     final eventProvider = context.watch<LeagueEventProvider>();
 
@@ -80,14 +103,11 @@ class Events extends StatelessWidget {
 
     // (NEW) Create a list for incomplete events.
     final incompleteEvents = <LeagueEvent>[];
-    final now = DateTime.now();
+    final DateTime today = DateUtils.dateOnly(listNow);
 
-    // Move anything whose date is before 'now' from 'upcoming' -> 'incomplete'
+    // Move anything from before today from 'upcoming' -> 'incomplete'
     upcomingEvents.removeWhere((evt) {
-      final startTime = DateTime.parse(evt.date!);
-      final bool isInPast = startTime.isBefore(now) && startTime.day < now.day;
-
-      if (isInPast) {
+      if (listDateOf(evt).isBefore(today)) {
         incompleteEvents.add(evt);
         return true; // remove it from 'upcoming'
       }
@@ -144,6 +164,16 @@ class Events extends StatelessWidget {
     }
     if (nextEventCard?.finished == true) {
       nextEventCard = null;
+    }
+
+    // Nothing on and nothing coming: the event held last, from an earlier
+    // season if need be, so there is always one to see. It stays in its
+    // section below too.
+    LeagueEvent? latestEvent;
+    if (nextEventCard == null && ongoingEvents.isEmpty) {
+      latestEvent =
+          sortedEvents.where((e) => e.finished == true).lastOrNull ??
+          sortedEvents.last;
     }
 
     // One section per season outside the active one, newest season first.
@@ -208,6 +238,20 @@ class Events extends StatelessWidget {
                 nextEventCard,
                 style: SingleEventRowStyle.followed,
               ),
+            ),
+          ],
+
+          if (latestEvent != null) ...[
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6.0, horizontal: 8),
+              child: AppText.bodySmall(
+                'Latest Event',
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              child: eventRow(latestEvent),
             ),
           ],
 

@@ -53,6 +53,10 @@ class DbService {
         .once();
   }
 
+  /// Every round the user has saved.
+  Future<DataSnapshot> fetchUserRounds(String userId) =>
+      FirebaseDatabase.instance.ref('_dgputt2').child(userId).get();
+
   Future<DatabaseEvent> fetchJylyList() {
     return FirebaseDatabase.instance
         .ref('_totalStats')

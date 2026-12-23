@@ -1,29 +1,28 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:dgputt/providers/league/active_league/your_rounds_provider.dart';
 import 'package:dgputt/components/progress/putts_hits_graph_table.dart';
-import 'package:dgputt/models/hit_putt_data.dart';
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
+import 'package:dgputt/models/hit_putt_data.dart';
+import 'package:dgputt/providers/league/active_league/stats_comparison.dart';
+import 'package:dgputt/providers/league/active_league/your_rounds_provider.dart';
 import 'package:dgputt/providers/setting_provider.dart';
+import 'package:dgputt/screens/league/views/league/views/your_rounds/components/chart_thresholds.dart';
+import 'package:dgputt/services/league/league_stats_totals_service.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 class HitsPerDistanceChart extends StatelessWidget {
   final List<String> dst;
   final List<int>? hitsOverride;
   final List<int>? puttsOverride;
-  final List<int>? compareHits;
-  final List<int>? comparePutts;
-  final String? compareLabel;
+  final StatsComparison? comparison;
   final bool showTitle;
   const HitsPerDistanceChart({
     super.key,
     required this.dst,
     this.hitsOverride,
     this.puttsOverride,
-    this.compareHits,
-    this.comparePutts,
-    this.compareLabel,
+    this.comparison,
     this.showTitle = true,
   });
 
@@ -43,8 +42,17 @@ class HitsPerDistanceChart extends StatelessWidget {
         : null;
     final hits = hitsOverride ?? provider?.totalHitsPerDst ?? const <int>[];
     final putts = puttsOverride ?? provider?.totalPuttsPerDst ?? const <int>[];
-    final List<int> cmpHits = compareHits ?? const <int>[];
-    final List<int> cmpPutts = comparePutts ?? const <int>[];
+    final StatsComparison? comparison = this.comparison;
+    final List<int> cmpHits = comparison?.putts.hitsPerDst ?? const <int>[];
+    // Only where the player has putts too, and the other one enough of them
+    // for the percentage to mean something.
+    final List<int> cmpPutts = [
+      for (final (int i, int p)
+          in (comparison?.putts.puttsPerDst ?? const <int>[]).indexed)
+        i < putts.length && putts[i] > 0 && p >= ChartThresholds.pointPutts
+            ? p
+            : 0,
+    ];
 
     final List<String> labels = List<String>.from(dst);
 
@@ -121,6 +129,15 @@ class HitsPerDistanceChart extends StatelessWidget {
     });
     final bool hasCompareData = compareData.any((d) => d.putts > 0);
 
+    final PuttTotals you = PuttTotals()
+      ..add(0, 0, [
+        for (int i = 0; i < itemCount; i++)
+          (index: i, hits: hits[i], putts: putts[i]),
+      ]);
+    final String? sentence = comparison == null
+        ? null
+        : comparisonSentence(you, comparison, labels);
+
     return Container(
       width: double.infinity,
       padding: context.appDimensions.paddingCard,
@@ -148,13 +165,15 @@ class HitsPerDistanceChart extends StatelessWidget {
             compareData: hasCompareData ? compareData : const [],
             primaryColor: context.appColors.primary,
             lineSeriesName: 'hit%',
-            compareLineSeriesName: hasCompareData
-                ? (compareLabel ?? 'Compare')
-                : null,
+            compareLineSeriesName: hasCompareData ? comparison?.label : null,
+            compareColumnName: comparison?.shortLabel,
             minCategoryIndex: null,
             maxCategoryIndex: null,
+            firstDistance: minIdx,
+            tableForFewDistances: true,
           ),
           const VerticalGap.small(),
+          if (sentence != null) AppText.bodySmall(sentence),
           if (showTitle)
             AppText.bodySmall(
               settings.units == 'Meter' ? 'Meters' : 'Feet',
