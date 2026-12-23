@@ -6,7 +6,6 @@ import 'package:dgputt/providers/league/active_league/active_league_provider.dar
 import 'package:dgputt/providers/environment_provider.dart';
 import 'package:dgputt/providers/revenuecat_provider.dart';
 import 'package:dgputt/screens/league/components/league_loading.dart';
-import 'package:dgputt/screens/league/views/league/components/create_event.dart';
 import 'package:dgputt/screens/league/views/league/components/league_appbar_actions.dart';
 import 'package:dgputt/screens/league/views/league/views/events/events.dart';
 import 'package:dgputt/screens/league/views/league/views/leaderboard/leaderboard.dart';
@@ -207,8 +206,6 @@ class League extends StatelessWidget {
               ),
             ),
           ),
-          // Show floating action button to create new event if user is admin
-          floatingActionButton: isAdmin ? const CreateEvent() : null,
         );
       },
     );

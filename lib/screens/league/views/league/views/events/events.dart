@@ -3,6 +3,7 @@ import 'package:dgputt/providers/league/active_league/active_league_provider.dar
 import 'package:dgputt/providers/league_event_provider.dart';
 import 'package:dgputt/screens/compete/events/components/single_event_row.dart';
 import 'package:dgputt/screens/league/views/event/event.dart';
+import 'package:dgputt/screens/league/views/league/components/create_event.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:dgputt/design_system/app_button.dart';
@@ -15,6 +16,28 @@ class Events extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isAdmin = context.select<ActiveLeagueProvider, bool>(
+      (p) => p.isAdmin,
+    );
+    if (!isAdmin) return _buildEvents(context);
+
+    final EdgeInsets page = context.appDimensions.paddingPage;
+    return Column(
+      children: [
+        Expanded(child: _buildEvents(context)),
+        // Kept outside the scroll view so it is always reachable.
+        SafeArea(
+          top: false,
+          child: Padding(
+            padding: page.copyWith(top: 8, bottom: 8),
+            child: const CreateEvent(),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildEvents(BuildContext context) {
     final leagueProvider = context.watch<ActiveLeagueProvider>();
     final eventProvider = context.watch<LeagueEventProvider>();
 
