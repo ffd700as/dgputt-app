@@ -254,7 +254,7 @@ class _ExperimentSetupScreenState extends State<ExperimentSetupScreen> {
       return LabPulldown<String>(
         label: 'Option',
         leading: LabOptionBadge(i),
-        values: _parameter.choices,
+        values: lab.choicesFor(_parameter),
         selected: _choices[i],
         labelOf: (String name) => name,
         onSelected: (String name) => setState(() => _choices[i] = name),

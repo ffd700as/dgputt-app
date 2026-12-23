@@ -26,6 +26,7 @@ class PuttingLabProvider extends ChangeNotifier {
   List<Putter> _putters = const [];
   List<BattleRecord> _battles = const [];
   List<LabExperiment> _experiments = const [];
+  Map<String, List<String>> _ownTags = const {};
   bool _disposed = false;
 
   bool loading = false;
@@ -72,11 +73,13 @@ class PuttingLabProvider extends ChangeNotifier {
       _putters = const [];
       _battles = const [];
       _experiments = const [];
+      _ownTags = const {};
     }
     _service = service;
     loading = true;
     failed = false;
     _notify();
+    final Future<void> tags = _loadOwnTags(service);
     try {
       final (
         PutterCatalog catalog,
@@ -103,6 +106,33 @@ class PuttingLabProvider extends ChangeNotifier {
     loading = false;
     _notify();
     if (loaded) await _countAbandoned();
+    await tags;
+  }
+
+  /// Only adds choices, so nothing waits for it and a failure is no problem.
+  Future<void> _loadOwnTags(PuttingLabService service) async {
+    try {
+      final Map<String, List<String>> tags = await service
+          .fetchOwnTags()
+          .timeout(timeout);
+      if (!identical(service, _service)) return;
+      _ownTags = tags;
+      _notify();
+    } catch (e) {
+      debugPrint('Own tags did not load: $e');
+    }
+  }
+
+  /// What a stance or style experiment can compare: the app's own first, then
+  /// the player's tags of that kind.
+  List<String> choicesFor(LabParameter parameter) {
+    final List<String> choices = [...parameter.choices];
+    if (choices.isEmpty) return choices;
+    final Set<String> known = {for (final String c in choices) c.toLowerCase()};
+    for (final String tag in _ownTags[parameter.name] ?? const <String>[]) {
+      if (known.add(tag.toLowerCase())) choices.add(tag);
+    }
+    return choices;
   }
 
   /// Sessions the app was closed in the middle of.

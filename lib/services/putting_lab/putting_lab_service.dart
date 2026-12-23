@@ -148,6 +148,30 @@ class PuttingLabService {
     );
   }
 
+  /// The tags the player has made for their drills, by category.
+  Future<Map<String, List<String>>> fetchOwnTags() async {
+    final Object? node =
+        (await _root.child('_users').child(uid).child('tags').get()).value;
+    final Map<String, List<String>> tags = {};
+    final Iterable<Object?> all = switch (node) {
+      final Map<Object?, Object?> map => map.values,
+      final List<Object?> list => list,
+      _ => const [],
+    };
+    for (final Object? tag in all) {
+      if (tag
+          case {'title': final String title, 'category': final String category}
+          when title.trim().isNotEmpty) {
+        // They are saved in lower case.
+        final String name = title.trim();
+        tags
+            .putIfAbsent(category, () => [])
+            .add(name[0].toUpperCase() + name.substring(1));
+      }
+    }
+    return tags;
+  }
+
   /// An id for a new experiment or session.
   String newKey() => _lab.push().key!;
 

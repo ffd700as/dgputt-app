@@ -198,6 +198,22 @@ void main() {
     expect(saved()['parameter'], 'style');
   });
 
+  testWidgets('own drill tags can be compared too', (tester) async {
+    database.write('_users/me/tags', {
+      'a': {'title': 'granny', 'category': 'style'},
+      'b': {'title': 'spin', 'category': 'style'},
+      'c': {'title': 'one leg', 'category': 'stance'},
+    });
+    await open(tester);
+    await tap(tester, 'Spin or push');
+    await tap(tester, 'Push');
+    expect(find.text('Spin'), findsNWidgets(2));
+    expect(find.text('One leg'), findsNothing);
+    await tap(tester, 'Granny');
+    await tap(tester, 'Start putting');
+    expect((saved()['b'] as Map)['name'], 'Granny');
+  });
+
   testWidgets('typed options must be two different things', (tester) async {
     await open(tester);
     await tap(tester, 'Music');
