@@ -1,4 +1,3 @@
-import 'package:dgputt/components/games/share/share_card_data.dart';
 import 'package:dgputt/design_system/app_button.dart';
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
@@ -8,7 +7,10 @@ import 'package:dgputt/models/putter.dart';
 import 'package:dgputt/providers/setting_provider.dart';
 import 'package:dgputt/screens/putting_lab/battle_screen.dart';
 import 'package:dgputt/screens/putting_lab/experiment_setup_screen.dart';
-import 'package:dgputt/screens/putting_lab/lab_share.dart';
+import 'package:dgputt/components/games/share/share_sheet.dart';
+import 'package:dgputt/providers/profile_provider.dart';
+import 'package:dgputt/screens/putting_lab/widgets/battle_share_card.dart';
+import 'package:dgputt/services/countries/countries.dart';
 import 'package:dgputt/screens/putting_lab/widgets/putting_lab_app_bar.dart';
 import 'package:dgputt/services/putting_lab/putter_battle.dart';
 import 'package:dgputt/services/putting_lab/putting_lab_service.dart';
@@ -89,19 +91,18 @@ class _BattleResultScreenState extends State<BattleResultScreen> {
     ),
   );
 
-  void _share(String distance) {
-    final PutterBattle battle = widget.battle;
-    shareFromLab(
-      context,
-      subject: 'Putter battle',
-      score: '${battle.standings.first.hits}',
-      unit: '/ ${battle.rounds}',
-      headline: _champions(),
-      stat: ShareStat('PUTTERS', '${battle.putterCount}'),
-      secondStat: ShareStat('RANGE', distance),
+  /// Nothing is shared until the player picks where to.
+  void _share(String distance) => ShareSheet.forCard(
+    context,
+    card: BattleShareCard(
+      standings: widget.battle.standings,
+      putters: widget.putters,
+      rounds: widget.battle.rounds,
+      distance: distance,
       date: DateTime.now(),
-    );
-  }
+      flag: getCountryFlag(context.read<ProfileProvider>().country ?? ''),
+    ),
+  );
 
   String _champions() {
     final List<String> names = _names(widget.battle.champions);
