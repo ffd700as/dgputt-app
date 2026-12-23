@@ -45,7 +45,8 @@ class Profile extends StatelessWidget {
               slivers: [
                 SliverAppBar(
                   backgroundColor: context.appColors.background,
-                  expandedHeight: 400.0,
+                  // One more line with a favourite putter.
+                  expandedHeight: value.favouritePutter == null ? 400 : 424,
                   pinned: true,
                   flexibleSpace: FlexibleSpaceBar(
                     background: AnimatedContainer(
