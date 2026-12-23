@@ -1,3 +1,4 @@
+import 'package:dgputt/components/filter_dropdown.dart';
 import 'package:dgputt/services/league/season_service.dart';
 import 'package:dgputt/providers/league/active_league/active_league_provider.dart';
 import 'package:dgputt/screens/league/views/league/views/your_rounds/components/all_rounds/all_rounds.dart';
@@ -392,52 +393,32 @@ class _StatsControlsBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: context.appDimensions.paddingCard,
-      child: Row(
+      // Level with the boxes and cards below, which start at the edge.
+      padding: context.appDimensions.paddingCard.copyWith(left: 0, right: 0),
+      child: Wrap(
+        spacing: context.appSpacing.verticalSm,
+        runSpacing: context.appSpacing.verticalSm,
         children: [
           if (showSeasonFilter)
-            Expanded(
-              child: DropdownButtonFormField<String?>(
-                key: ValueKey<String?>(selectedSeasonId),
-                initialValue: selectedSeasonId,
-                decoration: const InputDecoration(labelText: 'Season'),
-                isExpanded: true,
-                items: [
-                  DropdownMenuItem<String?>(
-                    value: null,
-                    child: AppText.bodySmall('All seasons'),
-                  ),
-                  ...seasons.map(
-                    (s) => DropdownMenuItem<String?>(
-                      value: s.id,
-                      child: AppText.bodySmall(s.title),
-                    ),
-                  ),
-                ],
-                onChanged: onSeasonChanged,
-              ),
+            FilterDropdown<String?>(
+              semanticLabel: 'Season',
+              options: [
+                const FilterOption(value: null, label: 'All seasons'),
+                for (final s in seasons)
+                  FilterOption(value: s.id, label: s.title),
+              ],
+              selected: selectedSeasonId,
+              onChanged: onSeasonChanged,
             ),
-          if (showSeasonFilter) SizedBox(width: context.appSpacing.verticalSm),
           if (showFormatFilter)
-            Expanded(
-              child: DropdownButtonFormField<StatsFormatFilter?>(
-                initialValue: selectedFormat,
-                decoration: const InputDecoration(labelText: 'Format'),
-                isExpanded: true,
-                items: [
-                  DropdownMenuItem<StatsFormatFilter?>(
-                    value: null,
-                    child: AppText.bodySmall('Overall'),
-                  ),
-                  ...formats.map(
-                    (f) => DropdownMenuItem<StatsFormatFilter?>(
-                      value: f,
-                      child: AppText.bodySmall(f.label),
-                    ),
-                  ),
-                ],
-                onChanged: onFormatChanged,
-              ),
+            FilterDropdown<StatsFormatFilter?>(
+              semanticLabel: 'Format',
+              options: [
+                const FilterOption(value: null, label: 'Overall'),
+                for (final f in formats) FilterOption(value: f, label: f.label),
+              ],
+              selected: selectedFormat,
+              onChanged: onFormatChanged,
             ),
         ],
       ),

@@ -1,3 +1,4 @@
+import 'package:dgputt/components/filter_dropdown.dart';
 import 'package:dgputt/services/league/season_service.dart';
 import 'package:dgputt/models/valid_rounds_share.dart';
 import 'package:dgputt/models/league_models.dart';
@@ -339,63 +340,31 @@ class _ControlsBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final filtersRow = <Widget>[];
-    if (showSeasonFilter) {
-      filtersRow.add(
-        Expanded(
-          child: DropdownButtonFormField<String?>(
-            // Keyed on the value: a form field reads initialValue only once,
-            // so a season swapped out from under it would keep showing.
-            key: ValueKey<String?>(selectedSeasonId),
-            initialValue: selectedSeasonId,
-            decoration: const InputDecoration(labelText: 'Season'),
-            isExpanded: true,
-            items: [
-              DropdownMenuItem<String?>(
-                value: null,
-                child: AppText.bodySmall('All seasons'),
-              ),
-              ...seasons.map(
-                (s) => DropdownMenuItem<String?>(
-                  value: s.id,
-                  child: AppText.bodySmall(s.title),
-                ),
-              ),
-            ],
-            onChanged: onSeasonChanged,
-          ),
+    final ValueChanged<LeaderboardFormatFilter?>? formatChanged =
+        showFormatFilter ? onFormatChanged : null;
+    final filters = <Widget>[
+      if (showSeasonFilter)
+        FilterDropdown<String?>(
+          semanticLabel: 'Season',
+          options: [
+            const FilterOption(value: null, label: 'All seasons'),
+            for (final s in seasons) FilterOption(value: s.id, label: s.title),
+          ],
+          selected: selectedSeasonId,
+          onChanged: onSeasonChanged,
         ),
-      );
-    }
-
-    if (showFormatFilter && onFormatChanged != null) {
-      if (filtersRow.isNotEmpty) {
-        filtersRow.add(SizedBox(width: context.appSpacing.verticalSm));
-      }
-      filtersRow.add(
-        Expanded(
-          child: DropdownButtonFormField<LeaderboardFormatFilter?>(
-            initialValue: formatFilter,
-            decoration: const InputDecoration(labelText: 'Format'),
-            isExpanded: true,
-            hint: AppText.bodySmall('Overall'),
-            items: [
-              DropdownMenuItem<LeaderboardFormatFilter?>(
-                value: null,
-                child: AppText.bodySmall('Overall'),
-              ),
-              ...availableFormats.map(
-                (f) => DropdownMenuItem<LeaderboardFormatFilter?>(
-                  value: f,
-                  child: AppText.bodySmall(f.label),
-                ),
-              ),
-            ],
-            onChanged: onFormatChanged,
-          ),
+      if (formatChanged != null)
+        FilterDropdown<LeaderboardFormatFilter?>(
+          semanticLabel: 'Format',
+          options: [
+            const FilterOption(value: null, label: 'Overall'),
+            for (final f in availableFormats)
+              FilterOption(value: f, label: f.label),
+          ],
+          selected: formatFilter,
+          onChanged: formatChanged,
         ),
-      );
-    }
+    ];
 
     final controls = <Widget>[];
 
@@ -468,9 +437,14 @@ class _ControlsBar extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (filtersRow.isNotEmpty) Row(children: filtersRow),
-          if (filtersRow.isNotEmpty)
-            SizedBox(height: context.appSpacing.verticalSm),
+          if (filters.isNotEmpty) ...[
+            Wrap(
+              spacing: context.appSpacing.verticalSm,
+              runSpacing: context.appSpacing.verticalSm,
+              children: filters,
+            ),
+            const VerticalGap.small(),
+          ],
           Wrap(
             spacing: context.appSpacing.verticalSm,
             runSpacing: context.appSpacing.verticalSm,
