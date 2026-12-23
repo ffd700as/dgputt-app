@@ -168,7 +168,8 @@ class _SetupForm extends StatelessWidget {
 
   void _start(BuildContext context) {
     final List<Putter> putters = setup.selected;
-    Navigator.push(
+    // Leaving the battle goes back to Putting Lab, not to its setup.
+    Navigator.pushReplacement(
       context,
       MaterialPageRoute<void>(
         builder: (_) => BattleScreen(

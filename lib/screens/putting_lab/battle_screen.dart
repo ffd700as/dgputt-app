@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:dgputt/components/full_width_toggle_buttons.dart';
-import 'package:dgputt/components/success_snackbar.dart';
 import 'package:dgputt/design_system/app_button.dart';
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
@@ -10,6 +9,7 @@ import 'package:dgputt/models/putter.dart';
 import 'package:dgputt/providers/putting_lab/putting_lab_provider.dart';
 import 'package:dgputt/screens/putting_lab/battle_result_screen.dart';
 import 'package:dgputt/screens/putting_lab/widgets/battle_standings.dart';
+import 'package:dgputt/screens/putting_lab/widgets/lab_widgets.dart';
 import 'package:dgputt/screens/putting_lab/widgets/putting_lab_app_bar.dart';
 import 'package:dgputt/services/putting_lab/putter_battle.dart';
 import 'package:dgputt/services/putting_lab/putting_lab_service.dart';
@@ -49,7 +49,6 @@ class _BattleScreenState extends State<BattleScreen> {
     battle: widget.battle,
   );
   PutterBattle get _battle => widget.battle;
-  bool _finishing = false;
 
   /// Runs while the rows move, so a tap can't hit the wrong putter.
   Timer? _sorting;
@@ -100,33 +99,34 @@ class _BattleScreenState extends State<BattleScreen> {
         : 'Save, ${_battle.putterCount - missed} in';
   }
 
-  Future<void> _finishNow() async {
-    final int rounds = _battle.rounds;
-    final bool? finish = await showDialog<bool>(
+  /// Asks what to do with a battle under way. One without a saved round has
+  /// nothing to finish or keep.
+  Future<void> _leave() async {
+    if (_battle.rounds == 0) return Navigator.pop(context);
+    final _Leave? choice = await showModalBottomSheet<_Leave>(
       context: context,
-      builder: (BuildContext dialog) => AlertDialog(
-        title: AppText.heading2('Finish now?'),
-        content: AppText.body(
-          'The result after $rounds ${rounds == 1 ? 'round' : 'rounds'} '
-          'counts.',
+      isScrollControlled: true,
+      backgroundColor: context.appColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(context.appDimensions.radiusSheet),
         ),
-        actions: [
-          AppButton.text(
-            label: 'Keep putting',
-            onPressed: () => Navigator.pop(dialog, false),
-          ),
-          AppButton.primary(
-            label: 'Finish',
-            onPressed: () => Navigator.pop(dialog, true),
-          ),
-        ],
       ),
+      builder: (_) =>
+          _LeaveSheet(rounds: _battle.rounds, isOver: _battle.isOver),
     );
-    if (finish == true && mounted) _showResult();
+    if (!mounted) return;
+    switch (choice) {
+      case _Leave.finish:
+        _showResult();
+      case _Leave.exit:
+        Navigator.pop(context);
+      case null:
+        break;
+    }
   }
 
   void _showResult() {
-    _finishing = true;
     Navigator.pushReplacement(
       context,
       MaterialPageRoute<void>(
@@ -144,13 +144,9 @@ class _BattleScreenState extends State<BattleScreen> {
   Widget build(BuildContext context) {
     final bool over = _battle.isOver;
     return PopScope(
+      canPop: _battle.rounds == 0,
       onPopInvokedWithResult: (bool didPop, _) {
-        if (!didPop || _finishing || _battle.rounds == 0) return;
-        showSuccessSnackbar(
-          'Battle saved on this phone',
-          'Finish it any time from Putting Lab.',
-          context,
-        );
+        if (!didPop) _leave();
       },
       child: Scaffold(
         appBar: PuttingLabAppBar(
@@ -215,10 +211,9 @@ class _BattleScreenState extends State<BattleScreen> {
                     ),
                     Expanded(
                       child: AppButton.text(
-                        label: 'Finish now',
-                        icon: Icons.flag,
-                        disabled: _battle.rounds == 0 || over,
-                        onPressed: _finishNow,
+                        label: 'Exit',
+                        icon: Icons.logout,
+                        onPressed: _leave,
                       ),
                     ),
                   ],
@@ -230,4 +225,45 @@ class _BattleScreenState extends State<BattleScreen> {
       ),
     );
   }
+}
+
+enum _Leave { finish, exit }
+
+class _LeaveSheet extends StatelessWidget {
+  const _LeaveSheet({required this.rounds, required this.isOver});
+
+  final int rounds;
+  final bool isOver;
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    child: SingleChildScrollView(
+      padding: context.appDimensions.paddingPage,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: context.appSpacing.verticalMd,
+        children: [
+          AppText.heading1('Exit the battle?'),
+          AppText.body(
+            'Exit now and carry on later from Putting Lab, on this phone. Or '
+            'finish it, and the result after ${labCount(rounds, 'round')} '
+            'counts.',
+          ),
+          AppButton.primary(
+            label: 'Exit and come back later',
+            onPressed: () => Navigator.pop(context, _Leave.exit),
+          ),
+          AppButton.outlined(
+            label: 'Finish battle',
+            icon: Icons.flag,
+            onPressed: () => Navigator.pop(context, _Leave.finish),
+          ),
+          AppButton.text(
+            label: isOver ? 'Cancel' : 'Keep putting',
+            onPressed: () => Navigator.pop(context),
+          ),
+        ],
+      ),
+    ),
+  );
 }

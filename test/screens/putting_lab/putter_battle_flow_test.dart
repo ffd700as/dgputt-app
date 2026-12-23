@@ -73,11 +73,21 @@ void main() {
       database: database,
       size: size,
       textScale: textScale,
-      home: ChangeNotifierProvider.value(
-        value: setup,
-        child: const BattleSetupView(),
-      ),
+      home: const PuttingLabScreen(),
     );
+    unawaited(
+      tester
+          .state<NavigatorState>(find.byType(Navigator))
+          .push(
+            MaterialPageRoute<void>(
+              builder: (_) => ChangeNotifierProvider.value(
+                value: setup,
+                child: const BattleSetupView(),
+              ),
+            ),
+          ),
+    );
+    await tester.pumpAndSettle();
     if (!pickAll) return;
     for (final Putter p in setup.putters) {
       setup.toggle(p.id);
@@ -191,11 +201,37 @@ void main() {
     expect(find.text('round 1 of 20'), findsOneWidget);
     expect(find.text('Save, 1 missed'), findsOneWidget);
     await tap(tester, 'Save, 1 missed');
-    await tap(tester, 'Finish now');
-    await tap(tester, 'Finish');
+    await tap(tester, 'Exit');
+    await tap(tester, 'Finish battle');
     expect(find.text('Aviar and Envy share the title'), findsOneWidget);
     await tap(tester, 'Done');
-    expect(find.text('Who is in?'), findsOneWidget);
+    expect(find.text('putting lab'), findsOneWidget);
+  });
+
+  testWidgets('back asks first, and leaves for the overview', (tester) async {
+    own(3);
+    await open(tester);
+    Future<void> back() async {
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+    }
+
+    // Nothing to lose before the first round.
+    await tap(tester, 'Start the battle');
+    await back();
+    expect(find.text('putting lab'), findsOneWidget);
+
+    await open(tester);
+    await tap(tester, 'Start the battle');
+    await tap(tester, 'Save, all in');
+    await back();
+    await tap(tester, 'Keep putting');
+    expect(find.text('round 2 of 20'), findsOneWidget);
+    await back();
+    await tap(tester, 'Exit and come back later');
+    expect(find.text('putting lab'), findsOneWidget);
+    expect(find.textContaining('3 putters, 1 of 20 rounds'), findsOneWidget);
+    expect(database.read('_puttLab'), isNull);
   });
 
   /// Putting Lab as after a restart, with whatever is on the phone.
@@ -213,7 +249,7 @@ void main() {
     await tap(tester, 'Aviar');
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
-    expect(find.text('Battle saved on this phone'), findsOneWidget);
+    await tap(tester, 'Exit and come back later');
     expect(database.read('_puttLab'), isNull);
 
     await openLab(tester);
@@ -228,8 +264,8 @@ void main() {
     await tap(tester, 'Save, 1 missed');
     await tap(tester, 'Aviar');
     await tap(tester, 'Save, 1 missed');
-    await tap(tester, 'Finish now');
-    await tap(tester, 'Finish');
+    await tap(tester, 'Exit');
+    await tap(tester, 'Finish battle');
     expect(find.text('Envy is champion'), findsOneWidget);
     expect((database.read('_puttLab/me/battles')! as Map).length, 1);
     await tap(tester, 'Done');
@@ -267,9 +303,9 @@ void main() {
     await open(tester);
     await tap(tester, 'Start the battle');
     await tap(tester, 'Save, all in');
-    await tap(tester, 'Finish now');
+    await tap(tester, 'Exit');
     database.failing = true;
-    await tap(tester, 'Finish');
+    await tap(tester, 'Finish battle');
     expect(find.textContaining('not saved yet'), findsOneWidget);
     database.failing = false;
     await openLab(tester);
@@ -330,8 +366,8 @@ void main() {
     await tester.tap(find.textContaining('Save, '));
     await tester.pumpAndSettle();
     await tester.pump(const Duration(milliseconds: 100));
-    await tap(tester, 'Finish now');
-    await tap(tester, 'Finish');
+    await tap(tester, 'Exit');
+    await tap(tester, 'Finish battle');
     expect(find.text('2 of 3, 67%'), findsOneWidget);
     expect(find.text('66% from 10m'), findsOneWidget);
   });
@@ -355,8 +391,8 @@ void main() {
     );
     await tap(tester, 'Start the battle');
     await tap(tester, 'Save, all in');
-    await tap(tester, 'Finish now');
-    await tap(tester, 'Finish');
+    await tap(tester, 'Exit');
+    await tap(tester, 'Finish battle');
     expect(find.text('3 of 3, 100%'), findsOneWidget);
     expect(find.text('You usually hit'), findsNothing);
   });
@@ -383,8 +419,8 @@ void main() {
     await tap(tester, 'Count in Progress');
     await tap(tester, 'Start the battle');
     await tap(tester, 'Save, all in');
-    await tap(tester, 'Finish now');
-    await tap(tester, 'Finish');
+    await tap(tester, 'Exit');
+    await tap(tester, 'Finish battle');
     expect((database.read('_puttLab/me/battles')! as Map).length, 1);
     expect(database.read('_dgputt2'), isNull);
   });
@@ -459,9 +495,9 @@ void main() {
     await open(tester);
     await tap(tester, 'Start the battle');
     await tap(tester, 'Save, all in');
-    await tap(tester, 'Finish now');
+    await tap(tester, 'Exit');
     database.failing = true;
-    await tap(tester, 'Finish');
+    await tap(tester, 'Finish battle');
     expect(find.textContaining('not saved yet'), findsOneWidget);
     database.failing = false;
     await tap(tester, 'Save again');
@@ -500,8 +536,8 @@ void main() {
         await tester.tap(row('Dart'));
         await tester.pumpAndSettle();
         await tap(tester, 'Save, 1 missed');
-        await tap(tester, 'Finish now');
-        await tap(tester, 'Finish');
+        await tap(tester, 'Exit');
+        await tap(tester, 'Finish battle');
         expect(find.text('9 putters share the title'), findsOneWidget);
       },
     );
