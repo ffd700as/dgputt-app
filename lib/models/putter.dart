@@ -1,3 +1,5 @@
+import 'package:dgputt/models/battle_entry.dart';
+
 /// A mold in the putter catalog.
 class PutterMold {
   const PutterMold({
@@ -78,7 +80,7 @@ class PutterCatalog {
 }
 
 /// A putter the player owns: a mold in a plastic.
-class Putter {
+class Putter implements BattleEntry {
   const Putter({
     required this.id,
     required this.moldId,
@@ -111,6 +113,7 @@ class Putter {
     );
   }
 
+  @override
   final String id;
   final String moldId;
   final String plasticId;
@@ -128,18 +131,22 @@ class Putter {
   final int createdAt;
 
   /// No longer offered for new battles, but its results are kept.
+  @override
   final bool retired;
 
   /// What it is, whatever the player calls it.
   String get fullName => '$mold $plastic';
 
   /// The nickname, or else the mold.
+  @override
   String get shortName => nickname ?? mold;
 
+  @override
   String get name => nickname ?? fullName;
 
   /// Under [shortName] in smaller text: the plastic, and the mold when a
   /// nickname has taken its place.
+  @override
   String get secondLine => nickname == null ? plastic : fullName;
 
   /// What there is to say besides [shortName].

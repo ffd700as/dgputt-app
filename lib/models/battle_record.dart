@@ -1,7 +1,9 @@
-/// A putter's total and place in a battle.
+import 'package:dgputt/models/experiment.dart';
+
+/// A putter's total and place in a battle. Other options have an id too.
 typedef BattleStanding = ({String putterId, int hits, int place});
 
-/// A finished putter battle.
+/// A finished battle.
 class BattleRecord {
   const BattleRecord({
     required this.id,
@@ -9,6 +11,8 @@ class BattleRecord {
     required this.distanceIndex,
     required this.rounds,
     required this.hits,
+    this.parameter = LabParameter.putter,
+    this.names = const {},
   });
 
   final String id;
@@ -16,8 +20,14 @@ class BattleRecord {
   final int distanceIndex;
   final int rounds;
 
-  /// By putter id.
+  /// By putter id, or the id of another option.
   final Map<String, int> hits;
+
+  /// What battled it out.
+  final LabParameter parameter;
+
+  /// The options by id, empty when they are putters.
+  final Map<String, String> names;
 
   static BattleRecord? fromJson(String id, Object? json) {
     if (json is! Map || json['putters'] is! Map) return null;
@@ -31,6 +41,14 @@ class BattleRecord {
         for (final MapEntry<Object?, Object?> e
             in (json['putters'] as Map).entries)
           '${e.key}': number(e.value),
+      },
+      parameter: json['parameter'] == null
+          ? LabParameter.putter
+          : LabParameter.parse(json['parameter']),
+      names: {
+        if (json['names'] case final Map<Object?, Object?> names)
+          for (final MapEntry<Object?, Object?> e in names.entries)
+            '${e.key}': '${e.value}',
       },
     );
   }

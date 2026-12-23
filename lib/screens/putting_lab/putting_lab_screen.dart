@@ -6,9 +6,9 @@ import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/horizontal_gap.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
+import 'package:dgputt/models/battle_entry.dart';
 import 'package:dgputt/models/battle_record.dart';
 import 'package:dgputt/models/experiment.dart';
-import 'package:dgputt/models/putter.dart';
 import 'package:dgputt/providers/putting_lab/putting_lab_provider.dart';
 import 'package:dgputt/providers/setting_provider.dart';
 import 'package:dgputt/screens/putting_lab/battle_result_screen.dart';
@@ -76,9 +76,7 @@ class _PuttingLabScreenState extends State<PuttingLabScreen> {
     BattleScreen(
       battle: b.battle,
       battleId: b.id,
-      putters: {
-        for (final String id in b.battle.putterIds) id: ?lab.putter(id),
-      },
+      entries: lab.entries(b.battle.putterIds, b.battle.names),
       service: lab.service,
     ),
   );
@@ -179,7 +177,7 @@ class _PuttingLabScreenState extends State<PuttingLabScreen> {
         _spaced(
           _UnfinishedBattleCard(
             battle: b.battle,
-            putter: lab.putter,
+            entries: lab.entries(b.battle.putterIds, b.battle.names),
             onTap: () => _openBattle(lab, b),
             onDelete: () => _deleteBattle(lab, b.id),
           ),
@@ -217,20 +215,19 @@ class _PuttingLabScreenState extends State<PuttingLabScreen> {
       for (final (LabExperiment, LabResult) e in experiments)
         (putted(e.$1), _experiment(e)),
       for (final BattleRecord b in lab.battles)
-        if (b.hits.isNotEmpty &&
-            b.hits.keys.every((String id) => lab.putter(id) != null))
+        if (lab.entries(b.hits.keys, b.names)
+            case final Map<String, BattleEntry> entries
+            when b.hits.isNotEmpty && entries.length == b.hits.length)
           (
             b.finishedAt,
             _spaced(
               _FinishedBattleCard(
                 battle: b,
-                putter: lab.putter,
+                entries: entries,
                 onTap: () => _open(
                   BattleResultScreen(
                     record: b,
-                    putters: {
-                      for (final String id in b.hits.keys) id: ?lab.putter(id),
-                    },
+                    entries: entries,
                     service: lab.service,
                   ),
                 ),
@@ -253,26 +250,26 @@ class _PuttingLabScreenState extends State<PuttingLabScreen> {
 class _UnfinishedBattleCard extends StatelessWidget {
   const _UnfinishedBattleCard({
     required this.battle,
-    required this.putter,
+    required this.entries,
     required this.onTap,
     required this.onDelete,
   });
 
   final PutterBattle battle;
-  final Putter? Function(String id) putter;
+  final Map<String, BattleEntry> entries;
   final VoidCallback onTap;
   final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
-    final List<String> leaders = putterNames([
-      for (final String id in battle.champions) ?putter(id),
+    final List<String> leaders = entryNames([
+      for (final String id in battle.champions) ?entries[id],
     ]);
     return _LabItemCard(
-      title: 'Putter battle',
+      title: battle.parameter.battleTitle,
       details: [
         context.watch<SettingsProvider>().dst[battle.distanceIndex],
-        labCount(battle.putterCount, 'putter'),
+        '${battle.putterCount} ${battle.parameter.plural}',
         '${battle.rounds} of ${battle.plannedRounds} rounds',
       ].join(', '),
       trailing: IconButton(
@@ -287,7 +284,7 @@ class _UnfinishedBattleCard extends StatelessWidget {
           ? 'Ready for the result'
           : leaders.length == 1
           ? '${leaders.single} leads'
-          : '${leaders.length} putters share the lead',
+          : '${leaders.length} ${battle.parameter.plural} share the lead',
       onTap: onTap,
     );
   }
@@ -296,25 +293,25 @@ class _UnfinishedBattleCard extends StatelessWidget {
 class _FinishedBattleCard extends StatelessWidget {
   const _FinishedBattleCard({
     required this.battle,
-    required this.putter,
+    required this.entries,
     required this.onTap,
   });
 
   final BattleRecord battle;
-  final Putter? Function(String id) putter;
+  final Map<String, BattleEntry> entries;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) => _LabItemCard(
-    title: 'Putter battle',
+    title: battle.parameter.battleTitle,
     details: [
       context.watch<SettingsProvider>().dst[battle.distanceIndex],
-      labCount(battle.hits.length, 'putter'),
+      '${battle.hits.length} ${battle.parameter.plural}',
       labCount(battle.totalPutts, 'putt'),
     ].join(', '),
     icon: Icons.emoji_events,
     color: context.appColors.success,
-    status: championsLine(battle, putter),
+    status: championsLine(battle, entries),
     onTap: onTap,
   );
 }

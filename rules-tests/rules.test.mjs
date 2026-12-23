@@ -479,6 +479,20 @@ describe("RTDB Putting Lab", () => {
     await assertFails(ref.set({ ...battle, distanceIndex: 12 }));
     await assertFails(ref.set({ ...battle, extra: 1 }));
   });
+  it("a battle can be between other things than putters", async () => {
+    const ref = db("alice").ref("_puttLab/alice/battles/b5");
+    const stances = {
+      ...battle,
+      parameter: "stance",
+      putters: { A: 9, B: 4 },
+      names: { A: "Straddle", B: "Staggered" },
+    };
+    await assertSucceeds(ref.set(stances));
+    await assertFails(ref.set({ ...stances, names: { A: "", B: "Staggered" } }));
+    await assertFails(ref.set({ ...stances, names: { ...stances.names, C: "Knee" } }));
+    await assertFails(ref.set({ ...stances, names: { A: "x".repeat(101) } }));
+    await assertFails(ref.set({ ...stances, parameter: "x".repeat(41) }));
+  });
 });
 
 describe("RTDB _competeMatches", () => {

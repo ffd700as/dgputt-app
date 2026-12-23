@@ -124,6 +124,14 @@
                 ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= newData.parent().parent().child('rounds').val()"
               }
             },
+            "parameter": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "names": {
+              "$putterId": {
+                ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100 && newData.parent().parent().child('putters').child($putterId).exists()"
+              }
+            },
             "$other": {
               ".validate": false
             }

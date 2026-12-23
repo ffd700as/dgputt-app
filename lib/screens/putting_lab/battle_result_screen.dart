@@ -4,8 +4,8 @@ import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/horizontal_gap.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
+import 'package:dgputt/models/battle_entry.dart';
 import 'package:dgputt/models/battle_record.dart';
-import 'package:dgputt/models/putter.dart';
 import 'package:dgputt/providers/profile_provider.dart';
 import 'package:dgputt/providers/putting_lab/putting_lab_provider.dart';
 import 'package:dgputt/providers/setting_provider.dart';
@@ -26,13 +26,13 @@ class BattleResultScreen extends StatefulWidget {
   const BattleResultScreen({
     super.key,
     required this.record,
-    required this.putters,
+    required this.entries,
     required this.service,
     this.battle,
   });
 
   final BattleRecord record;
-  final Map<String, Putter> putters;
+  final Map<String, BattleEntry> entries;
   final PuttingLabService service;
 
   /// The battle to save. Null for one that was finished earlier.
@@ -58,7 +58,7 @@ class _BattleResultScreenState extends State<BattleResultScreen> {
       await context.read<PuttingLabProvider>().finishBattle(widget.service, (
         id: widget.record.id,
         battle: battle,
-      ), widget.putters.values);
+      ));
       _saving = _Saving.done;
     } catch (e) {
       debugPrint('Putter battle not saved: $e');
@@ -92,7 +92,8 @@ class _BattleResultScreenState extends State<BattleResultScreen> {
     context,
     card: BattleShareCard(
       standings: widget.record.standings,
-      putters: widget.putters,
+      title: widget.record.parameter.battleTitle,
+      entries: widget.entries,
       rounds: widget.record.rounds,
       distance: distance,
       date: DateTime.fromMillisecondsSinceEpoch(widget.record.finishedAt),
@@ -116,7 +117,9 @@ class _BattleResultScreenState extends State<BattleResultScreen> {
     return PopScope(
       canPop: _saving != _Saving.busy,
       child: Scaffold(
-        appBar: const PuttingLabAppBar(title: 'putter battle'),
+        appBar: PuttingLabAppBar(
+          title: battle.parameter.battleTitle.toLowerCase(),
+        ),
         body: SafeArea(
           child: Column(
             children: [
@@ -144,10 +147,7 @@ class _BattleResultScreenState extends State<BattleResultScreen> {
                             ),
                             const VerticalGap.small(),
                             AppText.heading1(
-                              championsLine(
-                                battle,
-                                (String id) => widget.putters[id],
-                              ),
+                              championsLine(battle, widget.entries),
                               textAlign: TextAlign.center,
                             ),
                             const VerticalGap.small(),
@@ -171,7 +171,7 @@ class _BattleResultScreenState extends State<BattleResultScreen> {
                           children: [
                             for (final BattleStanding s in standings)
                               _ResultRow(
-                                putter: widget.putters[s.putterId]!,
+                                entry: widget.entries[s.putterId]!,
                                 standing: s,
                                 rounds: battle.rounds,
                               ),
@@ -224,12 +224,12 @@ class _BattleResultScreenState extends State<BattleResultScreen> {
                         onPressed: () => _share(distance),
                       ),
                       if (_topTwo.every(
-                        (String id) => !widget.putters[id]!.retired,
+                        (String id) => !widget.entries[id]!.retired,
                       )) ...[
                         const VerticalGap.small(),
                         AppButton.outlined(
                           label:
-                              'Settle it: ${putterNames([for (final String id in _topTwo) widget.putters[id]!]).join(' or ')}',
+                              'Settle it: ${entryNames([for (final String id in _topTwo) widget.entries[id]!]).join(' or ')}',
                           icon: Icons.science,
                           disabled: _saving == _Saving.busy,
                           onPressed: _settle,
@@ -246,7 +246,7 @@ class _BattleResultScreenState extends State<BattleResultScreen> {
                             MaterialPageRoute<void>(
                               builder: (_) => BattleScreen(
                                 battle: last.again(),
-                                putters: widget.putters,
+                                entries: widget.entries,
                                 service: widget.service,
                               ),
                             ),
@@ -303,12 +303,12 @@ class _TotalRow extends StatelessWidget {
 
 class _ResultRow extends StatelessWidget {
   const _ResultRow({
-    required this.putter,
+    required this.entry,
     required this.standing,
     required this.rounds,
   });
 
-  final Putter putter;
+  final BattleEntry entry;
   final BattleStanding standing;
   final int rounds;
 
@@ -327,7 +327,7 @@ class _ResultRow extends StatelessWidget {
           ),
           Expanded(
             child: AppText.body(
-              putter.name,
+              entry.name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),

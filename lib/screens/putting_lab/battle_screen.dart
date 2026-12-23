@@ -5,7 +5,7 @@ import 'package:dgputt/design_system/app_button.dart';
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
-import 'package:dgputt/models/putter.dart';
+import 'package:dgputt/models/battle_entry.dart';
 import 'package:dgputt/providers/putting_lab/putting_lab_provider.dart';
 import 'package:dgputt/screens/putting_lab/battle_result_screen.dart';
 import 'package:dgputt/screens/putting_lab/widgets/battle_standings.dart';
@@ -18,14 +18,14 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-/// Scores a battle. The standings are the score sheet: putt with every
-/// putter, tap the ones that missed (or went in), save the round.
+/// Scores a battle. The standings are the score sheet: putt with everything
+/// in it, tap the ones that missed (or went in), save the round.
 class BattleScreen extends StatefulWidget {
   const BattleScreen({
     super.key,
     required this.battle,
     this.battleId,
-    required this.putters,
+    required this.entries,
     required this.service,
   });
 
@@ -36,7 +36,7 @@ class BattleScreen extends StatefulWidget {
   final String? battleId;
 
   /// By id.
-  final Map<String, Putter> putters;
+  final Map<String, BattleEntry> entries;
   final PuttingLabService service;
 
   @override
@@ -70,7 +70,7 @@ class _BattleScreenState extends State<BattleScreen> {
   /// The player can leave, or lose the app, at any time.
   void _keep() => context
       .read<PuttingLabProvider>()
-      .keepBattle(widget.service.uid, _unfinished, widget.putters.values)
+      .keepBattle(widget.service.uid, _unfinished)
       .catchError((Object e) => debugPrint('Battle not kept: $e'));
 
   void _changeStandings(VoidCallback change) {
@@ -133,7 +133,7 @@ class _BattleScreenState extends State<BattleScreen> {
         builder: (_) => BattleResultScreen(
           record: _battle.toRecord(_unfinished.id),
           battle: _battle,
-          putters: widget.putters,
+          entries: widget.entries,
           service: widget.service,
         ),
       ),
@@ -179,7 +179,7 @@ class _BattleScreenState extends State<BattleScreen> {
                   child: SingleChildScrollView(
                     child: BattleStandings(
                       battle: _battle,
-                      putters: widget.putters,
+                      entries: widget.entries,
                       onTap: over || _locked
                           ? null
                           : (String id) => _change(() => _battle.toggle(id)),

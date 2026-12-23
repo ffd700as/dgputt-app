@@ -105,7 +105,7 @@ void main() {
   testWidgets('from no putters to a champion that is saved', (tester) async {
     await open(tester);
     expect(find.textContaining('Add the putters that'), findsOneWidget);
-    expect(find.text('Pick at least 3 putters.'), findsOneWidget);
+    expect(find.text('Pick at least 2 putters.'), findsOneWidget);
 
     for (final (String search, String mold, String plastic) in [
       ('luna', 'Luna', 'Jawbreaker'),

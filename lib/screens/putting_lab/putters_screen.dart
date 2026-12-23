@@ -63,6 +63,7 @@ class _PuttersScreenState extends State<PuttersScreen> {
     final List<String> ladder = context.watch<SettingsProvider>().dst;
     final Map<int, int> battles = {};
     for (final BattleRecord b in lab.battles) {
+      if (b.names.isNotEmpty) continue; // Not between putters.
       battles.update(b.distanceIndex, (int n) => n + 1, ifAbsent: () => 1);
     }
     final int? distance = _shown(battles);

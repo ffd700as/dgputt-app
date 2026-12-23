@@ -1,11 +1,13 @@
 import 'package:dgputt/models/battle_record.dart';
+import 'package:dgputt/models/experiment.dart';
 
 export 'package:dgputt/models/battle_record.dart' show BattleStanding;
 
 /// What the player taps after a round; every other putter did the opposite.
 enum BattleTap { misses, hits }
 
-/// A battle between putters: one putt with each per round, most hits wins.
+/// A battle between putters, or other options such as stances: one putt with
+/// each per round, most hits wins.
 ///
 /// Only totals count. The rounds are kept just to take the last one back.
 class PutterBattle {
@@ -16,6 +18,8 @@ class PutterBattle {
     required this.expectedRate,
     this.usualRate,
     this.countInProgress = true,
+    this.parameter = LabParameter.putter,
+    this.names = const {},
   }) : assert(putterIds.length >= minPutters),
        assert(putterIds.length <= maxPutters),
        assert(putterIds.toSet().length == putterIds.length),
@@ -26,7 +30,7 @@ class PutterBattle {
     _missed = _untouched();
   }
 
-  static const int minPutters = 3;
+  static const int minPutters = 2;
   static const int maxPutters = 10;
 
   /// How many putts [expectedRate] weighs against those of the battle, so one
@@ -49,6 +53,12 @@ class PutterBattle {
   /// What the player usually makes from this distance, 0 to 1. Null when they
   /// have too few putts from it to say.
   final double? usualRate;
+
+  /// What battles it out.
+  final LabParameter parameter;
+
+  /// The options by id, empty when they are putters.
+  final Map<String, String> names;
 
   /// Whether the putts also count in the player's statistics.
   final bool countInProgress;
@@ -158,6 +168,8 @@ class PutterBattle {
     expectedRate: expectedRate,
     usualRate: usualRate,
     countInProgress: countInProgress,
+    parameter: parameter,
+    names: names,
   );
 
   /// The result as it stands.
@@ -167,6 +179,8 @@ class PutterBattle {
     distanceIndex: distanceIndex,
     rounds: rounds,
     hits: {for (final BattleStanding s in standings) s.putterId: s.hits},
+    parameter: parameter,
+    names: names,
   );
 
   /// Everything needed to go on later, undo included.
@@ -177,6 +191,8 @@ class PutterBattle {
     'expectedRate': expectedRate,
     'usualRate': usualRate,
     'countInProgress': countInProgress,
+    'parameter': parameter.name,
+    'names': names,
     'rounds': [
       for (final _Round r in _past) _tapped(r.missed, r.tap, r.tapChosen),
     ],
@@ -200,6 +216,10 @@ class PutterBattle {
         expectedRate: (all['expectedRate']! as num).toDouble(),
         usualRate: (all['usualRate'] as num?)?.toDouble(),
         countInProgress: all['countInProgress']! as bool,
+        parameter: all['parameter'] == null
+            ? LabParameter.putter
+            : LabParameter.parse(all['parameter']),
+        names: {...?(all['names'] as Map?)?.cast<String, String>()},
       );
       void tapped(Object? state) {
         final Map<String, Object?> now = state! as Map<String, Object?>;

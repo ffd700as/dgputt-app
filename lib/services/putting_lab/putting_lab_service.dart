@@ -74,6 +74,10 @@ class PuttingLabService {
           'plannedRounds': battle.plannedRounds,
           'rounds': battle.rounds,
           'putters': battle.hits,
+          if (battle.names.isNotEmpty) ...{
+            'parameter': battle.parameter.name,
+            'names': battle.names,
+          },
         },
         if (battle.countInProgress) ...{
           '_dgputt2/$uid/$key': round,

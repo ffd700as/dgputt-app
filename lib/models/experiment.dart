@@ -3,20 +3,29 @@ import 'package:dgputt/models/round/round.dart'
 
 /// The one thing an experiment changes.
 enum LabParameter {
-  putter('Putter', 'putter', []),
-  stance('Stance', 'stance', []),
-  style('Throwing style', 'style', []),
-  aimPoint('Aim point', 'aim point', ['High chains', 'Center chains']),
-  routine('Routine', 'routine', ['Full routine', 'No routine']),
-  music('Music', 'one', ['Music', 'No music']),
-  other('Something else', 'one', ['', '']);
+  putter('Putter', 'putter', 'putters', []),
+  stance('Stance', 'stance', 'stances', []),
+  style('Throwing style', 'style', 'styles', []),
+  aimPoint('Aim point', 'aim point', 'aim points', [
+    'High chains',
+    'Center chains',
+  ]),
+  routine('Routine', 'routine', 'routines', ['Full routine', 'No routine']),
+  music('Music', 'one', 'options', ['Music', 'No music']),
+  other('Something else', 'one', 'options', ['', '']);
 
-  const LabParameter(this.label, this.noun, this.suggestions);
+  const LabParameter(this.label, this.noun, this.plural, this.suggestions);
 
   final String label;
 
   /// Completes "Pick the ... you like".
   final String noun;
+
+  /// Completes "6 ...".
+  final String plural;
+
+  String get battleTitle =>
+      this == LabParameter.other ? 'Battle' : '$label battle';
 
   /// What the two options start as when the player types them.
   final List<String> suggestions;

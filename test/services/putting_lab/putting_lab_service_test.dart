@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:dgputt/models/battle_record.dart';
+import 'package:dgputt/models/experiment.dart';
 import 'package:dgputt/models/putter.dart';
 import 'package:dgputt/services/putting_lab/putter_battle.dart';
 import 'package:dgputt/services/putting_lab/putting_lab_service.dart';
@@ -134,6 +136,30 @@ void main() {
           'hitsPerDst': [0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0],
         },
       );
+    });
+
+    test('one between stances comes back with their names', () async {
+      final PutterBattle battle = PutterBattle(
+        putterIds: ['A', 'B'],
+        distanceIndex: 4,
+        plannedRounds: 20,
+        expectedRate: 0.7,
+        countInProgress: false,
+        parameter: LabParameter.stance,
+        names: const {'A': 'Straddle', 'B': 'Knee'},
+      )..saveRound();
+      await service.saveBattle('b1', battle);
+      final BattleRecord saved = (await service.fetchLab()).battles.single;
+      expect(saved.parameter, LabParameter.stance);
+      expect(saved.names, {'A': 'Straddle', 'B': 'Knee'});
+      expect(saved.hits, {'A': 1, 'B': 1});
+
+      // On the phone too, while it is under way.
+      final PutterBattle kept = PutterBattle.fromJson(
+        jsonDecode(jsonEncode(battle.toJson())),
+      )!;
+      expect(kept.parameter, LabParameter.stance);
+      expect(kept.names, battle.names);
     });
 
     test('is done when an earlier try went through after all', () async {

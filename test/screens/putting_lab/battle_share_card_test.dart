@@ -55,7 +55,8 @@ void main() {
         body: Center(
           child: BattleShareCard(
             standings: standings,
-            putters: {for (final Putter p in putters) p.id: p},
+            title: 'Putter battle',
+            entries: {for (final Putter p in putters) p.id: p},
             rounds: 20,
             distance: '8m',
             date: DateTime(2026, 12, 23),

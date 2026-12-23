@@ -211,7 +211,7 @@ class _ExperimentSetupScreenState extends State<ExperimentSetupScreen> {
       MaterialPageRoute<void>(
         builder: (_) => BattleScreen(
           battle: _battle.newBattle(),
-          putters: {for (final Putter p in putters) p.id: p},
+          entries: {for (final Putter p in putters) p.id: p},
           service: lab.service,
         ),
       ),

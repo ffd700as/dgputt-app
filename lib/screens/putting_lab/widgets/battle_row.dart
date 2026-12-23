@@ -1,16 +1,16 @@
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/horizontal_gap.dart';
-import 'package:dgputt/models/putter.dart';
+import 'package:dgputt/models/battle_entry.dart';
 import 'package:dgputt/services/putting_lab/putter_battle.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// One putter in the standings: its place and total, and the button that
+/// One putter or other option in the standings: its place and total, and the button that
 /// scores it.
 class BattleRow extends StatelessWidget {
   const BattleRow({
     super.key,
-    required this.putter,
+    required this.entry,
     required this.standing,
     required this.plannedRounds,
     required this.missed,
@@ -20,7 +20,7 @@ class BattleRow extends StatelessWidget {
     required this.barDuration,
   });
 
-  final Putter putter;
+  final BattleEntry entry;
   final BattleStanding standing;
   final int plannedRounds;
   final bool missed;
@@ -53,13 +53,14 @@ class BattleRow extends StatelessWidget {
         ? colors.shadow.withValues(alpha: 0.18)
         : context.gameColors.puttingLab.withValues(alpha: 0.24);
     final Widget name = AppText.heading2(
-      putter.shortName,
+      entry.shortName,
       color: text,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
     );
-    final Widget plastic = AppText.bodySmall(
-      putter.plastic,
+    final bool alone = entry.secondLine.isEmpty;
+    final Widget second = AppText.bodySmall(
+      entry.secondLine,
       color: text,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
@@ -69,7 +70,7 @@ class BattleRow extends StatelessWidget {
       button: true,
       enabled: onTap != null,
       label:
-          '${putter.name}, ${standing.hits} hits, '
+          '${entry.name}, ${standing.hits} hits, '
           'place ${standing.place}, ${missed ? 'missed' : 'in'}',
       excludeSemantics: true,
       onTap: onTap,
@@ -112,14 +113,16 @@ class BattleRow extends StatelessWidget {
                           ? Row(
                               children: [
                                 Flexible(child: name),
-                                const HorizontalGap.small(),
-                                Flexible(child: plastic),
+                                if (!alone) ...[
+                                  const HorizontalGap.small(),
+                                  Flexible(child: second),
+                                ],
                               ],
                             )
                           : Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [name, plastic],
+                              children: [name, if (!alone) second],
                             ),
                     ),
                     const HorizontalGap.small(),

@@ -1,5 +1,5 @@
 import 'package:dgputt/design_system/app_theme_extension.dart';
-import 'package:dgputt/models/putter.dart';
+import 'package:dgputt/models/battle_entry.dart';
 import 'package:dgputt/screens/putting_lab/widgets/battle_row.dart';
 import 'package:dgputt/services/putting_lab/putter_battle.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,14 +10,14 @@ class BattleStandings extends StatefulWidget {
   const BattleStandings({
     super.key,
     required this.battle,
-    required this.putters,
+    required this.entries,
     required this.onTap,
   });
 
   final PutterBattle battle;
 
   /// By id.
-  final Map<String, Putter> putters;
+  final Map<String, BattleEntry> entries;
 
   /// Null while the rows can't be tapped.
   final ValueChanged<String>? onTap;
@@ -25,7 +25,7 @@ class BattleStandings extends StatefulWidget {
   static const Duration barTime = Duration(milliseconds: 350);
   static const Duration sortTime = Duration(milliseconds: 1200);
 
-  /// Up to this many fit with name and plastic on two lines.
+  /// Up to this many fit with the plastic under the name.
   static const int _roomy = 6;
 
   @override
@@ -85,7 +85,7 @@ class _BattleStandingsState extends State<BattleStandings> {
               right: 0,
               height: height,
               child: BattleRow(
-                putter: widget.putters[standing.putterId]!,
+                entry: widget.entries[standing.putterId]!,
                 standing: standing,
                 plannedRounds: battle.plannedRounds,
                 missed: battle.missed(standing.putterId),

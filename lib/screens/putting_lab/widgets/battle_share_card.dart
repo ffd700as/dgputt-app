@@ -4,25 +4,27 @@ import 'package:dgputt/components/games/share/share_card_shell.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/horizontal_gap.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
-import 'package:dgputt/models/putter.dart';
+import 'package:dgputt/models/battle_entry.dart';
 import 'package:dgputt/services/putting_lab/putter_battle.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// A finished putter battle as a share card: every putter and its hits, best
+/// A finished battle as a share card: every putter and its hits, best
 /// first. Sizes are pixels on the card's own canvas, like the other cards'.
 class BattleShareCard extends StatelessWidget {
   const BattleShareCard({
     super.key,
+    required this.title,
     required this.standings,
-    required this.putters,
+    required this.entries,
     required this.rounds,
     required this.distance,
     required this.date,
     this.flag,
   });
 
+  final String title;
   final List<BattleStanding> standings;
-  final Map<String, Putter> putters;
+  final Map<String, BattleEntry> entries;
 
   /// Putts with each putter.
   final int rounds;
@@ -52,7 +54,7 @@ class BattleShareCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'PUTTER BATTLE',
+          title.toUpperCase(),
           textAlign: TextAlign.center,
           style: context.appText.heading2.copyWith(
             fontWeight: FontWeight.w700,
@@ -82,7 +84,8 @@ class BattleShareCard extends StatelessWidget {
   }
 
   Widget _row(BuildContext context, BattleStanding standing, double height) {
-    final Putter putter = putters[standing.putterId]!;
+    final BattleEntry entry = entries[standing.putterId]!;
+    final bool alone = entry.secondLine.isEmpty;
     final Color accent = context.gameColors.puttingLab;
     final Color text = context.appColors.textPrimary;
     final bool twoLines = height >= _twoLines;
@@ -140,26 +143,27 @@ class BattleShareCard extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                putter.shortName,
+                                entry.shortName,
                                 style: strong,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
-                              Text(
-                                putter.secondLine,
-                                style: small,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
+                              if (!alone)
+                                Text(
+                                  entry.secondLine,
+                                  style: small,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                             ],
                           )
                         : Text.rich(
                             TextSpan(
-                              text: putter.shortName,
+                              text: entry.shortName,
                               style: strong,
                               children: [
                                 TextSpan(
-                                  text: '  ${putter.secondLine}',
+                                  text: alone ? '' : '  ${entry.secondLine}',
                                   style: small,
                                 ),
                               ],
