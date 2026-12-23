@@ -4,8 +4,10 @@ import 'package:dgputt/providers/league/active_league/stats_comparison.dart';
 import 'package:dgputt/providers/league/active_league/your_rounds_provider.dart';
 import 'package:dgputt/providers/setting_provider.dart';
 import 'package:dgputt/screens/league/views/league/views/your_rounds/components/compare_button.dart';
+import 'package:dgputt/screens/league/views/league/views/your_rounds/components/season_progress_chart.dart';
 import 'package:dgputt/screens/league/views/league/views/your_rounds/your_rounds.dart';
 import 'package:dgputt/services/league/league_stats_totals_service.dart';
+import 'package:dgputt/services/league/season_putts_service.dart';
 import 'package:dgputt/theme/theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -28,7 +30,10 @@ class _Settings extends ChangeNotifier implements SettingsProvider {
 }
 
 class _Rounds extends ChangeNotifier implements YourRoundsProvider {
-  _Rounds(this.totals);
+  _Rounds(this.totals, this.seasonPutts);
+
+  @override
+  final List<SeasonPutts> seasonPutts;
 
   @override
   final LeagueStatsTotals totals;
@@ -62,6 +67,7 @@ void main() {
     WidgetTester t, {
     required bool hasAccess,
     bool played = true,
+    int seasons = 0,
   }) async {
     t.view.physicalSize = const Size(1200, 4000);
     t.view.devicePixelRatio = 1;
@@ -86,7 +92,13 @@ void main() {
           ),
           ChangeNotifierProvider<SettingsProvider>(create: (_) => _Settings()),
           ChangeNotifierProvider<YourRoundsProvider>(
-            create: (_) => _Rounds(totals),
+            create: (_) => _Rounds(totals, [
+              for (int i = 0; i < seasons; i++)
+                (
+                  season: LeagueSeason(id: '$i', title: '${2025 + i}'),
+                  putts: totals.player,
+                ),
+            ]),
           ),
         ],
         child: MaterialApp(
@@ -122,7 +134,21 @@ void main() {
     expect(find.text('C1X'), findsOneWidget);
     expect(find.byType(CompareButton), findsOneWidget);
     expect(find.text('Hits per distance'), findsOneWidget);
+    expect(find.text('Progress over time'), findsNothing);
     expect(find.text('See Plans & Pricing'), findsNothing);
+  });
+
+  testWidgets('several seasons show progress over time', (t) async {
+    await pump(t, hasAccess: true, seasons: 2);
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
+    expect(find.text('Progress over time'), findsOneWidget);
+    expect(find.byType(SeasonProgressChart), findsOneWidget);
+  });
+
+  testWidgets('progress over time needs a subscription', (t) async {
+    await pump(t, hasAccess: false, seasons: 2);
+    expect(find.text('Progress over time'), findsNothing);
   });
 
   testWidgets('without rounds the offer still shows', (t) async {

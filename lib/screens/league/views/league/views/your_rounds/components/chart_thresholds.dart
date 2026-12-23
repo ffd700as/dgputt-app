@@ -6,6 +6,10 @@ class ChartThresholds {
   /// Progress over time: two events are only a line between two points.
   static const int progressEvents = 3;
 
+  /// Progress over all seasons: each point is a season's worth of putts, so
+  /// two already show a change.
+  static const int progressSeasons = 2;
+
   /// Score distribution: with fewer, most scores have been played once.
   static const int distributionRounds = 10;
 

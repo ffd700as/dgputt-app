@@ -14,6 +14,7 @@ import 'package:dgputt/screens/league/views/league/views/your_rounds/components/
 import 'package:dgputt/screens/league/views/league/views/your_rounds/components/compare_button.dart';
 import 'package:dgputt/screens/league/views/league/views/your_rounds/components/compare_sheet.dart';
 import 'package:dgputt/screens/league/views/league/views/your_rounds/components/hits_per_distance_chart.dart';
+import 'package:dgputt/screens/league/views/league/views/your_rounds/components/season_progress_chart.dart';
 import 'package:dgputt/screens/league/views/league/views/your_rounds/components/stats_locked.dart';
 import 'package:dgputt/screens/league/views/league/views/your_rounds/components/stats_summary.dart';
 import 'package:dgputt/screens/league/views/league/views/your_rounds/components/stormputt_progress_chart.dart';
@@ -328,9 +329,27 @@ class _YourRoundsContentState extends State<YourRoundsContent>
                         ],
                         // One format at a time: scores and points from
                         // different formats don't share a scale.
-                        if (overall)
-                          AllEvents(events: yourRoundsProvider.playedEvents)
-                        else ...[
+                        if (overall) ...[
+                          if (SeasonProgressChart.hasEnough(
+                            yourRoundsProvider.seasonPutts,
+                          )) ...[
+                            Card(
+                              margin: EdgeInsets.zero,
+                              child: ExpansionTile(
+                                maintainState: true,
+                                initiallyExpanded: true,
+                                title: AppText.heading2('Progress over time'),
+                                children: [
+                                  SeasonProgressChart(
+                                    seasons: yourRoundsProvider.seasonPutts,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const VerticalGap.small(),
+                          ],
+                          AllEvents(events: yourRoundsProvider.playedEvents),
+                        ] else ...[
                           if (showProgress) ...[
                             Card(
                               margin: EdgeInsets.zero,

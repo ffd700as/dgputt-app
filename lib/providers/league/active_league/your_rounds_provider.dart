@@ -15,6 +15,7 @@ import 'package:dgputt/services/data/db_service.dart';
 import 'package:firebase_database/firebase_database.dart' show DataSnapshot;
 import 'package:dgputt/services/league/league_stats_totals_service.dart';
 import 'package:dgputt/services/league/practice_putts_service.dart';
+import 'package:dgputt/services/league/season_putts_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 enum StatsFormatFilter {
@@ -102,6 +103,10 @@ class YourRoundsProvider with ChangeNotifier {
 
   /// Events the player has putted in, newest first. Only filled in Overall.
   List<PlayedEvent> playedEvents = const [];
+
+  /// The player's putts per season, oldest first. Only filled in Overall with
+  /// all seasons shown.
+  List<SeasonPutts> seasonPutts = const [];
 
   // Processed Statistics
   int totalHits = 0;
@@ -317,6 +322,7 @@ class YourRoundsProvider with ChangeNotifier {
   void _resetStatistics() {
     totals = LeagueStatsTotals();
     playedEvents = const [];
+    seasonPutts = const [];
     totalHits = 0;
     totalPutts = 0;
     avgPercent = 0.0;
@@ -342,7 +348,16 @@ class YourRoundsProvider with ChangeNotifier {
     totals = newTotals;
     totalHitsPerDst = totals.player.hitsPerDst;
     totalPuttsPerDst = totals.player.puttsPerDst;
-    if (formatFilter == null) playedEvents = _playedEvents();
+    if (formatFilter == null) {
+      playedEvents = _playedEvents();
+      if (showsAllSeasons) {
+        seasonPutts = SeasonPuttsService.of(
+          events: shownEvents,
+          played: totals.events,
+          seasons: activeLeagueProvider.activeLeague?.seasons ?? const [],
+        );
+      }
+    }
     if (yourRounds.isEmpty) {
       await _buildCompareCandidates(shownEvents);
       if (_disposed || _suspended || !hasListeners) return;
