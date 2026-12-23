@@ -7,7 +7,7 @@ import 'package:dgputt/models/putter.dart';
 import 'package:dgputt/providers/putting_lab/putter_battle_setup_provider.dart';
 import 'package:dgputt/providers/setting_provider.dart';
 import 'package:dgputt/screens/compete/matches/widgets/match_setup_widgets.dart';
-import 'package:dgputt/screens/putting_lab/add_putter_screen.dart';
+import 'package:dgputt/screens/putting_lab/pick_putters_screen.dart';
 import 'package:dgputt/screens/putting_lab/battle_screen.dart';
 import 'package:dgputt/screens/putting_lab/putters_screen.dart';
 import 'package:dgputt/screens/putting_lab/widgets/lab_widgets.dart';
@@ -175,6 +175,7 @@ class _SetupForm extends StatelessWidget {
   }
 }
 
+/// Who is in so far, and the way to add more.
 class _PutterChoices extends StatelessWidget {
   const _PutterChoices({required this.setup});
 
@@ -186,49 +187,83 @@ class _PutterChoices extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (setup.putters.isEmpty)
-          AppText.bodySmall('Add the putters you own to start a battle.'),
+        if (setup.selected.isEmpty)
+          AppText.bodySmall('Add the putters that will battle it out.'),
         LayoutBuilder(
-          builder: (BuildContext context, BoxConstraints box) {
-            final double width = (box.maxWidth - gap) / 2;
-            return Wrap(
-              spacing: gap,
-              runSpacing: gap,
-              children: [
-                for (final Putter putter in setup.putters)
-                  SizedBox(
-                    width: width,
-                    child: Semantics(
-                      button: true,
-                      selected: setup.isSelected(putter.id),
-                      child: MatchChoiceChip(
-                        label: putter.name,
-                        selected: setup.isSelected(putter.id),
-                        disabled: setup.isFull && !setup.isSelected(putter.id),
-                        onTap: () => setup.toggle(putter.id),
-                      ),
-                    ),
+          builder: (BuildContext context, BoxConstraints box) => Wrap(
+            spacing: gap,
+            runSpacing: gap,
+            children: [
+              for (final Putter putter in setup.selected)
+                SizedBox(
+                  width: (box.maxWidth - gap) / 2,
+                  child: _InBattle(
+                    putter: putter,
+                    onRemove: () => setup.toggle(putter.id),
                   ),
-              ],
-            );
-          },
+                ),
+            ],
+          ),
         ),
         AppButton.text(
-          label: 'Add a putter',
+          label: 'Add putters',
           icon: Icons.add,
           onPressed: () => Navigator.push(
             context,
-            MaterialPageRoute<String>(
-              builder: (_) => AddPutterScreen(
-                catalog: setup.catalog,
-                onAdd: setup.addPutter,
-              ),
+            MaterialPageRoute<void>(
+              builder: (_) => PickPuttersScreen(setup: setup),
             ),
           ),
         ),
       ],
     );
   }
+}
+
+class _InBattle extends StatelessWidget {
+  const _InBattle({required this.putter, required this.onRemove});
+
+  final Putter putter;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: EdgeInsets.only(left: context.appSpacing.verticalSm),
+    decoration: BoxDecoration(
+      color: context.appColors.background,
+      borderRadius: BorderRadius.circular(context.appDimensions.radiusButton),
+      border: Border.all(
+        color: context.appColors.textMuted.withValues(alpha: 0.24),
+      ),
+    ),
+    child: Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AppText.body(
+                putter.shortName,
+                fontWeight: FontWeight.bold,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              AppText.label(
+                putter.secondLine,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ),
+        ),
+        IconButton(
+          icon: const Icon(Icons.close, size: 18),
+          tooltip: 'Remove ${putter.name}',
+          onPressed: onRemove,
+        ),
+      ],
+    ),
+  );
 }
 
 /// Which distance shows the difference between putters best, and why.

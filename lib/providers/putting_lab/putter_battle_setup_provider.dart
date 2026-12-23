@@ -79,9 +79,6 @@ class PutterBattleSetupProvider extends ChangeNotifier {
       if (catalog.isEmpty) throw StateError('No putter catalog');
       _putters = await service.fetchPutters(catalog).timeout(timeout);
       _catalog = catalog;
-      _selected.addAll(
-        putters.take(PutterBattle.maxPutters).map((Putter p) => p.id),
-      );
     } catch (e) {
       debugPrint('Putting Lab did not load: $e');
       failed = true;
@@ -165,15 +162,10 @@ class PutterBattleSetupProvider extends ChangeNotifier {
     return id;
   }
 
-  /// After changes made elsewhere. New putters join the battle.
+  /// After changes made elsewhere. A retired putter leaves the battle.
   Future<void> reloadPutters() async {
-    final Set<String> known = {for (final Putter p in putters) p.id};
     _putters = await service.fetchPutters(_catalog).timeout(timeout);
-    final Set<String> now = {for (final Putter p in putters) p.id};
-    _selected.retainAll(now);
-    for (final String id in now.difference(known)) {
-      if (!isFull) _selected.add(id);
-    }
+    _selected.retainAll({for (final Putter p in putters) p.id});
     _notify();
   }
 

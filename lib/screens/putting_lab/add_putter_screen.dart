@@ -13,9 +13,13 @@ class AddPutterScreen extends StatefulWidget {
     super.key,
     required this.catalog,
     required this.onAdd,
+    this.mold,
   });
 
   final PutterCatalog catalog;
+
+  /// Already chosen, so only the plastic is asked for.
+  final PutterMold? mold;
 
   /// Saves a mold in a plastic and returns the id of the putter.
   final Future<String> Function(String moldId, String plasticId) onAdd;
@@ -26,7 +30,7 @@ class AddPutterScreen extends StatefulWidget {
 
 class _AddPutterScreenState extends State<AddPutterScreen> {
   final TextEditingController _search = TextEditingController();
-  PutterMold? _mold;
+  late PutterMold? _mold = widget.mold;
 
   /// The plastic being saved.
   String? _saving;
@@ -61,13 +65,10 @@ class _AddPutterScreenState extends State<AddPutterScreen> {
   }
 
   Future<void> _type() async {
-    final (String, String)? typed = await showDialog<(String, String)>(
-      context: context,
-      builder: (_) => _TypePutterDialog(
-        mold: _mold,
-        // What they searched for in vain is probably what they want.
-        start: _search.text.trim(),
-      ),
+    final (String, String)? typed = await showTypePutterDialog(
+      context,
+      mold: _mold,
+      start: _search.text.trim(),
     );
     if (typed != null && mounted) await _add(typed.$1, typed.$2);
   }
@@ -106,7 +107,7 @@ class _AddPutterScreenState extends State<AddPutterScreen> {
 
     return PopScope(
       // Back from the plastics goes to the molds.
-      canPop: mold == null,
+      canPop: mold == widget.mold,
       onPopInvokedWithResult: (bool didPop, _) {
         if (!didPop) _pick(null);
       },
@@ -180,7 +181,18 @@ class _AddPutterScreenState extends State<AddPutterScreen> {
   );
 }
 
-/// Types a putter, or only the plastic of [mold].
+/// Lets the player type a putter, or only the plastic of [mold]. [start] is
+/// what they searched for in vain, probably what they want. Returns the mold
+/// and the plastic.
+Future<(String, String)?> showTypePutterDialog(
+  BuildContext context, {
+  PutterMold? mold,
+  required String start,
+}) => showDialog<(String, String)>(
+  context: context,
+  builder: (_) => _TypePutterDialog(mold: mold, start: start),
+);
+
 class _TypePutterDialog extends StatefulWidget {
   const _TypePutterDialog({required this.mold, required this.start});
 

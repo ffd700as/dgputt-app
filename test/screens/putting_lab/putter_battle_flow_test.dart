@@ -2,8 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:dgputt/models/putter.dart';
 import 'package:dgputt/providers/putting_lab/putter_battle_setup_provider.dart';
-import 'package:dgputt/screens/compete/matches/widgets/match_setup_widgets.dart';
 import 'package:dgputt/screens/putting_lab/battle_setup_screen.dart';
 import 'package:dgputt/screens/putting_lab/widgets/battle_row.dart';
 import 'package:dgputt/services/putting_lab/putter_battle.dart';
@@ -60,6 +60,7 @@ void main() {
     Size size = const Size(390, 844),
     double textScale = 1,
     Object? stats,
+    bool pickAll = true,
   }) async {
     setup = PutterBattleSetupProvider(
       service: PuttingLabService(uid: 'me', root: database.ref),
@@ -76,6 +77,11 @@ void main() {
         child: const BattleSetupView(),
       ),
     );
+    if (!pickAll) return;
+    for (final Putter p in setup.putters) {
+      setup.toggle(p.id);
+    }
+    await tester.pumpAndSettle();
   }
 
   Future<void> tap(WidgetTester tester, String text) async {
@@ -98,7 +104,7 @@ void main() {
 
   testWidgets('from no putters to a champion that is saved', (tester) async {
     await open(tester);
-    expect(find.textContaining('Add the putters you own'), findsOneWidget);
+    expect(find.textContaining('Add the putters that'), findsOneWidget);
     expect(find.text('Pick at least 3 putters.'), findsOneWidget);
 
     for (final (String search, String mold, String plastic) in [
@@ -106,7 +112,7 @@ void main() {
       ('aviar innova', 'Aviar', 'DX'),
       ('judge', 'Judge', 'Classic'),
     ]) {
-      await tap(tester, 'Add a putter');
+      await tap(tester, 'Add putters');
       await tester.enterText(find.byType(TextField), search);
       await tester.pumpAndSettle();
       await tap(tester, mold);
@@ -114,7 +120,10 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(ListTile, plastic).first);
       await tester.pumpAndSettle();
-      expect(find.text('$mold $plastic'), findsOneWidget);
+      await tester.tap(find.textContaining('Done, '));
+      await tester.pumpAndSettle();
+      expect(find.text(mold), findsOneWidget);
+      expect(find.text(plastic), findsOneWidget);
     }
     for (int i = 0; i < 3; i++) {
       await tester.ensureVisible(find.byTooltip('Fewer rounds'));
@@ -301,16 +310,66 @@ void main() {
     expect(database.read('_dgputt2'), isNull);
   });
 
+  testWidgets('starts empty, and takes several putters from one list', (
+    tester,
+  ) async {
+    own(4);
+    await open(tester, pickAll: false);
+    expect(setup.selected, isEmpty);
+    await tap(tester, 'Add putters');
+    expect(find.text('Your putters'), findsOneWidget);
+    for (final String mold in ['Luna', 'Envy', 'Wizard']) {
+      // The first is their own, the catalog has it further down.
+      await tester.tap(find.widgetWithText(CheckboxListTile, mold));
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(find.widgetWithText(CheckboxListTile, 'Envy'));
+    await tester.pumpAndSettle();
+    await tap(tester, 'Done, 2 putters');
+    expect(find.text('Luna'), findsOneWidget);
+    expect(find.text('Wizard'), findsOneWidget);
+    expect(find.text('Envy'), findsNothing);
+    await tester.tap(find.byTooltip(RegExp('Remove Luna')));
+    await tester.pumpAndSettle();
+    expect(setup.selected.single.mold, 'Wizard');
+  });
+
+  testWidgets('a putter typed in the list joins the battle', (tester) async {
+    await open(tester, pickAll: false);
+    await tap(tester, 'Add putters');
+    await tester.enterText(find.byType(TextField), 'Garage special');
+    await tester.pumpAndSettle();
+    await tap(tester, 'Not in the list? Type it in');
+    await tester.enterText(find.byType(TextField).last, 'Soft');
+    await tester.pumpAndSettle();
+    await tap(tester, 'Add');
+    expect(
+      find.widgetWithText(CheckboxListTile, 'Garage special'),
+      findsOneWidget,
+    );
+    expect(find.text('Done, 1 putter'), findsOneWidget);
+  });
+
   testWidgets('no more than ten putters', (tester) async {
     own(11);
     await open(tester);
     expect(setup.selected.length, PutterBattle.maxPutters);
+    await tester.ensureVisible(find.text('Add putters'));
+    await tap(tester, 'Add putters');
+    expect(find.textContaining('10 putters is the most'), findsOneWidget);
+    // The eleventh is still listed, but can't be ticked.
+    await tester.scrollUntilVisible(
+      find.widgetWithText(CheckboxListTile, 'Harp'),
+      100,
+      scrollable: find.byType(Scrollable).last,
+    );
     expect(
       tester
-          .widgetList<MatchChoiceChip>(find.byType(MatchChoiceChip))
-          .where((MatchChoiceChip c) => c.disabled)
-          .length,
-      1,
+          .widget<CheckboxListTile>(
+            find.widgetWithText(CheckboxListTile, 'Harp'),
+          )
+          .onChanged,
+      isNull,
     );
   });
 
