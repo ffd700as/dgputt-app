@@ -10,6 +10,7 @@ import 'package:dgputt/providers/league/active_league/your_rounds_provider.dart'
 import 'package:dgputt/providers/setting_provider.dart';
 import 'package:dgputt/screens/league/views/league/views/your_rounds/components/all_events.dart';
 import 'package:dgputt/screens/league/views/league/views/your_rounds/components/all_rounds/all_rounds.dart';
+import 'package:dgputt/screens/league/views/league/views/your_rounds/components/chart_thresholds.dart';
 import 'package:dgputt/screens/league/views/league/views/your_rounds/components/compare_button.dart';
 import 'package:dgputt/screens/league/views/league/views/your_rounds/components/compare_sheet.dart';
 import 'package:dgputt/screens/league/views/league/views/your_rounds/components/hits_per_distance_chart.dart';
@@ -223,6 +224,16 @@ class _YourRoundsContentState extends State<YourRoundsContent>
     final StatsComparison? comparison = yourRoundsProvider.comparison;
     final StatsFormatFilter? format = yourRoundsProvider.formatFilter;
     final bool overall = format == null;
+    final bool showDistances =
+        yourRoundsProvider.totals.player.puttsPerDst.fold(0, (a, b) => a + b) >=
+        ChartThresholds.distancePutts;
+    final bool showProgress =
+        !overall &&
+        progressPoints(yourRoundsProvider.yourRounds).length >=
+            ChartThresholds.progressEvents;
+    final bool showDistribution =
+        yourRoundsProvider.yourRounds.length >=
+        ChartThresholds.distributionRounds;
     final bool hasStats =
         hasRounds || yourRoundsProvider.totals.player.putts > 0;
     final bool cornhole =
@@ -282,7 +293,7 @@ class _YourRoundsContentState extends State<YourRoundsContent>
                       : Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            if (yourRoundsProvider.totals.player.hasDistances)
+                            if (showDistances) ...[
                               Card(
                                 margin: EdgeInsets.zero,
                                 child: ExpansionTile(
@@ -302,41 +313,49 @@ class _YourRoundsContentState extends State<YourRoundsContent>
                                   ],
                                 ),
                               ),
-                            const VerticalGap.small(),
+                              const VerticalGap.small(),
+                            ],
                             // One format at a time: scores and points from
                             // different formats don't share a scale.
                             if (overall)
                               AllEvents(events: yourRoundsProvider.playedEvents)
                             else ...[
-                              Card(
-                                margin: EdgeInsets.zero,
-                                child: ExpansionTile(
-                                  maintainState: true,
-                                  initiallyExpanded: true,
-                                  title: AppText.heading2('Progress over time'),
-                                  childrenPadding: const EdgeInsets.symmetric(
-                                    horizontal: 0,
-                                    vertical: 0,
+                              if (showProgress) ...[
+                                Card(
+                                  margin: EdgeInsets.zero,
+                                  child: ExpansionTile(
+                                    maintainState: true,
+                                    initiallyExpanded: true,
+                                    title: AppText.heading2(
+                                      'Progress over time',
+                                    ),
+                                    childrenPadding: const EdgeInsets.symmetric(
+                                      horizontal: 0,
+                                      vertical: 0,
+                                    ),
+                                    children: const [StormputtProgressChart()],
                                   ),
-                                  children: const [StormputtProgressChart()],
                                 ),
-                              ),
-                              const VerticalGap.small(),
-
-                              Card(
-                                margin: EdgeInsets.zero,
-                                child: ExpansionTile(
-                                  maintainState: true,
-                                  initiallyExpanded: true,
-                                  title: AppText.heading2('Score distribution'),
-                                  childrenPadding: const EdgeInsets.symmetric(
-                                    horizontal: 0.0,
-                                    vertical: 0.0,
+                                const VerticalGap.small(),
+                              ],
+                              if (showDistribution) ...[
+                                Card(
+                                  margin: EdgeInsets.zero,
+                                  child: ExpansionTile(
+                                    maintainState: true,
+                                    initiallyExpanded: true,
+                                    title: AppText.heading2(
+                                      'Score distribution',
+                                    ),
+                                    childrenPadding: const EdgeInsets.symmetric(
+                                      horizontal: 0.0,
+                                      vertical: 0.0,
+                                    ),
+                                    children: const [StormputtScoreHistogram()],
                                   ),
-                                  children: const [StormputtScoreHistogram()],
                                 ),
-                              ),
-                              const VerticalGap.small(),
+                                const VerticalGap.small(),
+                              ],
                               AllRounds(
                                 dst: dstLabels,
                                 initiallyExpanded: _isStationsFormat(

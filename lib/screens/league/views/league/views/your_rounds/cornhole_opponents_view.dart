@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/horizontal_gap.dart';
@@ -7,6 +9,7 @@ import 'package:dgputt/providers/league/active_league/opponent_stats_provider.da
 import 'package:dgputt/providers/league/active_league/stats_comparison.dart';
 import 'package:dgputt/providers/league/active_league/your_rounds_provider.dart';
 import 'package:dgputt/providers/setting_provider.dart';
+import 'package:dgputt/screens/league/views/league/views/your_rounds/components/chart_thresholds.dart';
 import 'package:dgputt/screens/league/views/league/views/your_rounds/components/hits_per_distance_chart.dart';
 import 'package:dgputt/screens/league/views/league/views/your_rounds/components/hits_per_sequence_chart.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -136,9 +139,16 @@ class _CornholeOpponentsViewState extends State<CornholeOpponentsView>
           builder: (context, v, _) {
             final settings = context.watch<SettingsProvider>();
             final List<String> distances = List<String>.from(settings.dst);
+            final int setCount = ChartThresholds.setsWithEnough(
+              v.cornholePuttsPerSeq,
+            );
             final PlayerAgg? sets = comparison == null
                 ? null
                 : v.setsFor(comparison.choice);
+            final int theirSets = math.min(
+              setCount,
+              ChartThresholds.setsWithEnough(sets?.puttsPerSeq ?? const []),
+            );
 
             if (v.isLoading) {
               return const Center(child: CircularProgressIndicator.adaptive());
@@ -163,26 +173,33 @@ class _CornholeOpponentsViewState extends State<CornholeOpponentsView>
                 padding: const EdgeInsets.all(8),
                 child: Column(
                   children: [
-                    _ExpandableCard(
-                      title: 'Hits per distance',
-                      child: HitsPerDistanceChart(
-                        dst: distances,
-                        hitsOverride: v.cornholeHitsPerDst,
-                        puttsOverride: v.cornholePuttsPerDst,
-                        comparison: comparison,
-                        showTitle: false,
+                    if (v.cornholePuttsPerDst.fold(0, (a, b) => a + b) >=
+                        ChartThresholds.distancePutts) ...[
+                      _ExpandableCard(
+                        title: 'Hits per distance',
+                        child: HitsPerDistanceChart(
+                          dst: distances,
+                          hitsOverride: v.cornholeHitsPerDst,
+                          puttsOverride: v.cornholePuttsPerDst,
+                          comparison: comparison,
+                          showTitle: false,
+                        ),
                       ),
-                    ),
-                    const VerticalGap.small(),
-                    if (v.cornholePuttsPerSeq.isNotEmpty) ...[
+                      const VerticalGap.small(),
+                    ],
+                    if (setCount >= ChartThresholds.sets) ...[
                       _ExpandableCard(
                         title: 'Hits per set',
                         child: HitsPerSequenceChart(
-                          hits: v.cornholeHitsPerSeq,
-                          putts: v.cornholePuttsPerSeq,
+                          hits: v.cornholeHitsPerSeq.take(setCount).toList(),
+                          putts: v.cornholePuttsPerSeq.take(setCount).toList(),
                           maxSets: 10,
-                          compareHits: sets?.hitsPerSeq,
-                          comparePutts: sets?.puttsPerSeq,
+                          compareHits: sets?.hitsPerSeq
+                              .take(theirSets)
+                              .toList(),
+                          comparePutts: sets?.puttsPerSeq
+                              .take(theirSets)
+                              .toList(),
                           compareLabel: comparison?.label,
                           showTitle: false,
                         ),

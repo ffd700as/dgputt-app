@@ -6,6 +6,7 @@ import 'package:dgputt/models/hit_putt_data.dart';
 import 'package:dgputt/providers/league/active_league/stats_comparison.dart';
 import 'package:dgputt/providers/league/active_league/your_rounds_provider.dart';
 import 'package:dgputt/providers/setting_provider.dart';
+import 'package:dgputt/screens/league/views/league/views/your_rounds/components/chart_thresholds.dart';
 import 'package:dgputt/services/league/league_stats_totals_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -43,11 +44,14 @@ class HitsPerDistanceChart extends StatelessWidget {
     final putts = puttsOverride ?? provider?.totalPuttsPerDst ?? const <int>[];
     final StatsComparison? comparison = this.comparison;
     final List<int> cmpHits = comparison?.putts.hitsPerDst ?? const <int>[];
-    // Only where the player has putts too: the rest has nothing to compare.
+    // Only where the player has putts too, and the other one enough of them
+    // for the percentage to mean something.
     final List<int> cmpPutts = [
       for (final (int i, int p)
           in (comparison?.putts.puttsPerDst ?? const <int>[]).indexed)
-        i < putts.length && putts[i] > 0 ? p : 0,
+        i < putts.length && putts[i] > 0 && p >= ChartThresholds.pointPutts
+            ? p
+            : 0,
     ];
 
     final List<String> labels = List<String>.from(dst);
