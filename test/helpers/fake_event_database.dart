@@ -72,6 +72,9 @@ class FakeEventDatabase {
   static Object? _asStored(Object? value) {
     final Map<Object?, Object?> map;
     if (value is Map) {
+      if (value['.sv'] == 'timestamp') {
+        return DateTime.now().millisecondsSinceEpoch;
+      }
       map = value;
     } else if (value is List) {
       map = value.asMap();

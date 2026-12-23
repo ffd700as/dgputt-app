@@ -85,6 +85,8 @@ class Putter {
     required this.plasticId,
     required this.mold,
     required this.plastic,
+    this.maker,
+    this.nickname,
     this.createdAt = 0,
     this.retired = false,
   });
@@ -102,6 +104,8 @@ class Putter {
       plasticId: plasticId,
       mold: catalog.molds[moldId]?.name ?? moldId,
       plastic: catalog.plastics[plasticId] ?? plasticId,
+      maker: catalog.molds[moldId]?.maker,
+      nickname: json['nickname'] as String?,
       createdAt: (json['createdAt'] as num?)?.toInt() ?? 0,
       retired: json['retiredAt'] != null,
     );
@@ -111,14 +115,26 @@ class Putter {
   final String moldId;
   final String plasticId;
 
-  /// Names, from the catalog.
+  /// Names from the catalog, or what the player typed for one not in it.
   final String mold;
   final String plastic;
+
+  /// Null for a mold that is not in the catalog.
+  final String? maker;
+
+  /// What the player calls it.
+  final String? nickname;
 
   final int createdAt;
 
   /// No longer offered for new battles, but its results are kept.
   final bool retired;
 
-  String get name => '$mold $plastic';
+  /// What it is, whatever the player calls it.
+  String get fullName => '$mold $plastic';
+
+  /// The nickname, or else the mold.
+  String get shortName => nickname ?? mold;
+
+  String get name => nickname ?? fullName;
 }

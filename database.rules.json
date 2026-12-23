@@ -79,6 +79,9 @@
           "retiredAt": {
             ".validate": "newData.isNumber()"
           },
+          "nickname": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 40"
+          },
           "$other": {
             ".validate": false
           }
@@ -111,6 +114,108 @@
             },
             "$other": {
               ".validate": false
+            }
+          }
+        },
+        "experiments": {
+          "$experimentId": {
+            ".write": "auth != null && auth.uid === $uid",
+            ".validate": "newData.hasChildren(['parameter', 'a', 'b', 'distances', 'puttsPerSet', 'order', 'createdAt', 'run'])",
+            "parameter": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "a": {
+              ".validate": "newData.hasChild('name')",
+              "name": {
+                ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
+              },
+              "putter": {
+                ".validate": "newData.isString() && newData.val().length <= 100"
+              },
+              "$other": {
+                ".validate": false
+              }
+            },
+            "b": {
+              ".validate": "newData.hasChild('name')",
+              "name": {
+                ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
+              },
+              "putter": {
+                ".validate": "newData.isString() && newData.val().length <= 100"
+              },
+              "$other": {
+                ".validate": false
+              }
+            },
+            "distances": {
+              "$i": {
+                ".validate": "$i.matches(/^[0-2]$/) && newData.isNumber() && newData.val() >= 0 && newData.val() <= 11"
+              }
+            },
+            "puttsPerSet": {
+              ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 10"
+            },
+            "order": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "createdAt": {
+              ".validate": "newData.isNumber()"
+            },
+            "sealed": {
+              ".validate": "newData.isBoolean()"
+            },
+            "countInProgress": {
+              ".validate": "newData.isBoolean()"
+            },
+            "run": {
+              ".validate": "newData.isNumber() && newData.val() >= 1"
+            },
+            "guess": {
+              ".validate": "newData.isNumber() && newData.val() >= -1 && newData.val() <= 2"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "sessions": {
+          "$experimentId": {
+            ".write": "auth != null && auth.uid === $uid && !newData.exists()",
+            "$sessionId": {
+              ".write": "auth != null && auth.uid === $uid",
+              ".validate": "newData.hasChildren(['run', 'startedAt', 'finishedAt', 'puttsPerSet', 'options', 'distances', 'hits'])",
+              "options": {
+                ".validate": "newData.isString() && newData.val().matches(/^[AB]+$/) && newData.val().length <= 2000"
+              },
+              "distances": {
+                "$i": {
+                  ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 11"
+                }
+              },
+              "hits": {
+                "$i": {
+                  ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= newData.parent().parent().child('puttsPerSet').val()"
+                }
+              },
+              "run": {
+                ".validate": "newData.isNumber() && newData.val() >= 1"
+              },
+              "startedAt": {
+                ".validate": "newData.isNumber()"
+              },
+              "finishedAt": {
+                ".validate": "newData.isNumber()"
+              },
+              "puttsPerSet": {
+                ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 10"
+              },
+              "counted": {
+                ".validate": "newData.isBoolean()"
+              },
+              "$other": {
+                ".validate": false
+              }
             }
           }
         }

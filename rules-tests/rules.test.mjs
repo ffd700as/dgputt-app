@@ -398,6 +398,68 @@ describe("RTDB Putting Lab", () => {
     await assertSucceeds(db("alice").ref().update(save));
     await assertFails(db("alice").ref().update(save));
   });
+  it("a putter can have a nickname", async () => {
+    await assertSucceeds(db("alice").ref("_putters/alice/p1").set({ ...putter, nickname: "Old faithful" }));
+    await assertFails(db("alice").ref("_putters/alice/p1/nickname").set("x".repeat(41)));
+  });
+  const experiment = {
+    parameter: "putter",
+    a: { name: "Luna", putter: "p1" },
+    b: { name: "Aviar", putter: "p2" },
+    distances: [4, 6],
+    puttsPerSet: 5,
+    order: "balancedSets",
+    createdAt: 1,
+    sealed: false,
+    countInProgress: true,
+    run: 1,
+  };
+  const session = {
+    run: 1,
+    startedAt: 1,
+    finishedAt: 2,
+    puttsPerSet: 5,
+    options: "ABBA",
+    distances: [4, 4, 4, 4],
+    hits: [5, 0, 3, 4],
+  };
+  it("only the player reads and writes their experiments", async () => {
+    const lab = db("alice").ref("_puttLab/alice");
+    await assertSucceeds(lab.child("experiments/e1").set(experiment));
+    await assertSucceeds(lab.child("sessions/e1/s1").set(session));
+    await assertSucceeds(lab.get());
+    const bob = db("bob").ref("_puttLab/alice");
+    await assertFails(bob.get());
+    await assertFails(bob.child("experiments/e2").set(experiment));
+    await assertFails(bob.child("sessions/e1/s2").set(session));
+    await assertFails(bob.update({ "experiments/e1": null, "sessions/e1": null }));
+    await assertSucceeds(lab.update({ "experiments/e1": null, "sessions/e1": null }));
+  });
+  it("an experiment and its sessions must make sense", async () => {
+    const e = db("alice").ref("_puttLab/alice/experiments/e1");
+    await assertFails(e.set({ ...experiment, a: { name: "" } }));
+    await assertFails(e.set({ ...experiment, distances: [4, 5, 6, 7] }));
+    await assertFails(e.set({ ...experiment, distances: [12] }));
+    await assertFails(e.set({ ...experiment, puttsPerSet: 11 }));
+    await assertFails(e.set({ ...experiment, extra: 1 }));
+    const s = db("alice").ref("_puttLab/alice/sessions/e1/s1");
+    await assertFails(s.set({ ...session, hits: [6, 0, 3, 4] }));
+    await assertFails(s.set({ ...session, options: "ABC" }));
+    await assertFails(s.set({ ...session, extra: 1 }));
+    // Several at once could skip the checks above.
+    await assertFails(db("alice").ref("_puttLab/alice/sessions/e1").set({ s1: { hits: [99] } }));
+  });
+  it("a session is counted in Progress once", async () => {
+    await assertSucceeds(db("alice").ref("_puttLab/alice/sessions/e1/s1").set(session));
+    const round = { game: "puttinglab", putts: 20, hits: 12, score: 12 };
+    const count = {
+      "_puttLab/alice/sessions/e1/s1/counted": true,
+      "_dgputt2/alice/s1": round,
+      "_dgputt2/_rounds/s1": { ...round, user: "alice" },
+    };
+    await assertSucceeds(db("alice").ref().update(count));
+    await assertFails(db("alice").ref().update(count));
+  });
   it("a battle cannot have more hits than rounds, or unknown fields", async () => {
     const ref = db("alice").ref("_puttLab/alice/battles/b1");
     await assertFails(ref.set({ ...battle, putters: { p1: 13 } }));
