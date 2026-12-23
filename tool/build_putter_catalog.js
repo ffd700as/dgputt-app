@@ -6,13 +6,30 @@
 // Writes tool/putter_catalog.json, the content of `_putterCatalog`. It does
 // not touch Firebase.
 //
-// - Plastics are base plastics: glow, swirl and other looks of the same
+// - Plastics are base plastics: swirl, sparkle and other looks of the same
 //   plastic are one choice. Firmness is kept, it changes how a putter feels.
+// - The glow version of a plastic is a choice of its own, called what the
+//   maker calls it. Several glow looks of one plastic are one choice.
 // - Molds made for catch are left out. Approach discs stay, people putt with
 //   them.
 // - Ids are saved with players' putters, so an id in use must never change.
 const fs = require('fs');
 const path = require('path');
+
+/** The glow version of [base], from every glow look it comes in. */
+function glowOf(base, looks) {
+  const [shortest] = looks
+    .map((p) => p.name)
+    .sort((a, b) => a.length - b.length || a.localeCompare(b, 'en'));
+  return {
+    id: `${base.id}-glow`,
+    // "DX Color Glow" and "DX Classic Glow" are both "DX Glow".
+    name:
+      looks.length > 1
+        ? shortest.replace(/(Colored|Color|Classic) (?=Glow)/, '')
+        : shortest,
+  };
+}
 
 function buildCatalog(db) {
   const byName = (a, b) => a.name.localeCompare(b.name, 'en');
@@ -21,6 +38,32 @@ function buildCatalog(db) {
       .filter((p) => p.id === p.base_plastic_id)
       .map((p) => [p.id, p]),
   );
+  const glowLooks = new Map();
+  for (const p of db.plastics) {
+    // A plastic that only comes in glow is its own base.
+    if (p.finish !== 'glow' || base.get(p.base_plastic_id).finish === 'glow') {
+      continue;
+    }
+    glowLooks.set(p.base_plastic_id, [
+      ...(glowLooks.get(p.base_plastic_id) ?? []),
+      p,
+    ]);
+  }
+  const glow = new Map(
+    [...glowLooks].map(([id, looks]) => [id, glowOf(base.get(id), looks)]),
+  );
+  const byId = new Map(db.plastics.map((p) => [p.id, p]));
+  const choices = new Map(
+    [...base.values(), ...glow.values()].map((p) => [p.id, p]),
+  );
+  const choiceFor = (id) => {
+    const plastic = byId.get(id);
+    if (!plastic) return undefined;
+    return (
+      (plastic.finish === 'glow' && glow.get(plastic.base_plastic_id)) ||
+      base.get(plastic.base_plastic_id)
+    );
+  };
   const makerIds = new Set(db.manufacturers.map((m) => m.id));
 
   const molds = {};
@@ -31,11 +74,15 @@ function buildCatalog(db) {
     if (!makerIds.has(mold.manufacturer_id)) {
       throw new Error(`${mold.id}: unknown maker ${mold.manufacturer_id}`);
     }
-    const plastics = mold.base_plastic_ids.map((id) => {
-      const plastic = base.get(id);
-      if (!plastic) throw new Error(`${mold.id}: unknown plastic ${id}`);
-      return plastic;
-    });
+    const plastics = [
+      ...new Set(
+        mold.plastic_ids.map((id) => {
+          const plastic = choiceFor(id);
+          if (!plastic) throw new Error(`${mold.id}: unknown plastic ${id}`);
+          return plastic;
+        }),
+      ),
+    ];
     if (plastics.length === 0) throw new Error(`${mold.id}: no plastics`);
     plastics.sort(byName);
     plastics.forEach((p) => usedPlastics.add(p.id));
@@ -58,7 +105,7 @@ function buildCatalog(db) {
     );
   return {
     makers: names(db.manufacturers, usedMakers),
-    plastics: names([...base.values()], usedPlastics),
+    plastics: names([...choices.values()], usedPlastics),
     molds,
   };
 }
