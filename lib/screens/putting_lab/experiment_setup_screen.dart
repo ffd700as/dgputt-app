@@ -246,7 +246,8 @@ class _ExperimentSetupScreenState extends State<ExperimentSetupScreen> {
         leading: LabOptionBadge(i),
         values: [for (final Putter p in lab.putters) p.id],
         selected: _putterIds[i],
-        labelOf: (String id) => lab.putter(id)?.name ?? '',
+        labelOf: (String id) => lab.putter(id)?.shortName ?? '',
+        secondLineOf: (String id) => lab.putter(id)?.secondLine ?? '',
         onSelected: (String id) => setState(() => _putterIds[i] = id),
       );
     }

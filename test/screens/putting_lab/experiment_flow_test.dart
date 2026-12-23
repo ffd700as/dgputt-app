@@ -114,8 +114,9 @@ void main() {
     await open(tester);
     expect(find.text('What makes you hit more?'), findsOneWidget);
     await tap(tester, 'Experiment');
-    expect(find.text('Luna Jawbreaker'), findsOneWidget);
-    expect(find.text('Aviar DX'), findsOneWidget);
+    for (final String line in ['Luna', 'Jawbreaker', 'Aviar', 'DX']) {
+      expect(find.text(line), findsOneWidget);
+    }
     await tap(tester, 'Start putting');
     expect(saved()['order'], 'balancedSets');
     expect(saved()['puttsPerSet'], 1);

@@ -138,6 +138,7 @@ class LabPulldown<T> extends StatelessWidget {
     required this.selected,
     required this.labelOf,
     required this.onSelected,
+    this.secondLineOf,
     this.leading,
   });
 
@@ -145,12 +146,31 @@ class LabPulldown<T> extends StatelessWidget {
   final List<T> values;
   final T? selected;
   final String Function(T) labelOf;
+
+  /// Smaller text under the name. It needs the room of [label], which is then
+  /// only read aloud.
+  final String Function(T)? secondLineOf;
   final ValueChanged<T> onSelected;
   final Widget? leading;
+
+  Widget _twoLines(T value, String second, FontWeight weight) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      AppText.body(
+        labelOf(value),
+        fontWeight: weight,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      AppText.label(second, maxLines: 1, overflow: TextOverflow.ellipsis),
+    ],
+  );
 
   @override
   Widget build(BuildContext context) {
     final T? selected = this.selected;
+    final String Function(T)? secondLineOf = this.secondLineOf;
     final BorderRadius radius = BorderRadius.circular(
       context.appDimensions.radiusButton,
     );
@@ -169,12 +189,20 @@ class LabPulldown<T> extends StatelessWidget {
             child: Row(
               children: [
                 Expanded(
-                  child: AppText.body(
-                    labelOf(value),
-                    fontWeight: value == selected
-                        ? FontWeight.bold
-                        : FontWeight.normal,
-                  ),
+                  child: secondLineOf == null
+                      ? AppText.body(
+                          labelOf(value),
+                          fontWeight: value == selected
+                              ? FontWeight.bold
+                              : FontWeight.normal,
+                        )
+                      : _twoLines(
+                          value,
+                          secondLineOf(value),
+                          value == selected
+                              ? FontWeight.bold
+                              : FontWeight.normal,
+                        ),
                 ),
                 if (value == selected)
                   Icon(
@@ -202,17 +230,27 @@ class LabPulldown<T> extends StatelessWidget {
               leading,
               const HorizontalGap.small(),
             ],
-            AppText.bodySmall(label, color: muted),
-            const HorizontalGap.small(),
-            Expanded(
-              child: AppText.body(
-                selected == null ? 'Pick one' : labelOf(selected),
-                fontWeight: FontWeight.bold,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.end,
+            if (secondLineOf != null && selected != null)
+              Expanded(
+                child: _twoLines(
+                  selected,
+                  secondLineOf(selected),
+                  FontWeight.bold,
+                ),
+              )
+            else ...[
+              AppText.bodySmall(label, color: muted),
+              const HorizontalGap.small(),
+              Expanded(
+                child: AppText.body(
+                  selected == null ? 'Pick one' : labelOf(selected),
+                  fontWeight: FontWeight.bold,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.end,
+                ),
               ),
-            ),
+            ],
             const HorizontalGap.tiny(),
             Icon(Icons.expand_more, color: muted, size: 18),
           ],
