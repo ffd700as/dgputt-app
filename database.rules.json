@@ -58,6 +58,64 @@
         }
       }
     },
+    "_putterCatalog": {
+      ".read": "auth != null"
+    },
+    "_putters": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$putterId": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.hasChildren(['mold', 'plastic', 'createdAt'])",
+          "mold": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
+          },
+          "plastic": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
+          },
+          "createdAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "retiredAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "_puttLab": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "battles": {
+          "$battleId": {
+            ".write": "auth != null && auth.uid === $uid",
+            ".validate": "newData.hasChildren(['finishedAt', 'distanceIndex', 'plannedRounds', 'rounds', 'putters'])",
+            "finishedAt": {
+              ".validate": "newData.isNumber()"
+            },
+            "distanceIndex": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 11"
+            },
+            "plannedRounds": {
+              ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 100"
+            },
+            "rounds": {
+              ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= newData.parent().child('plannedRounds').val()"
+            },
+            "putters": {
+              "$putterId": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= newData.parent().parent().child('rounds').val()"
+              }
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        }
+      }
+    },
     "_dgputt2": {
       ".read": "auth != null",
       "_rounds": {

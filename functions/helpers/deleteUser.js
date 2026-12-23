@@ -73,6 +73,18 @@ async function deleteUser(data, context) {
     throw new functions.https.HttpsError("internal", error.message);
   }
 
+  // 5b) Delete Putting Lab data: putters and battles
+  try {
+    await admin
+      .database()
+      .ref()
+      .update({ [`_putters/${uid}`]: null, [`_puttLab/${uid}`]: null });
+    console.log(`Removed user’s Putting Lab data: ${uid}`);
+  } catch (error) {
+    console.error(`Error deleting Putting Lab data: ${error}`);
+    throw new functions.https.HttpsError("internal", error.message);
+  }
+
   // 6) Send confirmation email via Nodemailer
   const smtpServer = "smtp.proisp.no";
   const smtpUser = process.env.SMTP_ACCOUNT1_USER;

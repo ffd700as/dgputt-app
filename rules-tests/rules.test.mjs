@@ -350,6 +350,55 @@ describe("RTDB summaries and caches", () => {
   });
 });
 
+describe("RTDB Putting Lab", () => {
+  const putter = { mold: "discraft-luna", plastic: "discraft-jawbreaker", createdAt: 1 };
+  const battle = {
+    finishedAt: 1,
+    distanceIndex: 4,
+    plannedRounds: 20,
+    rounds: 12,
+    putters: { p1: 9, p2: 0, p3: 12 },
+  };
+  it("signed-in users read the catalog, nobody writes it", async () => {
+    await assertSucceeds(db("mallory").ref("_putterCatalog").get());
+    await assertFails(env.unauthenticatedContext().database().ref("_putterCatalog").get());
+    await assertFails(db("alice").ref("_putterCatalog/molds/x").set({ name: "X" }));
+    await assertFails(db("admin").ref("_putterCatalog/molds/x").set({ name: "X" }));
+  });
+  it("only the player reads and writes their putters", async () => {
+    await assertSucceeds(db("alice").ref("_putters/alice/p1").set(putter));
+    await assertSucceeds(db("alice").ref("_putters/alice").get());
+    await assertSucceeds(db("alice").ref("_putters/alice/p1/retiredAt").set(2));
+    await assertSucceeds(db("alice").ref("_putters/alice/p1/retiredAt").remove());
+    await assertFails(db("bob").ref("_putters/alice").get());
+    await assertFails(db("bob").ref("_putters/alice/p2").set(putter));
+    await assertFails(db("alice").ref("_putters").get());
+  });
+  it("a putter needs a mold and a plastic, and nothing else", async () => {
+    await assertFails(db("alice").ref("_putters/alice/p1").set({ ...putter, plastic: null }));
+    await assertFails(db("alice").ref("_putters/alice/p1").set({ ...putter, mold: "" }));
+    await assertFails(db("alice").ref("_putters/alice/p1").set({ ...putter, mold: "x".repeat(101) }));
+    await assertFails(db("alice").ref("_putters/alice/p1").set({ ...putter, note: "x" }));
+  });
+  it("only the player reads and writes their battles", async () => {
+    await assertSucceeds(db("alice").ref("_puttLab/alice/battles/b1").set(battle));
+    // Saving again after a lost connection.
+    await assertSucceeds(db("alice").ref("_puttLab/alice/battles/b1").set(battle));
+    await assertSucceeds(db("alice").ref("_puttLab/alice/battles").get());
+    await assertFails(db("bob").ref("_puttLab/alice/battles").get());
+    await assertFails(db("bob").ref("_puttLab/alice/battles/b2").set(battle));
+  });
+  it("a battle cannot have more hits than rounds, or unknown fields", async () => {
+    const ref = db("alice").ref("_puttLab/alice/battles/b1");
+    await assertFails(ref.set({ ...battle, putters: { p1: 13 } }));
+    await assertFails(ref.set({ ...battle, putters: { p1: -1 } }));
+    await assertFails(ref.set({ ...battle, putters: null }));
+    await assertFails(ref.set({ ...battle, rounds: 21 }));
+    await assertFails(ref.set({ ...battle, distanceIndex: 12 }));
+    await assertFails(ref.set({ ...battle, extra: 1 }));
+  });
+});
+
 describe("RTDB _competeMatches", () => {
   it("nobody can wipe compete matches or a whole section", async () => {
     await assertFails(db("mallory").ref("_competeMatches").remove());

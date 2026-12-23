@@ -1,0 +1,124 @@
+/// A mold in the putter catalog.
+class PutterMold {
+  const PutterMold({
+    required this.id,
+    required this.name,
+    required this.maker,
+    required this.popularity,
+    required this.plasticIds,
+  });
+
+  final String id;
+  final String name;
+
+  /// The maker's name, not its id.
+  final String maker;
+
+  /// A is most common, C least.
+  final String popularity;
+  final List<String> plasticIds;
+}
+
+/// Every mold and plastic a player can choose from (`_putterCatalog`).
+class PutterCatalog {
+  const PutterCatalog({required this.molds, required this.plastics});
+
+  factory PutterCatalog.fromJson(Object? json) {
+    final Map<Object?, Object?> root = json is Map ? json : const {};
+    final Map<Object?, Object?> makers = _map(root['makers']);
+    return PutterCatalog(
+      plastics: {
+        for (final e in _map(root['plastics']).entries)
+          '${e.key}': '${e.value}',
+      },
+      molds: {
+        for (final e in _map(root['molds']).entries)
+          if (e.value case final Map<Object?, Object?> mold)
+            '${e.key}': PutterMold(
+              id: '${e.key}',
+              name: '${mold['name']}',
+              maker: '${makers[mold['maker']] ?? ''}',
+              popularity: '${mold['popularity'] ?? 'C'}',
+              plasticIds: switch (mold['plastics']) {
+                final List<Object?> ids => [
+                  for (final Object? id in ids)
+                    if (id != null) '$id',
+                ],
+                _ => const [],
+              },
+            ),
+      },
+    );
+  }
+
+  final Map<String, PutterMold> molds;
+
+  /// Names, by id.
+  final Map<String, String> plastics;
+
+  bool get isEmpty => molds.isEmpty;
+
+  /// Molds whose name or maker holds every word of [query], in any order.
+  /// Common molds first, then by name.
+  List<PutterMold> search(String query) {
+    final List<String> words = query.toLowerCase().split(RegExp(r'\s+'));
+    return [
+      for (final PutterMold mold in molds.values)
+        if (words.every('${mold.name} ${mold.maker}'.toLowerCase().contains))
+          mold,
+    ]..sort((PutterMold a, PutterMold b) {
+      final int byPopularity = a.popularity.compareTo(b.popularity);
+      if (byPopularity != 0) return byPopularity;
+      return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+    });
+  }
+
+  static Map<Object?, Object?> _map(Object? node) =>
+      node is Map ? node : const {};
+}
+
+/// A putter the player owns: a mold in a plastic.
+class Putter {
+  const Putter({
+    required this.id,
+    required this.moldId,
+    required this.plasticId,
+    required this.mold,
+    required this.plastic,
+    this.createdAt = 0,
+    this.retired = false,
+  });
+
+  factory Putter.fromJson(
+    String id,
+    Map<Object?, Object?> json,
+    PutterCatalog catalog,
+  ) {
+    final String moldId = '${json['mold']}';
+    final String plasticId = '${json['plastic']}';
+    return Putter(
+      id: id,
+      moldId: moldId,
+      plasticId: plasticId,
+      mold: catalog.molds[moldId]?.name ?? moldId,
+      plastic: catalog.plastics[plasticId] ?? plasticId,
+      createdAt: (json['createdAt'] as num?)?.toInt() ?? 0,
+      retired: json['retiredAt'] != null,
+    );
+  }
+
+  final String id;
+  final String moldId;
+  final String plasticId;
+
+  /// Names, from the catalog.
+  final String mold;
+  final String plastic;
+
+  final int createdAt;
+
+  /// No longer offered for new battles, but its results are kept.
+  final bool retired;
+
+  String get name => '$mold $plastic';
+}

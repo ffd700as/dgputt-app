@@ -61,6 +61,8 @@ station templates and a few admin collections.
 | `_single_events/{id}` | signed-in users | the event's admins; players as for league events |
 | `_pinSecrets/{leagues\|single_events}/{id}` | admins of that league/event | admins of that league/event |
 | `_competeMatches/ratings/{uid}` and rating audits | signed-in users | **Cloud Functions** (see below). Rules still accept writes from older app versions; new code must not rely on that |
+| `_putterCatalog` (putter molds and plastics) | signed-in users | nobody (CLI, from `tool/putter_catalog.json`) |
+| `_putters/{uid}`, `_puttLab/{uid}` (Putting Lab) | the user | the user |
 | `_appConfig` | everyone | nobody (console/CLI) |
 | Storage `leagues/{id}/logo.jpg` | signed-in users | league admins (checked via Firestore `leagueAdmins/{id}`) |
 
