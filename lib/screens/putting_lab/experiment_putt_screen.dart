@@ -32,6 +32,13 @@ class _ExperimentPuttScreenState extends State<ExperimentPuttScreen> {
   late final PuttingLabProvider _lab = context.read<PuttingLabProvider>();
   late LabSession _session = _newSession();
 
+  /// Whether there was an answer before this session. Then the player wants to
+  /// putt more anyway, and nothing stops them.
+  late final bool _hadAnswer = _isClear(_lab.experiment(widget.experimentId)!);
+
+  static bool _isClear(LabExperiment e) =>
+      LabResult.of(e).verdict != LabVerdict.open;
+
   /// By putt, the page shows this many at a time.
   static const int _dots = 5;
 
@@ -79,8 +86,8 @@ class _ExperimentPuttScreenState extends State<ExperimentPuttScreen> {
       widget.experimentId,
     );
     if (e == null) return const Scaffold();
-    final LabResult result = LabResult(e.current);
-    final bool answered = result.verdict != LabVerdict.open;
+    final LabResult result = LabResult.of(e);
+    final bool answered = !_hadAnswer && _isClear(e);
     final int done = e.current.fold(
       0,
       (int sum, LabSession s) => sum + s.sets.length,

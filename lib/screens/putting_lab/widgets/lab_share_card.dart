@@ -5,30 +5,33 @@ import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/horizontal_gap.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/models/battle_entry.dart';
-import 'package:dgputt/services/putting_lab/putter_battle.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// A finished battle as a share card: every putter and its hits, best
+/// A line on the card: [part] is how far its bar goes, 0 to 1.
+typedef LabShareRow = ({
+  BattleEntry entry,
+  int place,
+  double part,
+  String value,
+});
+
+/// A finished battle or comparison as a share card: every option, best
 /// first. Sizes are pixels on the card's own canvas, like the other cards'.
-class BattleShareCard extends StatelessWidget {
-  const BattleShareCard({
+class LabShareCard extends StatelessWidget {
+  const LabShareCard({
     super.key,
     required this.title,
-    required this.standings,
-    required this.entries,
-    required this.rounds,
-    required this.distance,
+    required this.subtitle,
+    required this.rows,
     required this.date,
     this.flag,
   });
 
   final String title;
-  final List<BattleStanding> standings;
-  final Map<String, BattleEntry> entries;
+  final String subtitle;
 
-  /// Putts with each putter.
-  final int rounds;
-  final String distance;
+  /// Best first.
+  final List<LabShareRow> rows;
   final DateTime date;
   final String? flag;
 
@@ -47,7 +50,7 @@ class BattleShareCard extends StatelessWidget {
   Widget _content(BuildContext context) {
     final double height = math.min(
       _tallestRow,
-      _rowsHeight / standings.length - _gap,
+      _rowsHeight / rows.length - _gap,
     );
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -65,7 +68,7 @@ class BattleShareCard extends StatelessWidget {
           ),
         ),
         Text(
-          'Hits out of $rounds from $distance',
+          subtitle,
           textAlign: TextAlign.center,
           style: context.appText.body.copyWith(
             fontWeight: FontWeight.w600,
@@ -74,17 +77,17 @@ class BattleShareCard extends StatelessWidget {
           ),
         ),
         const VerticalGap.medium(),
-        for (final BattleStanding s in standings)
+        for (final LabShareRow row in rows)
           Padding(
             padding: const EdgeInsets.only(bottom: _gap),
-            child: _row(context, s, height),
+            child: _row(context, row, height),
           ),
       ],
     );
   }
 
-  Widget _row(BuildContext context, BattleStanding standing, double height) {
-    final BattleEntry entry = entries[standing.putterId]!;
+  Widget _row(BuildContext context, LabShareRow row, double height) {
+    final BattleEntry entry = row.entry;
     final bool alone = entry.secondLine.isEmpty;
     final Color accent = context.gameColors.puttingLab;
     final Color text = context.appColors.textPrimary;
@@ -112,11 +115,9 @@ class BattleShareCard extends StatelessWidget {
             ColoredBox(color: accent.withValues(alpha: 0.06)),
             FractionallySizedBox(
               alignment: Alignment.centerLeft,
-              widthFactor: rounds == 0 ? 0 : standing.hits / rounds,
+              widthFactor: row.part,
               child: ColoredBox(
-                color: accent.withValues(
-                  alpha: standing.place == 1 ? 0.32 : 0.16,
-                ),
+                color: accent.withValues(alpha: row.place == 1 ? 0.32 : 0.16),
               ),
             ),
             Padding(
@@ -127,13 +128,13 @@ class BattleShareCard extends StatelessWidget {
                     width: 92,
                     child: Align(
                       alignment: Alignment.centerLeft,
-                      child: standing.place == 1
+                      child: row.place == 1
                           ? Icon(
                               Icons.emoji_events,
                               color: accent,
                               size: size * 1.1,
                             )
-                          : Text('${standing.place}', style: strong),
+                          : Text('${row.place}', style: strong),
                     ),
                   ),
                   Expanded(
@@ -174,7 +175,7 @@ class BattleShareCard extends StatelessWidget {
                   ),
                   const HorizontalGap.medium(),
                   Text(
-                    '${standing.hits}',
+                    row.value,
                     style: strong.copyWith(
                       fontSize: twoLines ? size * 1.35 : size,
                     ),

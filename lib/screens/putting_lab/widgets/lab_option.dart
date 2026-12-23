@@ -1,19 +1,41 @@
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
+import 'package:dgputt/models/experiment.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The color of option A or B.
-Color labOptionColor(BuildContext context, int option) =>
-    option == 0 ? context.gameColors.shuffle : context.gameColors.twenty;
+/// The color of an option, A first.
+Color labOptionColor(BuildContext context, int option) {
+  final colors = context.gameColors;
+  return [
+    colors.shuffle,
+    colors.twenty,
+    colors.sevens,
+    colors.survival,
+    colors.froysa,
+    colors.fifty,
+    colors.jyly,
+    colors.hundred,
+    colors.cornhole,
+    colors.stormputt,
+  ][option];
+}
 
-/// Readable on [labOptionColor]. B is a light color in dark mode.
-Color onLabOptionColor(BuildContext context, int option) =>
-    option == 1 && Theme.of(context).brightness == Brightness.dark
-    ? context.appColors.background
-    : context.appColors.onSecondary;
+/// White or dark, whichever reads best on [labOptionColor].
+Color onLabOptionColor(BuildContext context, int option) {
+  final colors = context.appColors;
+  final Color light = colors.onSecondary;
+  final Color dark = Theme.of(context).brightness == Brightness.dark
+      ? colors.background
+      : colors.textPrimary;
+  final double background =
+      labOptionColor(context, option).computeLuminance() + 0.05;
+  final double onLight = (light.computeLuminance() + 0.05) / background;
+  final double onDark = background / (dark.computeLuminance() + 0.05);
+  return onLight >= onDark ? light : dark;
+}
 
 /// The letter of an option, so that color is never all that tells them apart.
-/// Null is "either".
+/// Null is "any of them".
 class LabOptionBadge extends StatelessWidget {
   const LabOptionBadge(this.option, {super.key, this.size = 24});
 
@@ -35,7 +57,7 @@ class LabOptionBadge extends StatelessWidget {
       ),
       child: FittedBox(
         child: AppText.bodySmall(
-          option == null ? '?' : 'AB'[option],
+          option == null ? '?' : labLetters[option],
           fontWeight: FontWeight.bold,
           color: option == null
               ? context.appColors.surface
@@ -46,7 +68,7 @@ class LabOptionBadge extends StatelessWidget {
   }
 }
 
-/// A pattern such as `ABBA`; `?` is either.
+/// A pattern from [LabOrder.example].
 class LabPattern extends StatelessWidget {
   const LabPattern(this.pattern, {super.key});
 
@@ -59,7 +81,13 @@ class LabPattern extends StatelessWidget {
       spacing: context.appSpacing.verticalXs,
       children: [
         for (final String letter in pattern.split(''))
-          LabOptionBadge(letter == '?' ? null : 'AB'.indexOf(letter)),
+          if (letter == '…')
+            AppText.bodySmall(letter)
+          else
+            LabOptionBadge(
+              letter == '?' ? null : labLetters.indexOf(letter),
+              size: 20,
+            ),
       ],
     ),
   );

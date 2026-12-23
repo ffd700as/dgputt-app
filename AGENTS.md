@@ -163,8 +163,8 @@ Realtime Database (main database):
 | `_competeMatches/`, `_matchChallenges/` | Head-to-head matches, ratings (ratings: functions) |
 | `_putterCatalog`                        | Putter molds and plastics (Putting Lab)            |
 | `_putters/{uid}`                        | Putters a player owns - only the user              |
-| `_puttLab/{uid}/experiments`, `.../sessions/{experimentId}` | Experiments with two options, and the hits of every set - only the user |
-| `_puttLab/{uid}/battles`                | Finished putter battles - only the user (those that count in Progress are also `puttinglab` rounds in `_dgputt2`) |
+| `_puttLab/{uid}/experiments`, `.../sessions/{experimentId}` | Experiments with two to ten options, and the hits of every set - only the user |
+| `_puttLab/{uid}/battles`                | Finished battles, between putters or other options - only the user (those that count in Progress are also `puttinglab` rounds in `_dgputt2`) |
 | `_appConfig`                            | Minimum app version and store links                |
 
 Firestore: `courses`, `courseLayouts`, `fcm_tokens/{fid}` and `users/{uid}/fcm_tokens/{fid}` (push targets: the app saves `{ type: "fid", fid, userId, platform }`; older docs with `token` and no `type` are legacy and only deleted; send only via `functions/helpers/push.js`, see `docs/NOTIFICATIONS.md`), `_leaguestations`, `admins/{uid}`, `leagueAdmins/{leagueId}` (mirrored by a function for Storage rules).

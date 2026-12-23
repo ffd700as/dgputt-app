@@ -1,13 +1,14 @@
 import 'dart:math' as math;
 
 import 'package:dgputt/design_system/app_theme_extension.dart';
+import 'package:dgputt/models/experiment.dart';
 import 'package:dgputt/screens/putting_lab/widgets/lab_option.dart';
 import 'package:dgputt/screens/putting_lab/widgets/lab_widgets.dart';
 import 'package:dgputt/services/putting_lab/experiment_result.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The hit rates of both options as the putts came in. The shaded band is
-/// where the true rate probably is; it narrows with every putt.
+/// The hit rates of the options as the putts came in. With two there is a
+/// shaded band where the true rate probably is; it narrows with every putt.
 class RaceChart extends StatelessWidget {
   const RaceChart({
     super.key,
@@ -31,15 +32,18 @@ class RaceChart extends StatelessWidget {
       image: true,
       label:
           'Hit rate from the first putts to the last. Now '
-          '${names[0]} ${labPercent(race.last.rate(0))}, '
-          '${names[1]} ${labPercent(race.last.rate(1))}.',
+          '${[for (int i = 0; i < names.length; i++) '${names[i]} ${labPercent(race.last.rate(i))}'].join(', ')}.',
       child: CustomPaint(
         size: const Size(double.infinity, 160),
         painter: _RacePainter(
           race: race,
           shown: shown,
-          colors: [for (int i = 0; i < 2; i++) labOptionColor(context, i)],
-          onColors: [for (int i = 0; i < 2; i++) onLabOptionColor(context, i)],
+          colors: [
+            for (int i = 0; i < names.length; i++) labOptionColor(context, i),
+          ],
+          onColors: [
+            for (int i = 0; i < names.length; i++) onLabOptionColor(context, i),
+          ],
           grid: context.appColors.textPrimary.withValues(alpha: 0.12),
           text: text,
         ),
@@ -78,7 +82,9 @@ class _RacePainter extends CustomPainter {
     // From the quarter below the lowest line, so the race fills the chart.
     double lowest = 1;
     for (final LabResult r in race) {
-      lowest = math.min(lowest, math.min(r.rate(0), r.rate(1)));
+      for (int o = 0; o < r.options; o++) {
+        lowest = math.min(lowest, r.rate(o));
+      }
     }
     final double floor = math
         .min(0.75, (lowest * 4 - 0.001).floor() / 4)
@@ -119,7 +125,8 @@ class _RacePainter extends CustomPainter {
         )!,
     ];
 
-    for (int o = 0; o < 2; o++) {
+    final int options = race.first.options;
+    for (int o = 0; options == 2 && o < 2; o++) {
       canvas.drawPath(
         Path()..addPolygon([
           ...track((LabResult r) => r.rate(o) + 1.96 * r.errorOf(o)),
@@ -128,7 +135,8 @@ class _RacePainter extends CustomPainter {
         Paint()..color = colors[o].withValues(alpha: 0.16),
       );
     }
-    for (int o = 0; o < 2; o++) {
+    // The best last, on top of the others.
+    for (final int o in race.last.ranking.reversed) {
       final List<Offset> points = track((LabResult r) => r.rate(o));
       canvas.drawPath(
         Path()..addPolygon(points, false),
@@ -142,7 +150,7 @@ class _RacePainter extends CustomPainter {
       canvas.drawCircle(points.last, _dot, Paint()..color = colors[o]);
       final TextPainter letter = TextPainter(
         text: TextSpan(
-          text: 'AB'[o],
+          text: labLetters[o],
           style: text.copyWith(
             color: onColors[o],
             fontSize: 11,

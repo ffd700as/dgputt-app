@@ -140,32 +140,23 @@
         "experiments": {
           "$experimentId": {
             ".write": "auth != null && auth.uid === $uid",
-            ".validate": "newData.hasChildren(['parameter', 'a', 'b', 'distances', 'puttsPerSet', 'order', 'createdAt', 'run'])",
+            ".validate": "newData.hasChildren(['parameter', 'options', 'distances', 'puttsPerSet', 'order', 'createdAt', 'run'])",
             "parameter": {
               ".validate": "newData.isString() && newData.val().length <= 40"
             },
-            "a": {
-              ".validate": "newData.hasChild('name')",
-              "name": {
-                ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
-              },
-              "putter": {
-                ".validate": "newData.isString() && newData.val().length <= 100"
-              },
-              "$other": {
-                ".validate": false
-              }
-            },
-            "b": {
-              ".validate": "newData.hasChild('name')",
-              "name": {
-                ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
-              },
-              "putter": {
-                ".validate": "newData.isString() && newData.val().length <= 100"
-              },
-              "$other": {
-                ".validate": false
+            "options": {
+              ".validate": "newData.hasChildren(['0', '1'])",
+              "$i": {
+                ".validate": "$i.matches(/^[0-9]$/) && newData.hasChild('name')",
+                "name": {
+                  ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
+                },
+                "putter": {
+                  ".validate": "newData.isString() && newData.val().length <= 100"
+                },
+                "$other": {
+                  ".validate": false
+                }
               }
             },
             "distances": {
@@ -192,7 +183,10 @@
               ".validate": "newData.isNumber() && newData.val() >= 1"
             },
             "guess": {
-              ".validate": "newData.isNumber() && newData.val() >= -1 && newData.val() <= 2"
+              ".validate": "newData.isNumber() && newData.val() >= -1 && newData.val() <= 10"
+            },
+            "finished": {
+              ".validate": "newData.isBoolean()"
             },
             "$other": {
               ".validate": false
@@ -206,7 +200,7 @@
               ".write": "auth != null && auth.uid === $uid",
               ".validate": "newData.hasChildren(['run', 'startedAt', 'finishedAt', 'puttsPerSet', 'options', 'distances', 'hits'])",
               "options": {
-                ".validate": "newData.isString() && newData.val().matches(/^[AB]+$/) && newData.val().length <= 2000"
+                ".validate": "newData.isString() && newData.val().matches(/^[A-J]+$/) && newData.val().length <= 2000"
               },
               "distances": {
                 "$i": {

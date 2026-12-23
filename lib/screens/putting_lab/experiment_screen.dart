@@ -1,20 +1,22 @@
 import 'package:dgputt/components/error_snackbar.dart';
-import 'package:dgputt/components/games/share/share_card_data.dart';
+import 'package:dgputt/components/games/share/share_sheet.dart';
 import 'package:dgputt/design_system/app_button.dart';
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/horizontal_gap.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
+import 'package:dgputt/models/battle_entry.dart';
 import 'package:dgputt/models/experiment.dart';
+import 'package:dgputt/providers/profile_provider.dart';
 import 'package:dgputt/providers/putting_lab/putting_lab_provider.dart';
 import 'package:dgputt/providers/setting_provider.dart';
 import 'package:dgputt/screens/putting_lab/experiment_putt_screen.dart';
-import 'package:dgputt/screens/putting_lab/experiment_setup_screen.dart';
-import 'package:dgputt/screens/putting_lab/lab_share.dart';
 import 'package:dgputt/screens/putting_lab/widgets/lab_option.dart';
+import 'package:dgputt/screens/putting_lab/widgets/lab_share_card.dart';
 import 'package:dgputt/screens/putting_lab/widgets/lab_widgets.dart';
 import 'package:dgputt/screens/putting_lab/widgets/putting_lab_app_bar.dart';
 import 'package:dgputt/screens/putting_lab/widgets/race_chart.dart';
+import 'package:dgputt/services/countries/countries.dart';
 import 'package:dgputt/services/putting_lab/experiment_result.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -100,6 +102,14 @@ class _ExperimentScreenState extends State<ExperimentScreen>
     }
   }
 
+  /// Takes the answer back when the player had settled for it.
+  Future<void> _puttMore(LabExperiment e) async {
+    if (!e.finished ||
+        await _change(_lab.saveExperiment(e.copyWith(finished: false)))) {
+      _putt();
+    }
+  }
+
   Future<void> _runAgain(LabExperiment e) async {
     if (await _change(_lab.saveExperiment(e.nextRun()))) _putt();
   }
@@ -169,23 +179,49 @@ class _ExperimentScreenState extends State<ExperimentScreen>
     if (await _change(_lab.deleteExperiment(e.id))) navigator.pop();
   }
 
+  /// `8m`, or `6m, 8m and 10m`.
+  String _distances(LabExperiment e) {
+    final List<String> ladder = context.read<SettingsProvider>().dst;
+    final List<String> all = [for (final int d in e.distances) ladder[d]];
+    return all.length == 1
+        ? all.single
+        : '${all.sublist(0, all.length - 1).join(', ')} and ${all.last}';
+  }
+
+  /// Nothing is shared until the player picks where to.
   void _share(LabExperiment e, LabResult result) {
-    final int best = result.leader ?? 0;
-    final bool won = result.verdict == LabVerdict.winner;
-    ShareStat stat(int o) =>
-        ShareStat(e.options[o].name.toUpperCase(), labPercent(result.rate(o)));
-    shareFromLab(
+    final bool same = result.verdict == LabVerdict.noDifference;
+    final PuttingLabProvider lab = context.read<PuttingLabProvider>();
+    final int putts = result.totalPutts;
+    ShareSheet.forCard(
       context,
-      subject: e.title,
-      score: won
-          ? labPercent(result.rate(best))
-          : labPercent(result.totalHits / result.totalPutts),
-      headline: won
-          ? '${e.options[best].name} is better'
-          : 'No real difference',
-      stat: stat(0),
-      secondStat: stat(1),
-      date: DateTime.fromMillisecondsSinceEpoch(e.current.last.finishedAt),
+      card: LabShareCard(
+        title: '${e.parameter.label} test',
+        subtitle: same
+            ? 'No real difference in $putts putts'
+            : result.leader == null
+            ? 'Level after $putts putts'
+            : '${labChance(result.chances[result.leader!])} sure after '
+                  '$putts putts',
+        rows: [
+          for (final int o in result.ranking)
+            (
+              entry:
+                  lab.putter(e.options[o].putterId) ??
+                  NamedEntry(labLetters[o], e.options[o].name),
+              place: same
+                  ? 1
+                  : 1 +
+                        result.chances
+                            .where((double c) => c > result.chances[o] + 1e-9)
+                            .length,
+              part: result.rate(o),
+              value: labPercent(result.rate(o)),
+            ),
+        ],
+        date: DateTime.fromMillisecondsSinceEpoch(e.current.last.finishedAt),
+        flag: getCountryFlag(context.read<ProfileProvider>().country ?? ''),
+      ),
     );
   }
 
@@ -196,8 +232,8 @@ class _ExperimentScreenState extends State<ExperimentScreen>
     );
     // Just deleted, on its way out.
     if (e == null) return const Scaffold();
-    final LabResult result = LabResult(e.current);
-    final bool unopened = e.sealed && e.guess == null;
+    final LabResult result = LabResult.of(e);
+    final bool unopened = e.isUnopened;
     final bool answered = result.verdict != LabVerdict.open;
 
     return Scaffold(
@@ -246,7 +282,11 @@ class _ExperimentScreenState extends State<ExperimentScreen>
                     if (unopened)
                       _SealedStats(experiment: e, result: result)
                     else ...[
-                      _result(e, result),
+                      _chances(e, result),
+                      if (_raceCard(e) case final Widget race) ...[
+                        const VerticalGap.medium(),
+                        race,
+                      ],
                       if (e.distances.length > 1) ...[
                         const VerticalGap.medium(),
                         _ByDistance(experiment: e),
@@ -261,58 +301,45 @@ class _ExperimentScreenState extends State<ExperimentScreen>
   }
 
   List<Widget> _buttons(LabExperiment e, LabResult result, bool unopened) {
-    final Widget again = AppButton.text(
-      label: 'Run it again',
-      icon: Icons.replay,
-      onPressed: () => _runAgain(e),
-    );
-    return switch (result.verdict) {
-      LabVerdict.open => [
-        AppButton.primary(
-          label: result.totalPutts == 0 ? 'Start putting' : 'Keep putting',
-          onPressed: _putt,
-        ),
-        if (unopened && result.totalPutts > 0)
-          AppButton.text(
-            label: 'Show results now',
-            icon: Icons.lock_open,
-            onPressed: () =>
-                _change(_lab.saveExperiment(e.copyWith(sealed: false))),
-          ),
-      ],
-      LabVerdict.winner => [
+    if (e.finished || result.verdict != LabVerdict.open) {
+      return [
         AppButton.primary(
           label: 'Share result',
           icon: Icons.ios_share,
           onPressed: () => _share(e, result),
-        ),
-        again,
-      ],
-      LabVerdict.noDifference => [
-        AppButton.primary(
-          label: 'Test something else',
-          onPressed: () => Navigator.pushReplacement(
-            context,
-            MaterialPageRoute<void>(
-              builder: (_) => const ExperimentSetupScreen(),
-            ),
-          ),
         ),
         AppButton.text(
-          label: 'Share result',
-          icon: Icons.ios_share,
-          onPressed: () => _share(e, result),
+          label: 'Putt more',
+          icon: Icons.replay,
+          onPressed: () => _puttMore(e),
         ),
-        again,
-      ],
-    };
+      ];
+    }
+    return [
+      AppButton.primary(
+        label: result.totalPutts == 0 ? 'Start putting' : 'Keep putting',
+        onPressed: _putt,
+      ),
+      if (unopened && result.totalPutts > 0)
+        AppButton.text(
+          label: 'Show results now',
+          icon: Icons.lock_open,
+          onPressed: () =>
+              _change(_lab.saveExperiment(e.copyWith(sealed: false))),
+        ),
+      if (!unopened && result.hasAll)
+        AppButton.outlined(
+          label: 'Finish with this answer',
+          icon: Icons.flag,
+          onPressed: () =>
+              _change(_lab.saveExperiment(e.copyWith(finished: true))),
+        ),
+    ];
   }
 
   Widget _headline(LabExperiment e, LabResult result, bool unopened) {
     final Color lab = context.gameColors.puttingLab;
-    final List<String> ladder = context.watch<SettingsProvider>().dst;
-    final String more = 'About ${result.puttsLeft} more putts with each should';
-    final int? leader = result.leader;
+    final String putts = labCount(result.totalPutts, 'putt');
 
     if (result.totalPutts == 0) {
       return LabHeadline(
@@ -320,66 +347,104 @@ class _ExperimentScreenState extends State<ExperimentScreen>
         color: lab,
         title: 'Ready to start',
         body:
-            'An answer often takes 100 to 400 putts with each. Take as many '
+            'Putt until you are satisfied with the answer. Take as many '
             'sessions as you like.',
       );
     }
-    switch (result.verdict) {
-      case LabVerdict.open:
-        return LabHeadline(
-          icon: unopened ? Icons.lock : Icons.hourglass_top,
-          color: lab,
-          title: unopened ? 'Results are sealed' : 'Not clear yet',
-          body: unopened
-              ? 'You will see who won when the answer is clear. $more do it.'
-              : leader == null
-              ? 'They are level so far. $more settle it.'
-              : '${e.options[leader].name} is ahead, but it could still be '
-                    'luck. $more settle it.',
-          child: LabProgressBar(result.progress),
-        );
-      case LabVerdict.winner:
-        final (int low, int high) = result.extraPer100;
-        final String from = e.distances.length == 1
-            ? 'From ${ladder[e.distances.single]}, expect'
-            : 'Expect';
-        return LabHeadline(
-          icon: Icons.emoji_events,
-          color: context.appColors.success,
-          title: '${e.options[leader!].name} is better',
-          body:
-              '$from $low to $high more putts in per 100 than with '
-              '${e.options[1 - leader].name}.${_guessed(e, leader)}',
-        );
-      case LabVerdict.noDifference:
-        return LabHeadline(
-          icon: Icons.drag_handle,
-          color: context.appColors.info,
-          title: 'No real difference',
-          body:
-              'If there is one, it is less than '
-              '${(100 * LabResult.sameMargin).round()} putts per 100. Pick '
-              'the ${e.parameter.noun} you like.'
-              '${_guessed(e, LabExperiment.guessedNone)}',
-        );
+    if (unopened) {
+      return LabHeadline(
+        icon: Icons.lock,
+        color: lab,
+        title: 'Results are sealed',
+        body:
+            'You will see who won when the answer is clear. About '
+            '${result.puttsLeft} more putts with each should do it.',
+        child: LabProgressBar(result.progress),
+      );
     }
+    if (!result.hasAll) {
+      return LabHeadline(
+        icon: Icons.hourglass_top,
+        color: lab,
+        title: 'Just started',
+        body: 'Putt with every option to see who is ahead.',
+      );
+    }
+    if (result.verdict == LabVerdict.noDifference) {
+      return LabHeadline(
+        icon: Icons.drag_handle,
+        color: context.appColors.info,
+        title: 'No real difference',
+        body:
+            'If there is one, it is less than '
+            '${(100 * LabResult.sameMargin).round()} putts per 100. Pick '
+            'the ${e.parameter.noun} you like.'
+            '${_guessed(e, e.guessedNone)}',
+      );
+    }
+    final bool done = e.finished || result.verdict == LabVerdict.winner;
+    final int? leader = result.leader;
+    if (leader == null) {
+      return LabHeadline(
+        icon: Icons.drag_handle,
+        color: done ? context.appColors.info : lab,
+        title: done ? 'No clear best' : 'Level so far',
+        body: 'The best ones have hit as many after $putts.',
+      );
+    }
+    final String name = e.options[leader].name;
+    final String sure =
+        '${labChance(result.chances[leader])} sure after $putts';
+    return done
+        ? LabHeadline(
+            icon: Icons.emoji_events,
+            color: context.appColors.success,
+            title: '$name is your best',
+            body: '$sure from ${_distances(e)}.${_guessed(e, leader)}',
+          )
+        : LabHeadline(
+            icon: Icons.hourglass_top,
+            color: lab,
+            title: '$name is ahead',
+            body: '$sure. Another option could still turn out best.',
+          );
   }
 
-  String _guessed(LabExperiment e, int answer) => switch (e.guess) {
-    null || -1 => '',
-    final int guess when guess == answer => ' You guessed right!',
-    LabExperiment.guessedNone => ' You guessed no difference.',
-    final int guess => ' You guessed ${e.options[guess].name}.',
-  };
+  String _guessed(LabExperiment e, int answer) {
+    final int? guess = e.guess;
+    if (guess == null || guess < 0) return '';
+    if (guess == answer) return ' You guessed right!';
+    return guess >= e.guessedNone
+        ? ' You guessed no difference.'
+        : ' You guessed ${e.options[guess].name}.';
+  }
 
-  Widget _result(LabExperiment e, LabResult result) {
-    final List<LabResult> race = LabResult.race(e.current);
+  /// Hits, and the chance of being the best, for every option.
+  Widget _chances(LabExperiment e, LabResult result) {
+    final double column = MediaQuery.textScalerOf(context)
+        .scale(64)
+        .clamp(64, 84);
+    Widget right(Widget child) => SizedBox(
+      width: column,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerRight,
+        child: child,
+      ),
+    );
     return LabCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: context.appSpacing.verticalSm,
         children: [
-          for (int o = 0; o < 2; o++)
+          Row(
+            children: [
+              Expanded(child: AppText.label('Option')),
+              right(AppText.label('Hits')),
+              right(AppText.label('Chance')),
+            ],
+          ),
+          for (final int o in result.ranking) ...[
+            const VerticalGap.small(),
             Row(
               children: [
                 LabOptionBadge(o),
@@ -392,18 +457,60 @@ class _ExperimentScreenState extends State<ExperimentScreen>
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                const HorizontalGap.small(),
-                AppText.bodySmall('${result.hits[o]} / ${result.putts[o]}'),
-                const HorizontalGap.medium(),
-                AppText.heading2(labPercent(result.rate(o))),
+                right(
+                  AppText.bodySmall('${result.hits[o]} / ${result.putts[o]}'),
+                ),
+                right(
+                  AppText.body(
+                    labChance(result.chances[o]),
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
               ],
             ),
-          if (race.length > 1)
-            RaceChart(
-              race: race,
-              names: [for (final LabOption o in e.options) o.name],
-              shown: _race,
+            const VerticalGap.tiny(),
+            ExcludeSemantics(
+              child: LinearProgressIndicator(
+                value: result.chances[o],
+                minHeight: 8,
+                color: labOptionColor(context, o),
+                backgroundColor: context.appColors.textMuted.withValues(
+                  alpha: 0.2,
+                ),
+                borderRadius: BorderRadius.circular(
+                  context.appDimensions.radiusCard,
+                ),
+              ),
             ),
+          ],
+          const VerticalGap.medium(),
+          AppText.bodySmall(
+            'The bar is the chance of being your best option.',
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// How the hit rates have moved. Null with too few putts to draw.
+  Widget? _raceCard(LabExperiment e) {
+    final List<LabResult> race = LabResult.race(
+      e.current,
+      options: e.options.length,
+    );
+    if (race.length < 2) return null;
+    return LabCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: context.appSpacing.verticalSm,
+        children: [
+          AppText.body('Hit rate so far', fontWeight: FontWeight.bold),
+          RaceChart(
+            race: race,
+            names: [for (final LabOption o in e.options) o.name],
+            shown: _race,
+          ),
           Row(
             children: [
               Expanded(
@@ -411,13 +518,12 @@ class _ExperimentScreenState extends State<ExperimentScreen>
                   '${e.order.label}, ${labCount(e.current.length, 'session')}',
                 ),
               ),
-              if (race.length > 1)
-                AppButton.text(
-                  label: 'Replay',
-                  icon: Icons.replay,
-                  size: AppButtonSize.compact,
-                  onPressed: _replay,
-                ),
+              AppButton.text(
+                label: 'Replay',
+                icon: Icons.replay,
+                size: AppButtonSize.compact,
+                onPressed: _replay,
+              ),
             ],
           ),
         ],
@@ -437,7 +543,7 @@ class _ExperimentScreenState extends State<ExperimentScreen>
       buttons: [
         AppButton.outlined(
           label: 'No difference',
-          onPressed: () => open(LabExperiment.guessedNone),
+          onPressed: () => open(e.guessedNone),
         ),
         AppButton.text(label: 'Just show me', onPressed: () => open(-1)),
       ],
@@ -451,29 +557,31 @@ class _ExperimentScreenState extends State<ExperimentScreen>
               '${labCount(e.current.length, 'session')}. What is your guess?',
         ),
         const VerticalGap.medium(),
-        Row(
-          spacing: context.appSpacing.verticalSm,
+        GridView.extent(
+          maxCrossAxisExtent: 260,
+          childAspectRatio: 1.8,
+          mainAxisSpacing: context.appSpacing.verticalSm,
+          crossAxisSpacing: context.appSpacing.verticalSm,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
           children: [
-            for (int o = 0; o < 2; o++)
-              Expanded(
-                child: Material(
-                  color: labOptionColor(context, o),
-                  borderRadius: BorderRadius.circular(
-                    context.appDimensions.radiusCard,
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    onTap: () => open(o),
-                    child: Container(
-                      height: 96,
-                      alignment: Alignment.center,
-                      padding: context.appDimensions.paddingCard,
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: AppText.heading1(
-                          e.options[o].name,
-                          color: onLabOptionColor(context, o),
-                        ),
+            for (int o = 0; o < e.options.length; o++)
+              Material(
+                color: labOptionColor(context, o),
+                borderRadius: BorderRadius.circular(
+                  context.appDimensions.radiusCard,
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () => open(o),
+                  child: Container(
+                    alignment: Alignment.center,
+                    padding: context.appDimensions.paddingCard,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: AppText.heading1(
+                        e.options[o].name,
+                        color: onLabOptionColor(context, o),
                       ),
                     ),
                   ),
@@ -537,14 +645,14 @@ class _ByDistance extends StatelessWidget {
               AppText.bodySmall('Trend, not proven'),
             ],
           ),
-          for (final int d in experiment.distances) _row(d, ladder[d]),
+          for (final int d in experiment.distances) _row(context, d, ladder[d]),
         ],
       ),
     );
   }
 
-  Widget _row(int distance, String label) {
-    final LabResult at = LabResult([
+  Widget _row(BuildContext context, int distance, String label) {
+    final LabResult at = LabResult(options: experiment.options.length, [
       for (final LabSession s in experiment.current)
         s.copyWith(
           sets: [
@@ -554,14 +662,30 @@ class _ByDistance extends StatelessWidget {
         ),
     ]);
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(child: AppText.body(label, fontWeight: FontWeight.w600)),
-        for (int o = 0; o < 2; o++) ...[
-          const HorizontalGap.medium(),
-          LabOptionBadge(o, size: 20),
-          const HorizontalGap.small(),
-          AppText.body(at.putts[o] == 0 ? '-' : labPercent(at.rate(o))),
-        ],
+        AppText.body(label, fontWeight: FontWeight.w600),
+        const HorizontalGap.medium(),
+        Expanded(
+          child: Wrap(
+            alignment: WrapAlignment.end,
+            spacing: context.appSpacing.verticalMd,
+            runSpacing: context.appSpacing.verticalXs,
+            children: [
+              for (int o = 0; o < at.options; o++)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    LabOptionBadge(o, size: 20),
+                    const HorizontalGap.small(),
+                    AppText.body(
+                      at.putts[o] == 0 ? '-' : labPercent(at.rate(o)),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+        ),
       ],
     );
   }
@@ -579,8 +703,11 @@ class _EarlierRuns extends StatelessWidget {
   Widget build(BuildContext context) {
     final List<Widget> runs = [
       for (int run = experiment.run - 1; run > 0; run--)
-        if (LabResult(experiment.sessionsOf(run)) case final LabResult r
-            when r.totalPutts > 0)
+        if (LabResult(
+              experiment.sessionsOf(run),
+              options: experiment.options.length,
+            )
+            case final LabResult r when r.totalPutts > 0)
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -591,7 +718,7 @@ class _EarlierRuns extends StatelessWidget {
               AppText.bodySmall(
                 [
                   if (!sealed)
-                    for (int o = 0; o < 2; o++)
+                    for (int o = 0; o < r.options; o++)
                       '${experiment.options[o].name} ${labPercent(r.rate(o))}',
                   labCount(r.totalPutts, 'putt'),
                 ].join(', '),

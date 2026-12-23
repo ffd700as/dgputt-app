@@ -104,11 +104,11 @@ class _PuttingLabScreenState extends State<PuttingLabScreen> {
 
   Widget _content(PuttingLabProvider lab) {
     final List<(LabExperiment, LabResult)> all = [
-      for (final LabExperiment e in lab.experiments) (e, LabResult(e.current)),
+      for (final LabExperiment e in lab.experiments) (e, LabResult.of(e)),
     ];
     // A sealed answer is not finished until the player has opened it.
     bool finished((LabExperiment, LabResult) e) =>
-        e.$2.verdict != LabVerdict.open && !(e.$1.sealed && e.$1.guess == null);
+        (e.$1.finished || e.$2.verdict != LabVerdict.open) && !e.$1.isUnopened;
 
     return LabPage(
       buttons: [
@@ -332,32 +332,33 @@ class _ExperimentCard extends StatelessWidget {
     final colors = context.appColors;
     final Color lab = context.gameColors.puttingLab;
     final List<String> ladder = context.watch<SettingsProvider>().dst;
+    final bool open = result.verdict == LabVerdict.open;
+    final String? leader = switch (result.leader) {
+      final int o => experiment.options[o].name,
+      null => null,
+    };
     final (
       IconData icon,
       Color color,
       String status,
-    ) = switch (result.verdict) {
-      LabVerdict.open => (
-        Icons.hourglass_top,
-        lab,
-        result.putts[0] < LabResult.minPutts ? 'Just started' : 'Not clear yet',
-      ),
-      _ when experiment.sealed && experiment.guess == null => (
-        Icons.science,
-        lab,
-        'The answer is in',
-      ),
-      LabVerdict.winner => (
-        Icons.emoji_events,
-        colors.success,
-        '${experiment.options[result.leader!].name} is better',
-      ),
-      LabVerdict.noDifference => (
-        Icons.drag_handle,
-        colors.info,
-        'No real difference',
-      ),
-    };
+    ) = experiment.isUnopened && !open
+        ? (Icons.science, lab, 'The answer is in')
+        : result.verdict == LabVerdict.noDifference
+        ? (Icons.drag_handle, colors.info, 'No real difference')
+        : leader != null && (experiment.finished || !open)
+        ? (Icons.emoji_events, colors.success, '$leader is your best')
+        : (
+            Icons.hourglass_top,
+            lab,
+            experiment.isUnopened
+                ? 'Results are sealed'
+                : !result.hasAll
+                ? 'Just started'
+                : leader == null
+                ? 'Level so far'
+                : '$leader is ahead, '
+                      '${labChance(result.chances[result.leader!])} sure',
+          );
     return _LabItemCard(
       title: experiment.title,
       details: [
@@ -365,7 +366,7 @@ class _ExperimentCard extends StatelessWidget {
         for (final int d in experiment.distances) ladder[d],
         labCount(result.totalPutts, 'putt'),
       ].join(', '),
-      progress: result.verdict == LabVerdict.open ? result.progress : null,
+      progress: open && !experiment.finished ? result.progress : null,
       icon: icon,
       color: color,
       status: status,

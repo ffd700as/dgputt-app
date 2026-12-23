@@ -378,7 +378,7 @@ class _ExperimentSetupScreenState extends State<ExperimentSetupScreen> {
             decoration: InputDecoration(
               isDense: true,
               counterText: '',
-              hintText: 'Option ${'AB'[i]}',
+              hintText: 'Option ${labLetters[i]}',
             ),
           ),
         ),
@@ -492,7 +492,7 @@ class _ExperimentSetupScreenState extends State<ExperimentSetupScreen> {
                       ],
                     ),
                   ),
-                  LabPattern(_order.example),
+                  LabPattern(_order.example(2)),
                   const HorizontalGap.tiny(),
                   Icon(Icons.chevron_right, color: context.appColors.textMuted),
                 ],

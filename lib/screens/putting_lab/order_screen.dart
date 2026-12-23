@@ -7,11 +7,14 @@ import 'package:dgputt/screens/putting_lab/widgets/lab_widgets.dart';
 import 'package:dgputt/screens/putting_lab/widgets/putting_lab_app_bar.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Picks how the two options take turns. Pops with the choice.
+/// Picks how the options take turns. Pops with the choice.
 class OrderScreen extends StatelessWidget {
-  const OrderScreen({super.key, required this.selected});
+  const OrderScreen({super.key, required this.selected, this.options = 2});
 
   final LabOrder selected;
+
+  /// How many there are.
+  final int options;
 
   @override
   Widget build(BuildContext context) {
@@ -56,7 +59,7 @@ class OrderScreen extends StatelessWidget {
               ),
             ),
             const HorizontalGap.small(),
-            LabPattern(order.example),
+            LabPattern(order.example(options)),
           ],
         ),
       ),

@@ -12,7 +12,7 @@ import 'package:dgputt/providers/setting_provider.dart';
 import 'package:dgputt/screens/putting_lab/battle_screen.dart';
 import 'package:dgputt/screens/putting_lab/experiment_setup_screen.dart';
 import 'package:dgputt/screens/putting_lab/widgets/battle_names.dart';
-import 'package:dgputt/screens/putting_lab/widgets/battle_share_card.dart';
+import 'package:dgputt/screens/putting_lab/widgets/lab_share_card.dart';
 import 'package:dgputt/screens/putting_lab/widgets/putting_lab_app_bar.dart';
 import 'package:dgputt/services/countries/countries.dart';
 import 'package:dgputt/services/putting_lab/putter_battle.dart';
@@ -90,12 +90,18 @@ class _BattleResultScreenState extends State<BattleResultScreen> {
   /// Nothing is shared until the player picks where to.
   void _share(String distance) => ShareSheet.forCard(
     context,
-    card: BattleShareCard(
-      standings: widget.record.standings,
+    card: LabShareCard(
       title: widget.record.parameter.battleTitle,
-      entries: widget.entries,
-      rounds: widget.record.rounds,
-      distance: distance,
+      subtitle: 'Hits out of ${widget.record.rounds} from $distance',
+      rows: [
+        for (final BattleStanding s in widget.record.standings)
+          (
+            entry: widget.entries[s.putterId]!,
+            place: s.place,
+            part: s.hits / widget.record.rounds,
+            value: '${s.hits}',
+          ),
+      ],
       date: DateTime.fromMillisecondsSinceEpoch(widget.record.finishedAt),
       flag: getCountryFlag(context.read<ProfileProvider>().country ?? ''),
     ),

@@ -414,8 +414,7 @@ describe("RTDB Putting Lab", () => {
   });
   const experiment = {
     parameter: "putter",
-    a: { name: "Luna", putter: "p1" },
-    b: { name: "Aviar", putter: "p2" },
+    options: [{ name: "Luna", putter: "p1" }, { name: "Aviar", putter: "p2" }],
     distances: [4, 6],
     puttsPerSet: 5,
     order: "balancedSets",
@@ -447,14 +446,21 @@ describe("RTDB Putting Lab", () => {
   });
   it("an experiment and its sessions must make sense", async () => {
     const e = db("alice").ref("_puttLab/alice/experiments/e1");
-    await assertFails(e.set({ ...experiment, a: { name: "" } }));
+    const spin = { name: "Spin" };
+    await assertSucceeds(e.set({ ...experiment, finished: true, options: Array(10).fill(spin) }));
+    await assertFails(e.set({ ...experiment, options: Array(11).fill(spin) }));
+    await assertFails(e.set({ ...experiment, options: [spin] }));
+    await assertFails(e.set({ ...experiment, options: [spin, { name: "" }] }));
+    await assertFails(e.set({ ...experiment, options: [spin, { ...spin, extra: 1 }] }));
+    await assertFails(e.set({ ...experiment, finished: "yes" }));
     await assertFails(e.set({ ...experiment, distances: [4, 5, 6, 7] }));
     await assertFails(e.set({ ...experiment, distances: [12] }));
     await assertFails(e.set({ ...experiment, puttsPerSet: 11 }));
     await assertFails(e.set({ ...experiment, extra: 1 }));
     const s = db("alice").ref("_puttLab/alice/sessions/e1/s1");
     await assertFails(s.set({ ...session, hits: [6, 0, 3, 4] }));
-    await assertFails(s.set({ ...session, options: "ABC" }));
+    await assertFails(s.set({ ...session, options: "ABCK" }));
+    await assertSucceeds(s.set({ ...session, options: "ABCJ" }));
     await assertFails(s.set({ ...session, extra: 1 }));
     // Several at once could skip the checks above.
     await assertFails(db("alice").ref("_puttLab/alice/sessions/e1").set({ s1: { hits: [99] } }));

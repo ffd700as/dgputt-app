@@ -108,6 +108,8 @@ void main() {
   Map saved() =>
       (database.read('_puttLab/me/experiments')! as Map).values.last as Map;
 
+  Object? option(int i) => ((saved()['options'] as List)[i] as Map)['name'];
+
   testWidgets('from a new experiment to a winner that is saved', (
     tester,
   ) async {
@@ -139,7 +141,7 @@ void main() {
     await tap(tester, 'Made');
     await tap(tester, 'See the answer');
 
-    expect(find.text('Luna is better'), findsOneWidget);
+    expect(find.text('Luna is your best'), findsOneWidget);
     expect(find.text('50 / 50'), findsOneWidget);
     expect(find.text('20 / 50'), findsOneWidget);
     expect(find.byType(RaceChart), findsOneWidget);
@@ -164,7 +166,7 @@ void main() {
     await tap(tester, '4');
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
-    expect(find.text('Not clear yet'), findsOneWidget);
+    expect(find.text('Just started'), findsOneWidget);
     expect(database.read('_dgputt2'), isNull);
     await tap(tester, 'Keep putting');
     expect(find.text('Set 2. Putt with'), findsOneWidget);
@@ -228,8 +230,8 @@ void main() {
     await tap(tester, 'Add');
     await tap(tester, 'Done, 2 putters');
     await tap(tester, 'Start putting');
-    expect((saved()['a'] as Map)['name'], 'Envy');
-    expect((saved()['b'] as Map)['name'], 'Garage special');
+    expect(option(0), 'Envy');
+    expect(option(1), 'Garage special');
   });
 
   testWidgets('recommends the distance they hit about 65% from', (
@@ -267,7 +269,7 @@ void main() {
     expect(find.text('One leg'), findsNothing);
     await tap(tester, 'Granny');
     await tap(tester, 'Start putting');
-    expect((saved()['b'] as Map)['name'], 'Granny');
+    expect(option(1), 'Granny');
   });
 
   testWidgets('typed options must be two different things', (tester) async {
@@ -281,7 +283,7 @@ void main() {
     await tester.enterText(find.byType(TextField).last, 'Podcast');
     await tester.pumpAndSettle();
     await tap(tester, 'Start putting');
-    expect((saved()['b'] as Map)['name'], 'Podcast');
+    expect(option(1), 'Podcast');
   });
 
   testWidgets('up to three distances, never the same twice', (tester) async {
@@ -311,9 +313,9 @@ void main() {
     }
     await tap(tester, 'See the answer');
     expect(find.textContaining('What is your guess?'), findsOneWidget);
-    expect(find.text('Luna is better'), findsNothing);
+    expect(find.text('Luna is your best'), findsNothing);
     await tap(tester, 'Aviar');
-    expect(find.text('Luna is better'), findsOneWidget);
+    expect(find.text('Luna is your best'), findsOneWidget);
     expect(find.textContaining('You guessed Aviar.'), findsOneWidget);
     expect(saved()['guess'], 1);
   });
@@ -322,10 +324,60 @@ void main() {
     store('e1', sealed: true, a: 5, b: 1);
     await open(tester);
     expect(find.text('The answer is in'), findsOneWidget);
-    expect(find.textContaining('is better'), findsNothing);
+    expect(find.textContaining('your best'), findsNothing);
     await tap(tester, 'Finished');
     expect(find.text('The answer is in'), findsNothing);
     expect(find.textContaining('show here'), findsOneWidget);
+  });
+
+  testWidgets('the player decides when the answer is good enough', (
+    tester,
+  ) async {
+    store('e1', order: LabOrder.alternatingSets);
+    await open(tester);
+    expect(find.text('Luna is ahead, 91% sure'), findsOneWidget);
+    await tap(tester, 'Luna or Aviar');
+    expect(
+      find.text(
+        '91% sure after 100 putts. Another option could still turn out best.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('40 / 50'), findsOneWidget);
+    expect(find.text('9%'), findsOneWidget);
+    await tap(tester, 'Finish with this answer');
+    expect(find.text('Luna is your best'), findsOneWidget);
+    expect(find.text('91% sure after 100 putts from 8m.'), findsOneWidget);
+    expect(saved()['finished'], isTrue);
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(find.text('Luna or Aviar'), findsNothing);
+    await tap(tester, 'Finished');
+    await tap(tester, 'Luna is your best');
+
+    // And can always change their mind.
+    await tap(tester, 'Putt more');
+    expect(find.text('Set 21. Putt with'), findsOneWidget);
+    expect(saved()['finished'], isNull);
+    await tap(tester, '3');
+    await tap(tester, 'Finish');
+    expect(find.text('Luna is ahead'), findsOneWidget);
+  });
+
+  testWidgets('a clear answer does not stop anyone from putting more', (
+    tester,
+  ) async {
+    store('e1', a: 5, b: 1);
+    await open(tester);
+    await tap(tester, 'Finished');
+    await tap(tester, 'Luna or Aviar');
+    expect(find.text('>99%'), findsOneWidget);
+    await tap(tester, 'Putt more');
+    for (int i = 0; i < 2; i++) {
+      await tap(tester, '3');
+    }
+    expect(find.text('The answer is in'), findsNothing);
+    expect(find.text('Set 23. Putt with'), findsOneWidget);
   });
 
   testWidgets('the seal can be broken', (tester) async {

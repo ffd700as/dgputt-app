@@ -8,6 +8,13 @@ import 'package:material_ui/material_ui.dart';
 /// `78%`.
 String labPercent(double rate) => '${(100 * rate).round()}%';
 
+/// A chance, never told as certain: `82%`, or `<1%` and `>99%` at the ends.
+String labChance(double chance) => chance < 0.01
+    ? '<1%'
+    : chance > 0.99
+    ? '>99%'
+    : labPercent(chance);
+
 /// `1 putt`, `2 putts`.
 String labCount(int count, String noun) =>
     '$count $noun${count == 1 ? '' : 's'}';

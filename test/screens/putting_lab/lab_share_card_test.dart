@@ -2,8 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dgputt/models/putter.dart';
-import 'package:dgputt/screens/putting_lab/widgets/battle_share_card.dart';
-import 'package:dgputt/services/putting_lab/putter_battle.dart';
+import 'package:dgputt/screens/putting_lab/widgets/lab_share_card.dart';
 import 'package:dgputt/services/putting_lab/putting_lab_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -40,25 +39,23 @@ void main() {
     final List<Putter> putters = await service.fetchPutters(
       await service.fetchCatalog(),
     );
-    final List<BattleStanding> standings = [
-      for (final (int i, (_, _, int hits)) in result.indexed)
-        (
-          putterId: 'p$i',
-          hits: hits,
-          place: 1 + result.where((r) => r.$3 > hits).length,
-        ),
-    ];
     await pumpLab(
       tester,
       database: database,
       home: Scaffold(
         body: Center(
-          child: BattleShareCard(
-            standings: standings,
+          child: LabShareCard(
             title: 'Putter battle',
-            entries: {for (final Putter p in putters) p.id: p},
-            rounds: 20,
-            distance: '8m',
+            subtitle: 'Hits out of 20 from 8m',
+            rows: [
+              for (final (int i, (_, _, int hits)) in result.indexed)
+                (
+                  entry: putters[i],
+                  place: 1 + result.where((r) => r.$3 > hits).length,
+                  part: hits / 20,
+                  value: '$hits',
+                ),
+            ],
             date: DateTime(2026, 12, 23),
             flag: '🇳🇴',
           ),

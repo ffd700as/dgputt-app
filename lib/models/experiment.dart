@@ -27,7 +27,7 @@ enum LabParameter {
   String get battleTitle =>
       this == LabParameter.other ? 'Battle' : '$label battle';
 
-  /// What the two options start as when the player types them.
+  /// What the options start as when the player types them.
   final List<String> suggestions;
 
   /// Fixed options to pick from; empty when they are putters or typed.
@@ -45,33 +45,42 @@ enum LabParameter {
   );
 }
 
-/// Which option is next. Every order is made of blocks with as many of A as of
-/// B, all from the same distance, so the comparison stays fair.
+/// Names the options: A, B, C and so on.
+const String labLetters = 'ABCDEFGHIJ';
+
+/// Which option is next. Every order is made of blocks with as many sets of
+/// each option, all from the same distance, so the comparison stays fair.
 enum LabOrder {
-  balancedSets(
-    'Balanced',
-    'Neither always goes first. Best for most tests.',
-    'ABBA',
-  ),
-  alternatingSets('Alternating', 'Switch after every set.', 'ABAB'),
+  balancedSets('Balanced', 'None always goes first. Best for most tests.'),
+  alternatingSets('Alternating', 'The same round again and again.'),
   randomSets(
     'Random',
     'The strictest test. For things that are quick to switch.',
-    '??',
   ),
   oneAtATime(
-    'All A, then all B',
+    'One at a time',
     '50 putts with each at a time. Less reliable. Use it for warm or cold.',
-    'AABB',
   );
 
-  const LabOrder(this.label, this.description, this.example);
+  const LabOrder(this.label, this.description);
 
   final String label;
   final String description;
 
-  /// `?` stands for either.
-  final String example;
+  /// How it goes with this many options, like `ABBA`. `?` stands for any, and
+  /// `…` for the ones there is no room for.
+  String example(int options) {
+    final int shown = options.clamp(2, 3);
+    final String more = options > shown ? '…' : '';
+    final String round = labLetters.substring(0, shown);
+    return switch (this) {
+      balancedSets => '$round$more${round.split('').reversed.join()}',
+      alternatingSets => options == 2 ? '$round$round' : '$round$more',
+      randomSets => '${'?' * shown}$more',
+      oneAtATime =>
+        '${[for (final String l in round.split('')) l * 2].join()}$more',
+    };
+  }
 
   bool get isRandom => this == randomSets;
 
@@ -81,7 +90,7 @@ enum LabOrder {
   );
 }
 
-/// One of the two things compared.
+/// One of the things compared.
 class LabOption {
   const LabOption(this.name, {this.putterId});
 
@@ -142,7 +151,7 @@ class LabSession {
       sets: [
         for (int i = 0; i < hits.length; i++)
           (
-            option: options[i] == 'A' ? 0 : 1,
+            option: labLetters.indexOf(options[i]).clamp(0, 9),
             distanceIndex: distances[i],
             hits: hits[i],
           ),
@@ -155,7 +164,7 @@ class LabSession {
     'startedAt': startedAt,
     'finishedAt': finishedAt,
     'puttsPerSet': puttsPerSet,
-    'options': [for (final LabSet s in sets) 'AB'[s.option]].join(),
+    'options': [for (final LabSet s in sets) labLetters[s.option]].join(),
     'distances': [for (final LabSet s in sets) s.distanceIndex],
     'hits': [for (final LabSet s in sets) s.hits],
     if (counted) 'counted': true,
@@ -179,7 +188,7 @@ int _int(Object? value) => (value as num?)?.toInt() ?? 0;
 List<int> _ints(Object? node) =>
     node is List ? [for (final Object? v in node) _int(v)] : const [];
 
-/// A question about the player's putting: which of two options hits more.
+/// A question about the player's putting: which of the options hits more.
 class LabExperiment {
   const LabExperiment({
     required this.id,
@@ -193,8 +202,12 @@ class LabExperiment {
     this.countInProgress = true,
     this.run = 1,
     this.guess,
+    this.finished = false,
     this.sessions = const [],
   });
+
+  static const int minOptions = 2;
+  static const int maxOptions = 10;
 
   static const int maxDistances = 3;
   static const int minPuttsPerSet = 1;
@@ -203,13 +216,13 @@ class LabExperiment {
   /// [LabOrder.oneAtATime] switches after this many putts.
   static const int _puttsAtATime = 50;
 
-  /// A guess of "no difference".
-  static const int guessedNone = 2;
+  /// A guess of "no difference", the number after the last option.
+  int get guessedNone => options.length;
 
   final String id;
   final LabParameter parameter;
 
-  /// A and B.
+  /// Two to ten: A, B and so on.
   final List<LabOption> options;
 
   /// Indexes into the distance ladder.
@@ -227,15 +240,27 @@ class LabExperiment {
   /// [guessedNone], or -1 for no guess. Null while it is unopened.
   final int? guess;
 
+  /// The player is satisfied with the answer as it stands.
+  final bool finished;
+
   /// Every session of every run, oldest first.
   final List<LabSession> sessions;
 
-  String get title => '${options[0].name} or ${options[1].name}';
+  String get title => switch (options.length) {
+    > 3 =>
+      '${options[0].name}, ${options[1].name} and ${options.length - 2} more',
+    _ =>
+      '${[for (final LabOption o in options.take(options.length - 1)) o.name].join(', ')}'
+          ' or ${options.last.name}',
+  };
 
   /// What the setup starts with. Players own one of each putter, so they throw
-  /// both and fetch them together. A stance can take a whole stack.
+  /// all and fetch them together. A stance can take a whole stack.
   static int usualPuttsPerSet(LabParameter parameter) =>
       parameter == LabParameter.putter ? 1 : 5;
+
+  /// Sealed, and the player has not seen the answer.
+  bool get isUnopened => sealed && guess == null;
 
   /// Scored as made or missed.
   bool get byPutt => puttsPerSet == 1;
@@ -250,26 +275,45 @@ class LabExperiment {
   /// The option and distance of set number [index] of this run, from 0. Always
   /// the same for the same set, so undo and a new session just carry on.
   ({int option, int distanceIndex}) plan(int index) {
-    final int half = switch (order) {
+    final int count = options.length;
+    // Sets with each option in a block.
+    final int each = switch (order) {
       LabOrder.alternatingSets => 1,
-      LabOrder.randomSets when _inPairs => 1,
+      LabOrder.randomSets when _byRound => 1,
       LabOrder.oneAtATime => (_puttsAtATime / puttsPerSet).ceil(),
       _ => 2,
     };
-    final int block = index ~/ (2 * half);
-    final int at = index % (2 * half);
+    final int block = index ~/ (count * each);
+    final int at = index % (count * each);
     final int option = switch (order) {
-      LabOrder.balancedSets => const [0, 1, 1, 0][at],
-      LabOrder.randomSets when _inPairs => (at + _seed('$id/$run/$block')) % 2,
-      LabOrder.randomSets =>
+      LabOrder.balancedSets => at < count ? at : 2 * count - 1 - at,
+      LabOrder.randomSets when count == 2 && _byRound =>
+        (at + _seed('$id/$run/$block')) % 2,
+      LabOrder.randomSets when count == 2 =>
         _shuffles[_seed('$id/$run/$block') % _shuffles.length][at],
-      _ => at ~/ half,
+      LabOrder.randomSets => _shuffled(count, '$id/$run/$block')[at],
+      _ => at ~/ each,
     };
     return (option: option, distanceIndex: distances[block % distances.length]);
   }
 
-  /// With one of each putter, both are thrown before either comes back.
-  bool get _inPairs => parameter == LabParameter.putter && byPutt;
+  /// Whether random takes every option once before any comes back. With one of
+  /// each putter all are thrown first, and with many options a longer wait
+  /// would leave one out for too long.
+  bool get _byRound =>
+      options.length > 2 || (parameter == LabParameter.putter && byPutt);
+
+  /// All options in a random order, always the same for the same [seed].
+  static List<int> _shuffled(int count, String seed) {
+    final List<int> all = [for (int i = 0; i < count; i++) i];
+    for (int i = count - 1; i > 0; i--) {
+      final int j = _seed('$seed/$i') % (i + 1);
+      final int moved = all[i];
+      all[i] = all[j];
+      all[j] = moved;
+    }
+    return all;
+  }
 
   /// Every way to put two of A and two of B in a row.
   static const List<List<int>> _shuffles = [
@@ -294,11 +338,23 @@ class LabExperiment {
   static LabExperiment? fromJson(String id, Object? json, Object? sessions) {
     if (json is! Map) return null;
     final List<int> distances = _ints(json['distances']);
-    if (distances.isEmpty) return null;
+    // The first experiments had two options, saved as a and b.
+    final List<LabOption> options = [
+      for (final Object? option in switch (json['options']) {
+        final List<Object?> all => all,
+        _ => [json['a'], json['b']],
+      })
+        LabOption.fromJson(option),
+    ];
+    if (distances.isEmpty ||
+        options.length < minOptions ||
+        options.length > maxOptions) {
+      return null;
+    }
     return LabExperiment(
       id: id,
       parameter: LabParameter.parse(json['parameter']),
-      options: [LabOption.fromJson(json['a']), LabOption.fromJson(json['b'])],
+      options: options,
       distances: distances,
       puttsPerSet: _int(json['puttsPerSet']).clamp(1, maxPuttsPerSet),
       order: LabOrder.parse(json['order']),
@@ -307,6 +363,7 @@ class LabExperiment {
       countInProgress: json['countInProgress'] == true,
       run: _int(json['run']),
       guess: (json['guess'] as num?)?.toInt(),
+      finished: json['finished'] == true,
       sessions: [
         if (sessions is Map)
           for (final MapEntry<Object?, Object?> e in sessions.entries)
@@ -318,8 +375,7 @@ class LabExperiment {
   /// Without the sessions, which are stored on their own.
   Map<String, Object?> toJson() => {
     'parameter': parameter.name,
-    'a': options[0].toJson(),
-    'b': options[1].toJson(),
+    'options': [for (final LabOption o in options) o.toJson()],
     'distances': distances,
     'puttsPerSet': puttsPerSet,
     'order': order.name,
@@ -328,27 +384,36 @@ class LabExperiment {
     'countInProgress': countInProgress,
     'run': run,
     'guess': ?guess,
+    if (finished) 'finished': true,
   };
 
   LabExperiment copyWith({
     List<LabSession>? sessions,
     bool? sealed,
     int? guess,
+    bool? finished,
   }) => _with(
     sessions: sessions ?? this.sessions,
     sealed: sealed ?? this.sealed,
     guess: guess ?? this.guess,
+    finished: finished ?? this.finished,
     run: run,
   );
 
   /// The same setup from zero. Sessions of earlier runs are kept.
-  LabExperiment nextRun() =>
-      _with(sessions: sessions, sealed: sealed, guess: null, run: run + 1);
+  LabExperiment nextRun() => _with(
+    sessions: sessions,
+    sealed: sealed,
+    guess: null,
+    finished: false,
+    run: run + 1,
+  );
 
   LabExperiment _with({
     required List<LabSession> sessions,
     required bool sealed,
     required int? guess,
+    required bool finished,
     required int run,
   }) => LabExperiment(
     id: id,
@@ -362,6 +427,7 @@ class LabExperiment {
     countInProgress: countInProgress,
     run: run,
     guess: guess,
+    finished: finished,
     sessions: sessions,
   );
 }
