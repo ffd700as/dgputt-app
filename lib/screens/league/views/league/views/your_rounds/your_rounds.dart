@@ -14,6 +14,7 @@ import 'package:dgputt/screens/league/views/league/views/your_rounds/components/
 import 'package:dgputt/screens/league/views/league/views/your_rounds/components/compare_button.dart';
 import 'package:dgputt/screens/league/views/league/views/your_rounds/components/compare_sheet.dart';
 import 'package:dgputt/screens/league/views/league/views/your_rounds/components/hits_per_distance_chart.dart';
+import 'package:dgputt/screens/league/views/league/views/your_rounds/components/stats_locked.dart';
 import 'package:dgputt/screens/league/views/league/views/your_rounds/components/stats_summary.dart';
 import 'package:dgputt/screens/league/views/league/views/your_rounds/components/stormputt_progress_chart.dart';
 import 'package:dgputt/screens/league/views/league/views/your_rounds/components/stormputt_score_histogram.dart';
@@ -24,12 +25,14 @@ import 'package:provider/provider.dart';
 
 class YourRounds extends StatelessWidget {
   final String user;
+  final bool hasAccess;
   final String? seasonFilter;
   final StatsFormatFilter? formatFilter;
 
   const YourRounds({
     super.key,
     required this.user,
+    required this.hasAccess,
     this.seasonFilter,
     this.formatFilter,
   });
@@ -46,13 +49,16 @@ class YourRounds extends StatelessWidget {
         seasonFilter: seasonFilter,
         formatFilter: formatFilter,
       ),
-      child: const YourRoundsContent(),
+      child: YourRoundsContent(hasAccess: hasAccess),
     );
   }
 }
 
 class YourRoundsContent extends StatefulWidget {
-  const YourRoundsContent({super.key});
+  const YourRoundsContent({super.key, required this.hasAccess});
+
+  /// Without it only the boxes at the top show.
+  final bool hasAccess;
 
   @override
   State<YourRoundsContent> createState() => _YourRoundsContentState();
@@ -270,7 +276,8 @@ class _YourRoundsContentState extends State<YourRoundsContent>
               selectedFormat: yourRoundsProvider.formatFilter,
               onFormatChanged: yourRoundsProvider.setFormatFilter,
             ),
-            if (yourRoundsProvider.totals.player.hasDistances) ...[
+            if (widget.hasAccess &&
+                yourRoundsProvider.totals.player.hasDistances) ...[
               CompareButton(
                 label: comparison?.label,
                 onTap: () => _openCompare(yourRoundsProvider),
@@ -282,91 +289,90 @@ class _YourRoundsContentState extends State<YourRoundsContent>
               comparison: comparison,
             ),
             const VerticalGap.small(),
-            hasStats
-                ? (cornhole
-                      ? CornholeOpponentsView(
-                          key: ValueKey(
-                            'cornhole-${yourRoundsProvider.seasonFilter ?? 'all'}',
+            if (!hasStats) _emptyRounds(),
+            if (!widget.hasAccess) ...[
+              if (!hasStats) const VerticalGap.medium(),
+              const StatsLocked(),
+            ] else if (hasStats)
+              (cornhole
+                  ? CornholeOpponentsView(
+                      key: ValueKey(
+                        'cornhole-${yourRoundsProvider.seasonFilter ?? 'all'}',
+                      ),
+                      seasonFilter: yourRoundsProvider.seasonFilter,
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (showDistances) ...[
+                          Card(
+                            margin: EdgeInsets.zero,
+                            child: ExpansionTile(
+                              maintainState: true,
+                              initiallyExpanded: true,
+                              title: AppText.heading2('Hits per distance'),
+                              childrenPadding: const EdgeInsets.symmetric(
+                                horizontal: 0.0,
+                                vertical: 0.0,
+                              ),
+                              children: [
+                                HitsPerDistanceChart(
+                                  dst: dstLabels,
+                                  comparison: comparison,
+                                  showTitle: false,
+                                ),
+                              ],
+                            ),
                           ),
-                          seasonFilter: yourRoundsProvider.seasonFilter,
-                        )
-                      : Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            if (showDistances) ...[
-                              Card(
-                                margin: EdgeInsets.zero,
-                                child: ExpansionTile(
-                                  maintainState: true,
-                                  initiallyExpanded: true,
-                                  title: AppText.heading2('Hits per distance'),
-                                  childrenPadding: const EdgeInsets.symmetric(
-                                    horizontal: 0.0,
-                                    vertical: 0.0,
-                                  ),
-                                  children: [
-                                    HitsPerDistanceChart(
-                                      dst: dstLabels,
-                                      comparison: comparison,
-                                      showTitle: false,
-                                    ),
-                                  ],
+                          const VerticalGap.small(),
+                        ],
+                        // One format at a time: scores and points from
+                        // different formats don't share a scale.
+                        if (overall)
+                          AllEvents(events: yourRoundsProvider.playedEvents)
+                        else ...[
+                          if (showProgress) ...[
+                            Card(
+                              margin: EdgeInsets.zero,
+                              child: ExpansionTile(
+                                maintainState: true,
+                                initiallyExpanded: true,
+                                title: AppText.heading2('Progress over time'),
+                                childrenPadding: const EdgeInsets.symmetric(
+                                  horizontal: 0,
+                                  vertical: 0,
                                 ),
+                                children: const [StormputtProgressChart()],
                               ),
-                              const VerticalGap.small(),
-                            ],
-                            // One format at a time: scores and points from
-                            // different formats don't share a scale.
-                            if (overall)
-                              AllEvents(events: yourRoundsProvider.playedEvents)
-                            else ...[
-                              if (showProgress) ...[
-                                Card(
-                                  margin: EdgeInsets.zero,
-                                  child: ExpansionTile(
-                                    maintainState: true,
-                                    initiallyExpanded: true,
-                                    title: AppText.heading2(
-                                      'Progress over time',
-                                    ),
-                                    childrenPadding: const EdgeInsets.symmetric(
-                                      horizontal: 0,
-                                      vertical: 0,
-                                    ),
-                                    children: const [StormputtProgressChart()],
-                                  ),
-                                ),
-                                const VerticalGap.small(),
-                              ],
-                              if (showDistribution) ...[
-                                Card(
-                                  margin: EdgeInsets.zero,
-                                  child: ExpansionTile(
-                                    maintainState: true,
-                                    initiallyExpanded: true,
-                                    title: AppText.heading2(
-                                      'Score distribution',
-                                    ),
-                                    childrenPadding: const EdgeInsets.symmetric(
-                                      horizontal: 0.0,
-                                      vertical: 0.0,
-                                    ),
-                                    children: const [StormputtScoreHistogram()],
-                                  ),
-                                ),
-                                const VerticalGap.small(),
-                              ],
-                              AllRounds(
-                                dst: dstLabels,
-                                initiallyExpanded: _isStationsFormat(
-                                  context,
-                                  yourRoundsProvider,
-                                ),
-                              ),
-                            ],
+                            ),
+                            const VerticalGap.small(),
                           ],
-                        ))
-                : _emptyRounds(),
+                          if (showDistribution) ...[
+                            Card(
+                              margin: EdgeInsets.zero,
+                              child: ExpansionTile(
+                                maintainState: true,
+                                initiallyExpanded: true,
+                                title: AppText.heading2('Score distribution'),
+                                childrenPadding: const EdgeInsets.symmetric(
+                                  horizontal: 0.0,
+                                  vertical: 0.0,
+                                ),
+                                children: const [StormputtScoreHistogram()],
+                              ),
+                            ),
+                            const VerticalGap.small(),
+                          ],
+                          AllRounds(
+                            dst: dstLabels,
+                            initiallyExpanded: _isStationsFormat(
+                              context,
+                              yourRoundsProvider,
+                            ),
+                          ),
+                        ],
+                      ],
+                    )),
           ],
         ),
       ),
