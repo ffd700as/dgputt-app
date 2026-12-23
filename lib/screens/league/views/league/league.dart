@@ -182,7 +182,7 @@ class League extends StatelessWidget {
                 children: [
                   const Events(), // Events tab content
                   const Players(), // Active players this season, by rating
-                  const Leaderboard(), // Leaderboard is free for all users
+                  Leaderboard(currentUid: user), // Free for all users
                   // The boxes at the top are free, the rest is not.
                   YourRoundsTile(
                     user: user,

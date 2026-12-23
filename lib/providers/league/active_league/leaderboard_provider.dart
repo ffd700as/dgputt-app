@@ -6,7 +6,6 @@ import 'package:dgputt/models/league_event_enums.dart';
 import 'package:dgputt/services/data/convert_services.dart';
 import 'package:flutter/foundation.dart';
 import 'package:firebase_database/firebase_database.dart';
-import 'package:dgputt/models/format_config.dart';
 
 enum LeaderboardFormatFilter {
   stormputt,
@@ -135,9 +134,6 @@ class LeaderboardProvider with ChangeNotifier {
         'finished': leagueEvent.finished,
         'divisionsEnabled': leagueEvent.divisionsEnabled,
         'players': playersMap,
-        'ppr': leagueEvent.formatConfig != null
-            ? FormatConfigUtils.totalPuttsOf(leagueEvent.formatConfig)
-            : 0,
       });
     }
 
@@ -223,22 +219,6 @@ class LeaderboardProvider with ChangeNotifier {
       displayNames[uid] = dn;
     });
 
-    // Compute the mode ppr (putts per round) across finished events as representative
-    int representativePpr = 36;
-    if (finishedEventsData.isNotEmpty) {
-      final Map<int, int> freq = {};
-      for (final e in finishedEventsData) {
-        final int p = (e['ppr'] as int?) ?? 0;
-        if (p <= 0) continue;
-        freq[p] = (freq[p] ?? 0) + 1;
-      }
-      if (freq.isNotEmpty) {
-        representativePpr = freq.entries
-            .reduce((a, b) => a.value >= b.value ? a : b)
-            .key;
-      }
-    }
-
     // Null counts every round: no share applies when a single format is picked.
     final int? validRounds = validRoundsShare?.countFor(totalLeagueRounds);
 
@@ -278,33 +258,8 @@ class LeaderboardProvider with ChangeNotifier {
         0,
         (sum, rd) => sum + (rd['hits'] ?? 0),
       );
-      final int totalPutts = validRoundsData.fold(
-        0,
-        (sum, rd) => sum + (rd['putts'] ?? representativePpr),
-      );
       final double avgHits = validRoundsData.isNotEmpty
           ? totalHits / validRoundsData.length
-          : 0;
-      final double avgPercent = totalPutts > 0
-          ? (totalHits / totalPutts) * 100
-          : 0;
-
-      final Map<String, int>? bestRound = validRoundsData.isNotEmpty
-          ? validRoundsData.first
-          : null;
-      final int bestRoundHits = bestRound?['hits'] ?? 0;
-      final int bestRoundPutts = bestRound?['putts'] ?? representativePpr;
-      final double bestRoundPercent = bestRoundPutts > 0
-          ? (bestRoundHits / bestRoundPutts) * 100
-          : 0;
-
-      final Map<String, int>? worstRound = validRoundsData.isNotEmpty
-          ? validRoundsData.last
-          : null;
-      final int worstRoundHits = worstRound?['hits'] ?? 0;
-      final int worstRoundPutts = worstRound?['putts'] ?? representativePpr;
-      final double worstRoundPercent = worstRoundPutts > 0
-          ? (worstRoundHits / worstRoundPutts) * 100
           : 0;
 
       final int totalHitsAll = roundsData.fold(
@@ -324,15 +279,10 @@ class LeaderboardProvider with ChangeNotifier {
       );
 
       playersList.add({
+        'uid': key,
         'player': displayName,
         'isDummy': value['isDummy'],
-        'roundsData': roundsData,
         'avgHits': avgHits,
-        'avgPercent': avgPercent,
-        'bestRoundHits': bestRoundHits,
-        'bestRoundPercent': bestRoundPercent,
-        'worstRoundHits': worstRoundHits,
-        'worstRoundPercent': worstRoundPercent,
         'overallHitPercent': overallHitPercent,
         'pos': 0,
         'bestRounds': totalHits,

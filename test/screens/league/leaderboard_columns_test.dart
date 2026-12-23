@@ -38,7 +38,17 @@ class _Board extends ChangeNotifier implements LeaderboardProvider {
     bool rankByMatchWins = false,
     ValidRoundsShare? validRoundsShare,
   }) async => [
-    {'player': 'Kari', 'matches': 3, 'matchWins': 2, 'points': 40},
+    {
+      'uid': 'kari',
+      'player': 'Kari',
+      'matches': 3,
+      'matchWins': 2,
+      'matchLosses': 1,
+      'points': 40,
+      'events': 4,
+      'eventWins': 1,
+      'hitPct': 61.6,
+    },
   ];
 
   @override
@@ -47,7 +57,15 @@ class _Board extends ChangeNotifier implements LeaderboardProvider {
     String? divisionFilter,
     String? seasonFilter,
     LeaderboardFormatFilter? formatFilter,
-  }) async => const [];
+  }) async => [
+    {
+      'uid': 'kari',
+      'player': 'Kari',
+      'bestRounds': 214,
+      'rounds': 8,
+      'overallHitPercent': 74.3,
+    },
+  ];
 
   @override
   dynamic noSuchMethod(Invocation invocation) => null;
@@ -81,33 +99,36 @@ void main() {
       await t.pumpAndSettle();
     }
 
-    void expectColumns(List<String> there, List<String> gone) {
-      for (final String c in there) {
+    void expectTable(List<String> there) {
+      for (final String c in ['Player', 'Hit %', 'Kari', ...there]) {
         expect(find.text(c), findsOneWidget, reason: c);
       }
-      for (final String c in gone) {
+      const headers = ['Points', 'Score', 'Wins'];
+      for (final String c in headers.where((h) => !there.contains(h))) {
         expect(find.text(c), findsNothing, reason: c);
       }
     }
 
-    const matches = ['MP', 'W', 'L'];
-    const standings = ['H%', 'EP', 'EW', 'Pts'];
+    const standings = ['Points', '40', '4 events · 1 win', '62%'];
 
     expect(find.text('All divisions'), findsOneWidget);
     await pick('All divisions', 'MP40');
     expect(find.text('All divisions'), findsNothing);
 
     // Overall, in a league whose own format is Cornhole.
-    expectColumns(standings, matches);
+    expectTable(standings);
 
     await pick('Overall', 'StormPutt');
     // Nobody played MP40 there, so the choice does not follow along.
     expect(find.text('All divisions'), findsOneWidget);
-    await t.tap(find.text('Standings'));
-    await t.pumpAndSettle();
-    expectColumns(standings, matches);
+    expectTable(['Score', '214', '8 rounds', '74%']);
+    expect(find.byType(ExpansionTile), findsNothing);
 
     await pick('StormPutt', 'Cornhole');
-    expectColumns([...matches, ...standings], const []);
+    expectTable(['Wins', '2', '3 matches · 1 lost', '62%']);
+
+    await t.tap(find.text('Standings'));
+    await t.pumpAndSettle();
+    expectTable(standings);
   });
 }

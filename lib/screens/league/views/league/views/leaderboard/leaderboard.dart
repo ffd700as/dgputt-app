@@ -7,17 +7,18 @@ import 'package:dgputt/models/league_event_enums.dart';
 import 'package:dgputt/providers/league/active_league/active_league_provider.dart';
 import 'package:dgputt/providers/league/active_league/leaderboard_provider.dart';
 import 'package:dgputt/screens/league/views/league/views/leaderboard/components/generate_pdf_button.dart';
-import 'package:dgputt/screens/league/views/league/views/leaderboard/components/player_tile/player_tile.dart';
-import 'package:dgputt/screens/league/views/league/views/leaderboard/components/table_header.dart';
+import 'package:dgputt/screens/league/views/league/views/leaderboard/components/leaderboard_table.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
-import 'package:dgputt/design_system/horizontal_gap.dart';
 
 class Leaderboard extends StatelessWidget {
-  const Leaderboard({super.key});
+  const Leaderboard({super.key, this.currentUid});
+
+  /// The signed-in player, whose row is highlighted.
+  final String? currentUid;
 
   @override
   Widget build(BuildContext context) {
@@ -28,13 +29,15 @@ class Leaderboard extends StatelessWidget {
           listen: false,
         ),
       ),
-      child: const LeaderboardContent(),
+      child: LeaderboardContent(currentUid: currentUid),
     );
   }
 }
 
 class LeaderboardContent extends StatefulWidget {
-  const LeaderboardContent({super.key});
+  const LeaderboardContent({super.key, this.currentUid});
+
+  final String? currentUid;
 
   @override
   State<LeaderboardContent> createState() => _LeaderboardContentState();
@@ -220,6 +223,11 @@ class _LeaderboardContentState extends State<LeaderboardContent> {
         }
 
         final playersList = snapshot.data ?? const <Map<String, dynamic>>[];
+        final LeaderboardColumn column = effectiveView == 'standings'
+            ? LeaderboardColumn.points
+            : isCornholeFormatSelected
+            ? LeaderboardColumn.wins
+            : LeaderboardColumn.score;
 
         return Column(
           children: [
@@ -261,32 +269,36 @@ class _LeaderboardContentState extends State<LeaderboardContent> {
                     effectiveView == 'standings' ? 'events' : 'rounds',
                   )
                   case final String note)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                Container(
+                  alignment: Alignment.centerLeft,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: context.appSpacing.verticalSm,
+                  ),
                   child: AppText.bodySmall(
                     note,
                     color: context.appColors.textMuted,
                   ),
                 ),
-              if (effectiveView != 'standings' && !isCornholeFormatSelected)
-                const TableHeader(),
               Expanded(
-                child: effectiveView != 'standings'
-                    ? (isCornholeFormatSelected
-                          ? _CornholeScoresTable(players: playersList)
-                          : ListView.builder(
-                              padding: EdgeInsets.zero,
-                              itemCount: playersList.length,
-                              shrinkWrap: true,
-                              itemBuilder: (context, index) {
-                                final player = playersList[index];
-                                return PlayerTile(player: player);
-                              },
-                            ))
-                    : _StandingsTable(
-                        players: playersList,
-                        showMatches: isCornholeFormatSelected,
-                      ),
+                child: SafeArea(
+                  top: false,
+                  minimum: EdgeInsets.all(context.appSpacing.verticalSm),
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: LeaderboardTable(
+                      column: column,
+                      rows: [
+                        for (final (i, data) in playersList.indexed)
+                          LeaderboardRow.fromData(
+                            data,
+                            column: column,
+                            index: i,
+                            currentUid: widget.currentUid,
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
               ),
             ],
           ],
@@ -434,270 +446,4 @@ class _ControlsBar extends StatelessWidget {
       ),
     );
   }
-}
-
-class _StandingsTable extends StatefulWidget {
-  final List<Map<String, dynamic>> players;
-
-  /// Matches played, won and lost only mean something for Cornhole, so they
-  /// stay out of Overall and of the other formats.
-  final bool showMatches;
-
-  const _StandingsTable({required this.players, required this.showMatches});
-
-  @override
-  State<_StandingsTable> createState() => _StandingsTableState();
-}
-
-class _StandingsTableState extends State<_StandingsTable> {
-  @override
-  Widget build(BuildContext context) {
-    // Match the stats table UI: simple cells, sticky first two columns, horizontal scroll for the rest
-    const double rankColW = 20;
-    const double nameColW = 120;
-    const double colW = 50; // width for each scrollable column
-
-    final headerStyle = context.appText.body.copyWith(
-      fontWeight: FontWeight.w600,
-    );
-    final rows = widget.players;
-
-    // LEFT (sticky) table: Rank + Player
-    final leftRows = <TableRow>[
-      TableRow(
-        children: [_cell('#', headerStyle), _cell('Player', headerStyle)],
-      ),
-    ];
-
-    // RIGHT (scrollable) table: (MP, W, L,) H%, EP, EW, Pts
-    final rightRows = <TableRow>[
-      TableRow(
-        children: [
-          if (widget.showMatches) ...[
-            _cell('MP', headerStyle, center: true),
-            _cell('W', headerStyle, center: true),
-            _cell('L', headerStyle, center: true),
-          ],
-          _cell('H%', headerStyle, center: true),
-          _cell('EP', headerStyle, center: true),
-          _cell('EW', headerStyle, center: true),
-          _cell('Pts', headerStyle, center: true),
-        ],
-      ),
-    ];
-
-    for (int i = 0; i < rows.length; i++) {
-      final data = rows[i];
-      final int rank = (data['pos'] as int?) ?? (i + 1);
-      final String name =
-          (data['player'] ?? data['displayName'] ?? data['name'] ?? 'Unknown')
-              .toString();
-
-      final int matches = (data['matches'] as int?) ?? 0;
-      final int wins = (data['matchWins'] as int?) ?? 0;
-      final int losses = (data['matchLosses'] as int?) ?? 0;
-      final int events = (data['events'] as int?) ?? 0;
-      final int eventWins =
-          (data['eventWins'] as int?) ?? (data['wins'] as int? ?? 0);
-      final double? hitPct = (data['hitPct'] is num)
-          ? (data['hitPct'] as num).toDouble()
-          : null;
-      final int points = (data['points'] as int?) ?? 0;
-
-      // LEFT row
-      leftRows.add(
-        TableRow(
-          children: [
-            _cell('$rank', context.appText.bodySmall),
-            _cell(
-              name,
-              context.appText.bodySmall.copyWith(fontWeight: FontWeight.bold),
-            ),
-          ],
-        ),
-      );
-
-      // RIGHT row
-      rightRows.add(
-        TableRow(
-          children: [
-            if (widget.showMatches) ...[
-              _cell('$matches', context.appText.bodySmall, center: true),
-              _cell('$wins', context.appText.bodySmall, center: true),
-              _cell('$losses', context.appText.bodySmall, center: true),
-            ],
-            _cell(
-              hitPct == null ? '–' : '${hitPct.round()}%',
-              context.appText.bodySmall,
-              center: true,
-            ),
-            _cell('$events', context.appText.bodySmall, center: true),
-            _cell(
-              '$eventWins',
-              context.appText.bodySmall.copyWith(fontWeight: FontWeight.bold),
-              center: true,
-            ),
-            _cell(
-              '$points',
-              context.appText.bodySmall.copyWith(fontWeight: FontWeight.bold),
-              center: true,
-            ),
-          ],
-        ),
-      );
-    }
-
-    return Container(
-      color: context.appColors.surface,
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      child: SingleChildScrollView(
-        // single vertical scroll just like the stats view
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Sticky left side
-            SizedBox(
-              width: rankColW + nameColW,
-              child: Table(
-                defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-                columnWidths: const {
-                  0: FixedColumnWidth(rankColW),
-                  1: FixedColumnWidth(nameColW),
-                },
-                children: leftRows,
-              ),
-            ),
-            const HorizontalGap.small(),
-            // Scrollable right side
-            Expanded(
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Table(
-                  defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-                  defaultColumnWidth: const FixedColumnWidth(colW),
-                  children: rightRows,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _CornholeScoresTable extends StatelessWidget {
-  final List<Map<String, dynamic>> players;
-  const _CornholeScoresTable({required this.players});
-
-  @override
-  Widget build(BuildContext context) {
-    const double rankColW = 24;
-    const double nameColW = 140;
-    const double colW = 50;
-
-    final headerStyle = context.appText.body.copyWith(
-      fontWeight: FontWeight.w600,
-    );
-
-    final leftRows = <TableRow>[
-      TableRow(
-        children: [_cell('#', headerStyle), _cell('Player', headerStyle)],
-      ),
-    ];
-
-    final rightRows = <TableRow>[
-      TableRow(
-        children: [
-          _cell('MP', headerStyle, center: true),
-          _cell('W', headerStyle, center: true),
-          _cell('L', headerStyle, center: true),
-          _cell('H%', headerStyle, center: true),
-        ],
-      ),
-    ];
-
-    for (int i = 0; i < players.length; i++) {
-      final data = players[i];
-      final int rank = (data['pos'] as int?) ?? (i + 1);
-      final String name =
-          (data['player'] ?? data['displayName'] ?? data['name'] ?? 'Unknown')
-              .toString();
-      final int matches = (data['matches'] as int?) ?? 0;
-      final int wins = (data['matchWins'] as int?) ?? 0;
-      final int losses = (data['matchLosses'] as int?) ?? 0;
-      final double? hitPct = (data['hitPct'] is num)
-          ? (data['hitPct'] as num).toDouble()
-          : null;
-
-      leftRows.add(
-        TableRow(
-          children: [
-            _cell('$rank', context.appText.bodySmall),
-            _cell(
-              name,
-              context.appText.bodySmall.copyWith(fontWeight: FontWeight.bold),
-            ),
-          ],
-        ),
-      );
-
-      rightRows.add(
-        TableRow(
-          children: [
-            _cell('$matches', context.appText.bodySmall, center: true),
-            _cell('$wins', context.appText.bodySmall, center: true),
-            _cell('$losses', context.appText.bodySmall, center: true),
-            _cell(
-              hitPct != null ? '${hitPct.toStringAsFixed(0)}%' : '-',
-              context.appText.bodySmall,
-              center: true,
-            ),
-          ],
-        ),
-      );
-    }
-
-    return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Table(
-            columnWidths: const {
-              0: FixedColumnWidth(rankColW),
-              1: FixedColumnWidth(nameColW),
-            },
-            border: TableBorder.all(
-              color: context.appColors.surfaceMutedStrong,
-              width: 0.5,
-            ),
-            children: leftRows,
-          ),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Table(
-              defaultColumnWidth: const FixedColumnWidth(colW),
-              border: TableBorder.all(
-                color: context.appColors.surfaceMutedStrong,
-                width: 0.5,
-              ),
-              children: rightRows,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-Widget _cell(String text, TextStyle style, {bool center = false}) {
-  return Padding(
-    padding: const EdgeInsets.symmetric(vertical: 8),
-    child: Align(
-      alignment: center ? Alignment.center : Alignment.centerLeft,
-      child: Text(text, style: style),
-    ),
-  );
 }
