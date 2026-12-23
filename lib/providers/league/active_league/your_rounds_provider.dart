@@ -266,6 +266,7 @@ class YourRoundsProvider with ChangeNotifier {
             'title': event.title,
             'id': event.id,
             'format': event.format,
+            'seasonId': event.seasonId,
             'round': r,
           });
         }
@@ -422,6 +423,11 @@ class YourRoundsProvider with ChangeNotifier {
       _safeNotify();
     }
   }
+
+  /// Whether events from more than one season can be on screen.
+  bool get showsAllSeasons =>
+      (activeLeagueProvider.activeLeague?.seasonsEnabled ?? false) &&
+      (seasonFilter ?? '').isEmpty;
 
   void setSeasonFilter(String? seasonId) {
     if (seasonFilter != seasonId) {
