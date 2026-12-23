@@ -5,8 +5,8 @@ import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/models/recap.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The month's recap as a share card - the same fixed sticker the session cards
-/// use, with the month's headline numbers over a distance breakdown.
+/// A recap as a share card - the same fixed sticker the session cards
+/// use, with the period's headline numbers over a distance breakdown.
 ///
 /// Wears the common [ShareCardShell] like every share card, so it renders
 /// identically in the preview and the 1080px export regardless of the viewer's
@@ -21,13 +21,13 @@ class RecapCard extends StatelessWidget {
   final String? flag;
 
   /// Height of one distance row. Fixed so the table reads the same whether the
-  /// month filled all six rows or only two.
+  /// period filled all six rows or only two.
   static const double _rowHeight = 78;
 
   @override
   Widget build(BuildContext context) {
     return ShareCardShell(
-      date: recap.endOfMonth,
+      date: recap.endDate,
       flag: flag,
       contentBuilder: _content,
     );
@@ -37,11 +37,11 @@ class RecapCard extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Center(child: RecapTitlePill(month: recap.month)),
+        Center(child: RecapTitlePill(recap: recap)),
         const VerticalGap.xLarge(),
         RecapHeadline(recap: recap),
         const VerticalGap.large(),
-        Center(child: RecapDaysPill(recap: recap)),
+        Center(child: RecapActivityPill(recap: recap)),
         const VerticalGap.large(),
         _table(context),
         const VerticalGap.medium(),

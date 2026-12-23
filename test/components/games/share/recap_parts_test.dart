@@ -13,11 +13,12 @@ import 'package:flutter_test/flutter_test.dart';
 /// same proportions, and not a second layout that happens to agree today.
 void main() {
   final recap = Recap(
-    month: DateTime(2026, 7),
+    period: RecapPeriod.month,
+    start: DateTime(2026, 7),
     putts: 1240,
-    days: 18,
+    activity: 18,
     puttsDelta: 260,
-    daysDelta: 4,
+    activityDelta: 4,
     rows: const [
       RecapRow(distance: '7m', putts: 320, hitPct: 62, hitPctDelta: 6),
     ],
@@ -53,9 +54,9 @@ void main() {
   testWidgets('says the same thing at either size', (tester) async {
     for (final scale in <double>[1, 24 / RecapType.title]) {
       await pump(tester, [
-        RecapTitlePill(month: recap.month, scale: scale),
+        RecapTitlePill(recap: recap, scale: scale),
         RecapHeadline(recap: recap, scale: scale),
-        RecapDaysPill(recap: recap, scale: scale),
+        RecapActivityPill(recap: recap, scale: scale),
       ]);
       expect(find.text('July recap'), findsOneWidget, reason: 'scale $scale');
       expect(find.text('1240'), findsOneWidget, reason: 'scale $scale');
@@ -75,9 +76,9 @@ void main() {
 
   testWidgets('holds the card\'s proportions when scaled down', (tester) async {
     await pump(tester, [
-      RecapTitlePill(month: recap.month),
+      RecapTitlePill(recap: recap),
       RecapHeadline(recap: recap),
-      RecapDaysPill(recap: recap),
+      RecapActivityPill(recap: recap),
     ]);
     final cardTitle = fontOf(tester, 'July recap');
     final cardPutts = fontOf(tester, '1240');
@@ -85,9 +86,9 @@ void main() {
 
     const scale = 24 / RecapType.title;
     await pump(tester, [
-      RecapTitlePill(month: recap.month, scale: scale),
+      RecapTitlePill(recap: recap, scale: scale),
       RecapHeadline(recap: recap, scale: scale),
-      RecapDaysPill(recap: recap, scale: scale),
+      RecapActivityPill(recap: recap, scale: scale),
     ]);
     expect(fontOf(tester, 'July recap'), closeTo(cardTitle * scale, 0.01));
     expect(fontOf(tester, '1240'), closeTo(cardPutts * scale, 0.01));

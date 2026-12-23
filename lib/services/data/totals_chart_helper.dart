@@ -5,15 +5,23 @@ import 'package:dgputt/utils/stats_array.dart';
 /// Number of preceding months combined into the monthly comparison series.
 const int monthlyCompareWindow = 3;
 
+/// The stored node for the year of [date] in the aggregated `_totalStats` tree,
+/// or null when that year has nothing in it.
+Map<Object?, Object?>? yearNode(
+  Map<String, dynamic>? totalUserData,
+  DateTime date,
+) {
+  final node = totalUserData?['${date.year}'];
+  return node is Map ? node : null;
+}
+
 /// The stored node for [month] in the aggregated `_totalStats` tree, or null
 /// when that month has nothing in it.
 Map<Object?, Object?>? monthNode(
   Map<String, dynamic>? totalUserData,
   DateTime month,
 ) {
-  final year = totalUserData?['${month.year}'];
-  if (year is! Map) return null;
-  final node = year['${month.month}'];
+  final node = yearNode(totalUserData, month)?['${month.month}'];
   return node is Map ? node : null;
 }
 

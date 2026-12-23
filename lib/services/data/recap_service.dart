@@ -7,18 +7,20 @@ import 'package:dgputt/utils/stats_array.dart';
 /// `year -> month -> day` nodes each carrying `putts`, `hits`, `rounds`,
 /// `hitsPerDst` and `puttsPerDst`.
 ///
-/// Built for a period rather than hard-wired to a month: [buildFor] takes the
-/// month to recap, so a daily or yearly variant only needs a different window
-/// helper, not a different service.
+/// One builder for every [RecapPeriod]: a period only decides which node is
+/// recapped, what it is measured against and how much putting it takes.
 class RecapService {
   const RecapService();
 
-  /// A month is only worth recapping above this much putting - below it the
+  /// A month is only worth recapping from this much putting - below it the
   /// numbers say nothing and the popup would be noise.
-  static const int minPutts = 100;
-  static const int minRounds = 2;
+  static const int minMonthPutts = 100;
+  static const int minMonthRounds = 2;
 
-  /// A distance needs this many putts in the month before its hit rate is
+  /// A year has to go above this many putts to be recapped.
+  static const int yearPuttsToBeat = 500;
+
+  /// A distance needs this many putts in the period before its hit rate is
   /// stable enough to show.
   static const int minPuttsPerDistance = 20;
 
@@ -33,50 +35,84 @@ class RecapService {
   /// from the longer distance.
   static const double improvementThreshold = 4;
 
-  /// The recap for the month containing [date] - the month that just ended when
-  /// called on the first open of a new month.
+  /// The recap for the [period] containing [date].
   ///
-  /// Returns null when the month misses the volume gate, so callers can treat
+  /// Returns null when the period misses the volume gate, so callers can treat
   /// "no recap" as "show nothing".
   Recap? buildFor({
     required Map<String, dynamic>? totalUserData,
     required List<String> dst,
     required DateTime date,
+    RecapPeriod period = RecapPeriod.month,
   }) {
     if (totalUserData == null || totalUserData.isEmpty) return null;
-    final month = DateTime(date.year, date.month);
+    final start = period.startOf(date);
 
-    final node = monthNode(totalUserData, month);
+    final node = _node(totalUserData, period, start);
     if (node == null) return null;
 
     final putts = _int(node['putts']);
-    final rounds = _int(node['rounds']);
-    if (putts < minPutts || rounds < minRounds) return null;
+    if (!_qualifies(period, putts, _int(node['rounds']))) return null;
 
-    final previous = monthNode(
-      totalUserData,
-      DateTime(month.year, month.month - 1),
-    );
+    final previous = _node(totalUserData, period, period.before(start));
     final previousPutts = _int(previous?['putts']);
-    final days = _puttingDays(node);
-    final previousDays = previous == null ? 0 : _puttingDays(previous);
+    final activity = _activity(period, node);
+    final previousActivity = previous == null ? 0 : _activity(period, previous);
 
     return Recap(
-      month: month,
+      period: period,
+      start: start,
       putts: putts,
-      days: days,
-      // Only report the comparison when the month actually beat the one before
-      // it, and only against a month that had putting in it - a delta measured
-      // off a blank month says nothing about progress.
+      activity: activity,
+      // Only report the comparison when the period actually beat the one before
+      // it, and only against one that had putting in it - a delta measured off
+      // a blank month says nothing about progress.
       puttsDelta: (previousPutts > 0 && putts > previousPutts)
           ? putts - previousPutts
           : null,
-      daysDelta: (previousDays > 0 && days > previousDays)
-          ? days - previousDays
+      activityDelta: (previousActivity > 0 && activity > previousActivity)
+          ? activity - previousActivity
           : null,
-      rows: _rows(totalUserData, node, month, dst),
+      rows: _rows(node, _baselineNodes(totalUserData, period, start), dst),
     );
   }
+
+  bool _qualifies(RecapPeriod period, int putts, int rounds) =>
+      switch (period) {
+        RecapPeriod.month => putts >= minMonthPutts && rounds >= minMonthRounds,
+        RecapPeriod.year => putts > yearPuttsToBeat,
+      };
+
+  Map<Object?, Object?>? _node(
+    Map<String, dynamic> totalUserData,
+    RecapPeriod period,
+    DateTime start,
+  ) => switch (period) {
+    RecapPeriod.month => monthNode(totalUserData, start),
+    RecapPeriod.year => yearNode(totalUserData, start),
+  };
+
+  /// The nodes hit rates are measured against - the same ones the progress
+  /// charts compare with, so a distance the recap calls improved is improved by
+  /// the chart's reckoning too: the preceding months for a month, the year
+  /// before for a year.
+  Iterable<Map<Object?, Object?>> _baselineNodes(
+    Map<String, dynamic> totalUserData,
+    RecapPeriod period,
+    DateTime start,
+  ) => switch (period) {
+    RecapPeriod.month => previousMonthNodes(totalUserData, start),
+    RecapPeriod.year => [?yearNode(totalUserData, period.before(start))],
+  };
+
+  /// See [Recap.activity].
+  int _activity(RecapPeriod period, Map<Object?, Object?> node) =>
+      switch (period) {
+        RecapPeriod.month => _puttingDays(node),
+        RecapPeriod.year => _numberedNodes(
+          node,
+        ).fold(0, (days, month) => days + _puttingDays(month)),
+      };
 
   /// The distance rows: up to [maxRows] distances with enough putts, listed
   /// shortest first.
@@ -85,15 +121,14 @@ class RecapService {
   /// distance - but once chosen they're shown in distance order, which is how
   /// the table reads.
   List<RecapRow> _rows(
-    Map<String, dynamic> totalUserData,
     Map<Object?, Object?> node,
-    DateTime month,
+    Iterable<Map<Object?, Object?>> baseline,
     List<String> dst,
   ) {
     final hits = statsArray(node['hitsPerDst']);
     final putts = statsArray(node['puttsPerDst']);
-    final baselineHits = _windowSum(totalUserData, month, 'hitsPerDst');
-    final baselinePutts = _windowSum(totalUserData, month, 'puttsPerDst');
+    final baselineHits = _sum(baseline, 'hitsPerDst');
+    final baselinePutts = _sum(baseline, 'puttsPerDst');
 
     final indices =
         _selectionOrder(dst.length < putts.length ? dst.length : putts.length)
@@ -156,16 +191,10 @@ class RecapService {
     return gain > improvementThreshold ? gain : null;
   }
 
-  /// Element-wise sum of [type] across the rolling baseline window - the same
-  /// months the progress charts compare against, so a distance the recap calls
-  /// improved is improved by the chart's reckoning too.
-  List<int> _windowSum(
-    Map<String, dynamic> totalUserData,
-    DateTime month,
-    String type,
-  ) {
+  /// Element-wise sum of [type] across [nodes].
+  List<int> _sum(Iterable<Map<Object?, Object?>> nodes, String type) {
     final total = <int>[];
-    for (final node in previousMonthNodes(totalUserData, month)) {
+    for (final node in nodes) {
       final values = statsArray(node[type]);
       for (var i = 0; i < values.length; i++) {
         if (i < total.length) {
@@ -178,16 +207,19 @@ class RecapService {
     return total;
   }
 
-  /// Days in [node] with at least one putt. Day nodes sit alongside the month's
-  /// own totals under numeric keys.
-  int _puttingDays(Map<Object?, Object?> node) {
-    var days = 0;
+  /// Days in a month's [node] with at least one putt.
+  int _puttingDays(Map<Object?, Object?> node) =>
+      _numberedNodes(node).where((day) => _int(day['putts']) > 0).length;
+
+  /// The day nodes of a month, or the month nodes of a year. They sit alongside
+  /// the node's own totals under numeric keys.
+  Iterable<Map<Object?, Object?>> _numberedNodes(
+    Map<Object?, Object?> node,
+  ) sync* {
     for (final entry in node.entries) {
-      if (int.tryParse('${entry.key}') == null) continue;
-      final day = entry.value;
-      if (day is Map && _int(day['putts']) > 0) days++;
+      final value = entry.value;
+      if (int.tryParse('${entry.key}') != null && value is Map) yield value;
     }
-    return days;
   }
 
   static int _int(dynamic value) => value is num ? value.toInt() : 0;

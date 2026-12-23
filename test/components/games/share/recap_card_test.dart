@@ -59,18 +59,21 @@ void main() {
   }
 
   Recap recap({
+    RecapPeriod period = RecapPeriod.month,
+    DateTime? start,
     int putts = 1086,
     int? puttsDelta = 62,
-    int days = 18,
-    int? daysDelta = 2,
+    int activity = 18,
+    int? activityDelta = 2,
     List<RecapRow>? rows,
   }) {
     return Recap(
-      month: DateTime(2026, 7),
+      period: period,
+      start: start ?? DateTime(2026, 7),
       putts: putts,
       puttsDelta: puttsDelta,
-      days: days,
-      daysDelta: daysDelta,
+      activity: activity,
+      activityDelta: activityDelta,
       rows:
           rows ??
           const [
@@ -95,8 +98,19 @@ void main() {
     expect(find.text('31 Jul 2026'), findsOneWidget);
   });
 
+  testWidgets('names the year and stamps its last day', (tester) async {
+    await pumpCard(
+      tester,
+      recap(period: RecapPeriod.year, start: DateTime(2026)),
+    );
+    expect(find.text('2026 recap'), findsOneWidget);
+    expect(find.text('PUTTS IN 2026'), findsOneWidget);
+    expect(find.text('62 vs 2025'), findsOneWidget);
+    expect(find.text('31 Dec 2026'), findsOneWidget);
+  });
+
   testWidgets('drops the comparisons the month did not earn', (tester) async {
-    await pumpCard(tester, recap(puttsDelta: null, daysDelta: null));
+    await pumpCard(tester, recap(puttsDelta: null, activityDelta: null));
     expect(find.textContaining('vs June'), findsNothing);
     // Only the 5m row's hit-rate gain is left, arrow and all.
     expect(find.byIcon(Icons.arrow_upward), findsOneWidget);

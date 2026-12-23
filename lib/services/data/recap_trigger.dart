@@ -8,44 +8,65 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Decides whether the monthly recap popup is due, and shows it.
+/// Decides which recaps are current and whether their popup is due, and shows
+/// it.
 ///
-/// The recap covers the month that just ended, so it appears once on the first
-/// app open after the month turns and never again for that month.
+/// The monthly recap covers the month that just ended, so it pops up once on
+/// the first app open after the month turns. The yearly one does the same for
+/// the year that just ended, but only through January.
 class RecapTrigger {
   const RecapTrigger();
 
-  static const String _prefsKey = 'monthlyRecapShownFor';
+  static String prefsKeyForUser(RecapPeriod period, String uid) =>
+      '${_prefsKey(period)}:$uid';
 
-  static String prefsKeyForUser(String uid) => '$_prefsKey:$uid';
+  static String _prefsKey(RecapPeriod period) => switch (period) {
+    RecapPeriod.month => 'monthlyRecapShownFor',
+    RecapPeriod.year => 'yearlyRecapShownFor',
+  };
 
-  /// The month a recap opened on [now] would cover - the one just finished.
-  static DateTime recapMonth(DateTime now) => DateTime(now.year, now.month - 1);
+  /// The finished periods with a recap to offer on [now], in the order they
+  /// are shown: last year through January, and always last month.
+  static List<RecapPeriod> finishedPeriods(DateTime now) => [
+    if (now.month == DateTime.january) RecapPeriod.year,
+    RecapPeriod.month,
+  ];
 
-  /// Show the recap for last month if it's due and the month qualifies.
+  /// Show the recaps that are due and qualify, one after the other.
   ///
-  /// Safe to call on every app open: once this month's recap has been handled
+  /// Safe to call on every app open: once the current recaps have been handled
   /// it returns without touching the network.
   Future<void> showIfDue(BuildContext context) async {
+    final now = DateTime.now();
+    for (final period in finishedPeriods(now)) {
+      if (!context.mounted) return;
+      await _showFinishedIfDue(context, period, period.before(now));
+    }
+  }
+
+  Future<void> _showFinishedIfDue(
+    BuildContext context,
+    RecapPeriod period,
+    DateTime start,
+  ) async {
     final String? uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) return;
-    final month = recapMonth(DateTime.now());
     final progress = context.read<ProgressProvider>();
     final dst = context.read<SettingsProvider>().dst;
 
     final prefs = await SharedPreferences.getInstance();
-    final prefsKey = prefsKeyForUser(uid);
-    final key = Recap.keyFor(month);
+    final prefsKey = prefsKeyForUser(period, uid);
+    final key = period.keyFor(start);
     if (prefs.getString(prefsKey) == key) return;
 
-    final recap = await _build(progress, dst, month);
+    final recap = await _build(progress, dst, period, start);
     if (FirebaseAuth.instance.currentUser?.uid != uid) return;
-    // A month whose stats failed to load is left unmarked so the next open
+    // A period whose stats failed to load is left unmarked so the next open
     // retries; one that loaded but missed the volume gate is marked, so we
     // don't refetch for a verdict that can't change. An empty tree counts as a
     // failure rather than a verdict: a read that lands before the database is
     // ready looks exactly like a player with no stats, and marking on it would
-    // spend the month's one showing on a race the app lost.
+    // spend the period's one showing on a race the app lost.
     final totals = progress.totalUserData;
     if (recap == null) {
       if (totals != null && totals.isNotEmpty) {
@@ -55,33 +76,39 @@ class RecapTrigger {
     }
 
     // Marked only once it has actually been on screen. Marking before that
-    // would spend the month's one showing on a screen the player never saw -
+    // would spend the period's one showing on a screen the player never saw -
     // if the app was dismissed while the stats loaded, say.
     if (!context.mounted) return;
     await RecapDialog.show(context, recap);
     await prefs.setString(prefsKey, key);
   }
 
-  /// Build the recap for [month], loading the totals tree if needed. Returns
-  /// null when the month has too little putting to be worth showing.
-  Future<Recap?> load(BuildContext context, {required DateTime month}) {
-    return _build(
-      context.read<ProgressProvider>(),
-      context.read<SettingsProvider>().dst,
-      month,
-    );
+  /// The recaps the progress tab offers on [now], loading the totals tree if
+  /// needed. Periods with too little putting to be worth showing are left out.
+  Future<List<Recap>> loadCurrent(
+    BuildContext context, {
+    required DateTime now,
+  }) async {
+    final progress = context.read<ProgressProvider>();
+    final dst = context.read<SettingsProvider>().dst;
+    return [
+      for (final period in finishedPeriods(now))
+        ?await _build(progress, dst, period, period.before(now)),
+    ];
   }
 
   Future<Recap?> _build(
     ProgressProvider progress,
     List<String> dst,
-    DateTime month,
+    RecapPeriod period,
+    DateTime start,
   ) async {
     await progress.ensureTotalUserData();
     return const RecapService().buildFor(
       totalUserData: progress.totalUserData,
       dst: dst,
-      date: month,
+      date: start,
+      period: period,
     );
   }
 }

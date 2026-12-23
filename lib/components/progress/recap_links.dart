@@ -9,23 +9,23 @@ import 'package:dgputt/utils/recap_format.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-/// Entry point to the monthly recap from the progress tab - the way back to a
-/// popup that only appears on its own once a month.
+/// Entry points to the recaps from the progress tab - the way back to popups
+/// that only appear on their own once per period.
 ///
-/// Covers the last completed month, the same one the popup shows. Renders
-/// nothing at all when that month has too little putting to recap, so the tab
-/// never carries a link to an empty screen.
-class RecapLink extends StatefulWidget {
-  const RecapLink({super.key});
+/// Offers the same recaps the popups show (see [RecapTrigger]). Renders nothing
+/// for a period with too little putting to recap, so the tab never carries a
+/// link to an empty screen.
+class RecapLinks extends StatefulWidget {
+  const RecapLinks({super.key});
 
   @override
-  State<RecapLink> createState() => _RecapLinkState();
+  State<RecapLinks> createState() => _RecapLinksState();
 }
 
-class _RecapLinkState extends State<RecapLink> {
-  Recap? _recap;
+class _RecapLinksState extends State<RecapLinks> {
+  List<Recap> _recaps = const [];
 
-  /// The totals tree the current [_recap] was built from, so a tree that
+  /// The totals tree the current [_recaps] were built from, so a tree that
   /// arrives later is recognised as something to rebuild against.
   Map<String, dynamic>? _builtFrom;
 
@@ -37,13 +37,13 @@ class _RecapLinkState extends State<RecapLink> {
 
   Future<void> _load() async {
     if (!mounted) return;
-    final recap = await const RecapTrigger().load(
+    final recaps = await const RecapTrigger().loadCurrent(
       context,
-      month: RecapTrigger.recapMonth(DateTime.now()),
+      now: DateTime.now(),
     );
     if (!mounted) return;
     setState(() {
-      _recap = recap;
+      _recaps = recaps;
       _builtFrom = context.read<ProgressProvider>().totalUserData;
     });
   }
@@ -51,9 +51,9 @@ class _RecapLinkState extends State<RecapLink> {
   @override
   Widget build(BuildContext context) {
     // Watching the totals is what carries this on the free plan, where no
-    // progress screen loads them: the month-turn popup and this link both read
-    // on startup, and whichever one comes back empty needs the other's result
-    // to rebuild against. Only a non-empty tree counts, so an account with no
+    // progress screen loads them: the popups and these links both read on
+    // startup, and whichever one comes back empty needs the other's result to
+    // rebuild against. Only a non-empty tree counts, so an account with no
     // stats settles instead of reloading on every notification.
     final totals = context.watch<ProgressProvider>().totalUserData;
     if (totals != null && totals.isNotEmpty && !identical(totals, _builtFrom)) {
@@ -61,9 +61,21 @@ class _RecapLinkState extends State<RecapLink> {
       WidgetsBinding.instance.addPostFrameCallback((_) => _load());
     }
 
-    final recap = _recap;
-    if (recap == null) return const SizedBox.shrink();
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [for (final recap in _recaps) RecapLink(recap: recap)],
+    );
+  }
+}
 
+/// One tappable recap in [RecapLinks].
+class RecapLink extends StatelessWidget {
+  const RecapLink({super.key, required this.recap});
+
+  final Recap recap;
+
+  @override
+  Widget build(BuildContext context) {
     final colors = context.appColors;
     final dimensions = context.appDimensions;
     return Padding(
@@ -85,12 +97,9 @@ class _RecapLinkState extends State<RecapLink> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      AppText.body(
-                        '${monthName(recap.month)} recap',
-                        fontWeight: FontWeight.bold,
-                      ),
+                      AppText.body(recap.title, fontWeight: FontWeight.bold),
                       AppText.bodySmall(
-                        '${recap.putts} putts over ${recap.days} days',
+                        '${recap.putts} putts over ${recap.activityCount}',
                       ),
                     ],
                   ),

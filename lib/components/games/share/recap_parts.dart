@@ -6,7 +6,7 @@ import 'package:dgputt/models/recap.dart';
 import 'package:dgputt/utils/recap_format.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The pieces a monthly recap is built from, shared by the share card and the
+/// The pieces a recap is built from, shared by the share card and the
 /// in-app popup.
 ///
 /// The two surfaces are drawn at different sizes - the card against its fixed
@@ -21,9 +21,9 @@ abstract final class RecapType {
   static const double title = 68;
   static const double putts = 190;
   static const double puttsLabel = 32;
-  static const double days = 46;
+  static const double activity = 46;
   static const double puttsGain = 34;
-  static const double daysGain = 38;
+  static const double activityGain = 38;
 }
 
 /// The "July recap" badge: brand-yellow pill with a dark calendar disc.
@@ -32,9 +32,9 @@ abstract final class RecapType {
 /// themes; on the card's locked light palette it resolves to the same value the
 /// body text uses.
 class RecapTitlePill extends StatelessWidget {
-  const RecapTitlePill({super.key, required this.month, this.scale = 1});
+  const RecapTitlePill({super.key, required this.recap, this.scale = 1});
 
-  final DateTime month;
+  final Recap recap;
   final double scale;
 
   @override
@@ -71,7 +71,7 @@ class RecapTitlePill extends StatelessWidget {
           ),
           HorizontalGap.custom(16 * scale),
           Text(
-            '${monthName(month)} recap',
+            recap.title,
             style: context.appText.heading1.copyWith(
               fontWeight: FontWeight.w700,
               fontSize: fontSize,
@@ -86,7 +86,7 @@ class RecapTitlePill extends StatelessWidget {
   }
 }
 
-/// The month's putt count, what it counts, and the gain on the month before.
+/// The period's putt count, what it counts, and the gain on the period before.
 class RecapHeadline extends StatelessWidget {
   const RecapHeadline({super.key, required this.recap, this.scale = 1});
 
@@ -111,11 +111,11 @@ class RecapHeadline extends StatelessWidget {
           ),
         ),
         VerticalGap.custom(8 * scale),
-        AppText.bodySmall('PUTTS IN ${monthName(recap.month).toUpperCase()}'),
+        AppText.bodySmall(recap.puttsLabel),
         if (recap.puttsDelta != null) ...[
           VerticalGap.custom(8 * scale),
           RecapGain(
-            '${recap.puttsDelta} vs ${monthName(recap.previousMonth)}',
+            '${recap.puttsDelta} vs ${recap.previousName}',
             fontSize: RecapType.puttsGain * scale,
           ),
         ],
@@ -124,10 +124,10 @@ class RecapHeadline extends StatelessWidget {
   }
 }
 
-/// How many days of the month had putting in them, and the gain on the month
+/// How often the player putted in the period, and the gain on the period
 /// before.
-class RecapDaysPill extends StatelessWidget {
-  const RecapDaysPill({super.key, required this.recap, this.scale = 1});
+class RecapActivityPill extends StatelessWidget {
+  const RecapActivityPill({super.key, required this.recap, this.scale = 1});
 
   final Recap recap;
   final double scale;
@@ -135,7 +135,7 @@ class RecapDaysPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
-    final fontSize = RecapType.days * scale;
+    final fontSize = RecapType.activity * scale;
     return Container(
       padding: EdgeInsets.symmetric(
         horizontal: 40 * scale,
@@ -151,7 +151,7 @@ class RecapDaysPill extends StatelessWidget {
           Icon(Icons.event_available, size: fontSize, color: colors.textMuted),
           HorizontalGap.custom(16 * scale),
           Text(
-            '${recap.days} days putted',
+            recap.activityLabel,
             style: context.appText.heading2.copyWith(
               fontWeight: FontWeight.w700,
               fontSize: fontSize,
@@ -159,11 +159,11 @@ class RecapDaysPill extends StatelessWidget {
               color: colors.textPrimary,
             ),
           ),
-          if (recap.daysDelta != null) ...[
+          if (recap.activityDelta != null) ...[
             HorizontalGap.custom(16 * scale),
             RecapGain(
-              '${recap.daysDelta}',
-              fontSize: RecapType.daysGain * scale,
+              '${recap.activityDelta}',
+              fontSize: RecapType.activityGain * scale,
             ),
           ],
         ],

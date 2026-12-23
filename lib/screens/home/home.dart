@@ -30,13 +30,13 @@ class _HomeState extends State<Home> {
     btmNavBarIndex = widget.btmNavBarIndex;
 
     super.initState();
-    // First screen the app settles on, so it's where the month-turn recap is
-    // due. The trigger no-ops once this month's recap has been handled.
+    // First screen the app settles on, so it's where the month- and
+    // year-turn recaps are due. The trigger no-ops once they have been handled.
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       await const RecapTrigger().showIfDue(context);
-      // Queued behind the recap rather than raced with it, so two dialogs can
-      // never fight over the same frame on the one morning both are due.
+      // Queued behind the recaps rather than raced with them, so two dialogs can
+      // never fight over the same frame on the one morning all are due.
       if (!mounted) return;
       await const LeagueEventCardTrigger().showIfDue(context);
     });

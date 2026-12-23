@@ -1,3 +1,4 @@
+import 'package:dgputt/models/recap.dart';
 import 'package:dgputt/services/data/recap_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -74,7 +75,7 @@ void main() {
       );
       expect(recap, isNotNull);
       expect(recap!.putts, 100);
-      expect(recap.days, 6);
+      expect(recap.activity, 6);
     });
 
     test('no recap without data', () {
@@ -319,7 +320,7 @@ void main() {
         date: DateTime(2026, 7),
       );
       expect(recap!.puttsDelta, 100);
-      expect(recap.daysDelta, 3);
+      expect(recap.activityDelta, 3);
     });
 
     test('stays silent when the month is down', () {
@@ -334,7 +335,7 @@ void main() {
         date: DateTime(2026, 7),
       );
       expect(recap!.puttsDelta, isNull);
-      expect(recap.daysDelta, isNull);
+      expect(recap.activityDelta, isNull);
     });
 
     test('stays silent against a month with no putting', () {
@@ -344,7 +345,7 @@ void main() {
         date: DateTime(2026, 7),
       );
       expect(recap!.puttsDelta, isNull);
-      expect(recap.daysDelta, isNull);
+      expect(recap.activityDelta, isNull);
     });
 
     test('rolls the year boundary for January', () {
@@ -357,7 +358,7 @@ void main() {
         date: DateTime(2026, 1),
       );
       expect(recap!.puttsDelta, 100);
-      expect(recap.daysDelta, 3);
+      expect(recap.activityDelta, 3);
     });
   });
 
@@ -517,7 +518,7 @@ void main() {
       dst: dst,
       date: DateTime(2026, 7),
     );
-    expect(recap!.days, 2);
+    expect(recap!.activity, 2);
   });
 
   test('end of month is the last day', () {
@@ -528,7 +529,64 @@ void main() {
       dst: dst,
       date: DateTime(2026, 7, 15),
     );
-    expect(recap!.endOfMonth, DateTime(2026, 7, 31));
+    expect(recap!.endDate, DateTime(2026, 7, 31));
     expect(recap.key, '2026-7');
+  });
+
+  group('year', () {
+    /// A year node with [putts] in total and one month per entry in [months],
+    /// each with that many putting days.
+    Map<String, dynamic> year({
+      required int putts,
+      Map<int, int> months = const {1: 10},
+      List<int> puttsPerDst = const [],
+      List<int> hitsPerDst = const [],
+    }) => {
+      'putts': putts,
+      'rounds': 20,
+      'puttsPerDst': puttsPerDst,
+      'hitsPerDst': hitsPerDst,
+      for (final MapEntry(:key, :value) in months.entries)
+        '$key': month(putts: 10 * value, rounds: value, days: value),
+    };
+
+    Recap? build(Map<String, dynamic> data) => service.buildFor(
+      totalUserData: data,
+      dst: dst,
+      date: DateTime(2026, 5, 4),
+      period: RecapPeriod.year,
+    );
+
+    test('needs more than 500 putts', () {
+      expect(build({'2026': year(putts: 500)}), isNull);
+      expect(build({'2026': year(putts: 501)})?.putts, 501);
+    });
+
+    test('counts putting days across its months', () {
+      final recap = build({
+        '2025': year(putts: 600, months: {3: 12}),
+        '2026': year(putts: 900, months: {1: 10, 7: 5, 12: 3}),
+      })!;
+      expect(recap.activity, 18);
+      expect(recap.activityDelta, 6);
+      expect(recap.puttsDelta, 300);
+    });
+
+    test('measures hit rates against the year before', () {
+      List<int> at7m(int value) => [0, 0, 0, value];
+      final recap = build({
+        '2025': year(putts: 600, puttsPerDst: at7m(200), hitsPerDst: at7m(100)),
+        '2026': year(putts: 900, puttsPerDst: at7m(100), hitsPerDst: at7m(60)),
+      })!;
+      expect(recap.rows.single.hitPctDelta, closeTo(10, 0.001));
+    });
+
+    test('spans the calendar year', () {
+      final recap = build({'2026': year(putts: 900)})!;
+      expect(recap.start, DateTime(2026));
+      expect(recap.endDate, DateTime(2026, 12, 31));
+      expect(recap.previousStart, DateTime(2025));
+      expect(recap.key, '2026');
+    });
   });
 }

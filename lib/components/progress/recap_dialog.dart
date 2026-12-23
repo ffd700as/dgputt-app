@@ -14,14 +14,14 @@ import 'package:dgputt/services/data/db_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-/// The month's recap, shown on the first app open of a new month and reachable
-/// any time from the progress tab.
+/// A recap, shown when its period calls for it (see `RecapTrigger`) and
+/// reachable from the progress tab.
 ///
 /// App-themed rather than a preview of the share card: this is something to
 /// read in the app, in the reader's own light/dark theme and text size. The
 /// headline is drawn from the same [recap_parts] the card uses, at a
-/// scale derived from the card's own type - so the month badge, the putt count
-/// and the days line hold the same relationship to each other here as they do
+/// scale derived from the card's own type - so the title badge, the putt count
+/// and the activity line hold the same relationship to each other here as they do
 /// in the exported image. The share icon hands the same numbers to the share
 /// flow, where they're drawn as the fixed [RecapCard].
 class RecapDialog extends StatefulWidget {
@@ -36,7 +36,7 @@ class RecapDialog extends StatefulWidget {
   /// story canvas.
   static const double cardWidthFactor = 0.90;
 
-  /// Size of the month badge here, which sets the whole headline scale.
+  /// Size of the title badge here, which sets the whole headline scale.
   static const double _titleFontSize = 24;
 
   /// Factor taking the card's 1080px type down to dialog size, applied to every
@@ -121,16 +121,13 @@ class _RecapDialogState extends State<RecapDialog> {
             // Scale-down rather than wrap when the viewer runs large text: the
             // pills are one line by design, and shrinking keeps their shape.
             _fitted(
-              RecapTitlePill(
-                month: widget.recap.month,
-                scale: RecapDialog._scale,
-              ),
+              RecapTitlePill(recap: widget.recap, scale: RecapDialog._scale),
             ),
             const VerticalGap.large(),
             RecapHeadline(recap: widget.recap, scale: RecapDialog._scale),
             const VerticalGap.medium(),
             _fitted(
-              RecapDaysPill(recap: widget.recap, scale: RecapDialog._scale),
+              RecapActivityPill(recap: widget.recap, scale: RecapDialog._scale),
             ),
             const VerticalGap.large(),
             _table(context),
