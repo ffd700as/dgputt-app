@@ -121,6 +121,11 @@ void main() {
     await pick('Overall', 'StormPutt');
     // Nobody played MP40 there, so the choice does not follow along.
     expect(find.text('All divisions'), findsOneWidget);
+    // A format opens on its Standings.
+    expectTable(standings);
+
+    await t.tap(find.text('Scores'));
+    await t.pumpAndSettle();
     expectTable(['Score', '214', '8 rounds', '74%']);
     expect(find.byType(ExpansionTile), findsNothing);
 

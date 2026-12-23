@@ -44,7 +44,7 @@ class LeaderboardContent extends StatefulWidget {
 
 class _LeaderboardContentState extends State<LeaderboardContent> {
   // Toggle between 'scores' and 'standings'
-  String _selectedView = 'scores';
+  String _selectedView = 'standings';
   String? _divisionFilter;
   String? _seasonFilter;
   LeaderboardFormatFilter? _formatFilter;
