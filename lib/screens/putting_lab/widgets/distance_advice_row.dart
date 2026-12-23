@@ -15,7 +15,6 @@ class DistanceAdviceRow extends StatelessWidget {
     required this.advice,
     required this.isChosen,
     required this.winner,
-    this.showInfo = false,
   });
 
   final DistanceAdvice advice;
@@ -23,11 +22,8 @@ class DistanceAdviceRow extends StatelessWidget {
   /// Whether the player putts from there.
   final bool isChosen;
 
-  /// What is to be found, like 'a better putter'.
+  /// What is to be found, like 'the best putter'.
   final String winner;
-
-  /// Shows a button that explains which hit rate is best.
-  final bool showInfo;
 
   @override
   Widget build(BuildContext context) {
@@ -50,19 +46,18 @@ class DistanceAdviceRow extends StatelessWidget {
         ),
         const HorizontalGap.small(),
         Expanded(child: AppText.bodySmall('Recommended: $distance. $reason')),
-        if (showInfo)
-          IconButton(
-            icon: Icon(
-              Icons.info_outline,
-              size: 20,
-              color: context.appColors.textMuted,
-            ),
-            tooltip: 'The best hit rate for a clear answer',
-            onPressed: () => showDialog<void>(
-              context: context,
-              builder: (_) => const _BestRateDialog(),
-            ),
+        IconButton(
+          icon: Icon(
+            Icons.info_outline,
+            size: 20,
+            color: context.appColors.textMuted,
           ),
+          tooltip: 'The best hit rate for a clear answer',
+          onPressed: () => showDialog<void>(
+            context: context,
+            builder: (_) => const _BestRateDialog(),
+          ),
+        ),
       ],
     );
   }
@@ -87,16 +82,16 @@ class _BestRateDialog extends StatelessWidget {
         for (final (String rate, String why) in const [
           (
             'Over 90%: too close',
-            'Nearly everything goes in, so both options look equally good.',
+            'Nearly everything goes in, so all options look equally good.',
           ),
           (
             '50 to 80%: just right',
-            'There is room to hit more and to miss more, so the better option '
+            'There is room to hit more and to miss more, so the best option '
                 'shows with the fewest putts.',
           ),
           (
             'Under 30%: too far',
-            'You mostly miss with both, and a few lucky hits can decide.',
+            'You mostly miss with all of them, and a few lucky hits can decide.',
           ),
         ]) ...[
           const VerticalGap.medium(),

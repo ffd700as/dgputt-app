@@ -9,6 +9,7 @@ import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/models/battle_entry.dart';
 import 'package:dgputt/models/battle_record.dart';
 import 'package:dgputt/models/experiment.dart';
+import 'package:dgputt/providers/putting_lab/experiment_setup_provider.dart';
 import 'package:dgputt/providers/putting_lab/putting_lab_provider.dart';
 import 'package:dgputt/providers/setting_provider.dart';
 import 'package:dgputt/screens/putting_lab/battle_result_screen.dart';
@@ -35,8 +36,8 @@ class PuttingLabScreen extends StatefulWidget {
 class _PuttingLabScreenState extends State<PuttingLabScreen> {
   /// What to test, for a player without ideas.
   static const List<(String, Widget)> _ideas = [
-    ('Two putters', ExperimentSetupScreen()),
-    ('Putter battle', ExperimentSetupScreen(battle: true)),
+    ('Compare putters', ExperimentSetupScreen()),
+    ('Putter battle', ExperimentSetupScreen(mode: LabMode.battle)),
     ('Stance', ExperimentSetupScreen(parameter: LabParameter.stance)),
     ('Spin or push', ExperimentSetupScreen(parameter: LabParameter.style)),
     ('Aim point', ExperimentSetupScreen(parameter: LabParameter.aimPoint)),
@@ -167,9 +168,9 @@ class _PuttingLabScreenState extends State<PuttingLabScreen> {
           color: context.gameColors.puttingLab,
           title: 'What makes you hit more?',
           body:
-              'Compare two putters, two stances or anything else. Putt '
-              'with both until the answer is clear. Or let 3 to 10 putters '
-              'battle it out.',
+              'Test 2 to 10 putters, stances or anything else. Let them '
+              'battle it out, or compare them until you are satisfied with '
+              'the answer.',
         ),
         const VerticalGap.large(),
       ],

@@ -108,6 +108,17 @@ void main() {
   Map saved() =>
       (database.read('_puttLab/me/experiments')! as Map).values.last as Map;
 
+  /// Adds putters of their own to a new experiment.
+  Future<void> pick(WidgetTester tester, List<String> molds) async {
+    await tap(tester, 'Add putters');
+    for (final String mold in molds) {
+      await tester.tap(find.widgetWithText(CheckboxListTile, mold));
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(find.textContaining('Done, '));
+    await tester.pumpAndSettle();
+  }
+
   Object? option(int i) => ((saved()['options'] as List)[i] as Map)['name'];
 
   testWidgets('from a new experiment to a winner that is saved', (
@@ -116,6 +127,7 @@ void main() {
     await open(tester);
     expect(find.text('What makes you hit more?'), findsOneWidget);
     await tap(tester, 'New experiment');
+    await pick(tester, ['Luna', 'Aviar']);
     for (final String line in ['Luna', 'Jawbreaker', 'Aviar', 'DX']) {
       expect(find.text(line), findsOneWidget);
     }
@@ -202,36 +214,102 @@ void main() {
     expect(saved()['parameter'], 'style');
   });
 
-  testWidgets('adding a putter shows your own on top', (tester) async {
-    database.write('_putters/me/p3', {
-      'mold': 'axiom-envy',
-      'plastic': 'axiom-electron',
-      'createdAt': 3,
-    });
+  testWidgets('three putters, one of them new', (tester) async {
     await open(tester);
     await tap(tester, 'New experiment');
-    await tap(tester, 'Add a putter');
-    expect(find.text('Your putters'), findsOneWidget);
-    expect(find.text('Done, 2 putters'), findsOneWidget);
-    // Two is what an experiment takes, so the first one goes.
-    await tap(tester, 'Envy');
-    await tap(tester, 'Done, 2 putters');
-    expect(find.text('Luna'), findsNothing);
-    expect(find.text('Aviar'), findsOneWidget);
-    expect(find.text('Envy'), findsOneWidget);
+    await tap(tester, 'Start putting');
+    expect(database.read('_puttLab'), isNull);
+    await pick(tester, ['Luna', 'Aviar']);
+    expect(find.text('About 600 putts for a clear answer'), findsOneWidget);
 
-    // A new one is picked at once.
-    await tap(tester, 'Add a putter');
+    await tap(tester, 'Add putters');
+    expect(find.text('Your putters'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'Garage special');
     await tester.pumpAndSettle();
     await tap(tester, 'Not in the list? Type it in');
     await tester.enterText(find.byType(TextField).last, 'Soft');
     await tester.pumpAndSettle();
     await tap(tester, 'Add');
-    await tap(tester, 'Done, 2 putters');
+    await tap(tester, 'Done, 3 putters');
+    expect(find.text('3 of 10'), findsOneWidget);
+    expect(find.text('About 1,400 putts for a clear answer'), findsOneWidget);
+    expect(find.text('With two options it takes about 600.'), findsOneWidget);
     await tap(tester, 'Start putting');
-    expect(option(0), 'Envy');
-    expect(option(1), 'Garage special');
+    expect(
+      [for (int i = 0; i < 3; i++) option(i)],
+      ['Luna', 'Aviar', 'Garage special'],
+    );
+    for (final String next in ['Luna', 'Aviar', 'Garage special']) {
+      expect(find.text(next), findsOneWidget);
+      await tap(tester, next == 'Aviar' ? 'Made' : 'Missed');
+    }
+    expect(find.text('Garage special'), findsOneWidget);
+    await tap(tester, 'Finish');
+    expect(find.text('luna, aviar or garage special'), findsNothing);
+    expect(find.text('Aviar is ahead'), findsOneWidget);
+    expect(find.text('1 / 1'), findsOneWidget);
+    expect(find.text('0 / 1'), findsNWidgets(2));
+  });
+
+  testWidgets('two with the same mold are told apart by plastic', (
+    tester,
+  ) async {
+    database.write('_putters/me/p3', {
+      'mold': 'innova-aviar',
+      'plastic': 'innova-star',
+      'createdAt': 3,
+    });
+    await open(tester);
+    await tap(tester, 'New experiment');
+    await tap(tester, 'Add putters');
+    for (int i = 0; i < 3; i++) {
+      await tester.tap(find.byType(CheckboxListTile).at(i));
+      await tester.pumpAndSettle();
+    }
+    await tap(tester, 'Done, 3 putters');
+    await tap(tester, 'Start putting');
+    expect(
+      [for (int i = 0; i < 3; i++) option(i)],
+      ['Luna', 'Aviar DX', 'Aviar Star'],
+    );
+  });
+
+  testWidgets('options can be added and removed', (tester) async {
+    await open(tester);
+    await tap(tester, 'Spin or push');
+    expect(find.byTooltip('Remove option A'), findsNothing);
+    // All five styles, and then there are no more.
+    for (int i = 0; i < 4; i++) {
+      await tap(tester, 'Add an option');
+    }
+    expect(find.text('5 of 10'), findsOneWidget);
+    await tester.ensureVisible(find.byTooltip('Remove option B'));
+    await tester.tap(find.byTooltip('Remove option B'));
+    await tester.pumpAndSettle();
+    expect(find.text('Push'), findsNothing);
+    expect(find.text('4 of 10'), findsOneWidget);
+    await tap(tester, 'Start putting');
+    expect((saved()['options'] as List).length, 4);
+    expect(option(0), 'Spin');
+    expect(option(1), isNot('Push'));
+  });
+
+  testWidgets('typed options keep their own text when one is removed', (
+    tester,
+  ) async {
+    await open(tester);
+    await tap(tester, 'Music');
+    await tap(tester, 'Add an option');
+    await tester.enterText(find.byType(TextField).last, 'Podcast');
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byTooltip('Remove option A'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Remove option A'));
+    await tester.pumpAndSettle();
+    expect(find.text('No music'), findsOneWidget);
+    expect(find.text('Podcast'), findsOneWidget);
+    await tap(tester, 'Start putting');
+    expect([option(0), option(1)], ['No music', 'Podcast']);
   });
 
   testWidgets('recommends the distance they hit about 65% from', (
@@ -247,11 +325,14 @@ void main() {
       find.textContaining('Recommended: 10m. You hit 66%'),
       findsOneWidget,
     );
-    await tester.ensureVisible(find.byIcon(Icons.info_outline));
-    await tester.tap(find.byIcon(Icons.info_outline));
+    final Finder info = find.byTooltip('The best hit rate for a clear answer');
+    await tester.ensureVisible(info);
+    await tester.pumpAndSettle();
+    await tester.tap(info);
     await tester.pumpAndSettle();
     expect(find.textContaining('about 65%, or 2 of 3'), findsOneWidget);
     await tap(tester, 'Close');
+    await pick(tester, ['Luna', 'Aviar']);
     await tap(tester, 'Start putting');
     expect(find.text('1 putt from 10m'), findsOneWidget);
   });
@@ -265,7 +346,8 @@ void main() {
     await open(tester);
     await tap(tester, 'Spin or push');
     await tap(tester, 'Push');
-    expect(find.text('Spin'), findsNWidgets(2));
+    // Spin is already in.
+    expect(find.text('Spin'), findsOneWidget);
     expect(find.text('One leg'), findsNothing);
     await tap(tester, 'Granny');
     await tap(tester, 'Start putting');
@@ -277,7 +359,7 @@ void main() {
     await tap(tester, 'Music');
     await tester.enterText(find.byType(TextField).last, 'music ');
     await tester.pumpAndSettle();
-    expect(find.textContaining('two different options'), findsOneWidget);
+    expect(find.textContaining('a name of its own'), findsOneWidget);
     await tap(tester, 'Start putting');
     expect(database.read('_puttLab'), isNull);
     await tester.enterText(find.byType(TextField).last, 'Podcast');
@@ -289,6 +371,7 @@ void main() {
   testWidgets('up to three distances, never the same twice', (tester) async {
     await open(tester);
     await tap(tester, 'New experiment');
+    await pick(tester, ['Luna', 'Aviar']);
     await tap(tester, 'Add a distance, up to three');
     await tap(tester, 'Add a distance, up to three');
     expect(find.text('Add a distance, up to three'), findsNothing);
@@ -548,6 +631,82 @@ void main() {
     });
   });
 
+  /// Ten options, [sets] rounds of five putts with each, A the best.
+  void storeTen(int sets, {bool sealed = false}) {
+    final LabExperiment e = LabExperiment(
+      id: 'ten',
+      parameter: LabParameter.other,
+      options: [
+        for (int i = 0; i < 10; i++) LabOption('A long option name $i'),
+      ],
+      distances: const [2, 4, 6],
+      puttsPerSet: 5,
+      order: LabOrder.randomSets,
+      createdAt: 1,
+      sealed: sealed,
+      countInProgress: false,
+    );
+    database
+      ..write('_puttLab/me/experiments/ten', e.toJson())
+      ..write(
+        '_puttLab/me/sessions/ten/s1',
+        LabSession(
+          id: 's1',
+          run: 1,
+          startedAt: 1,
+          finishedAt: 1,
+          puttsPerSet: 5,
+          sets: [
+            for (int i = 0; i < 10 * sets; i++)
+              (
+                option: e.plan(i).option,
+                distanceIndex: e.plan(i).distanceIndex,
+                hits: e.plan(i).option == 0 ? 5 : 2,
+              ),
+          ],
+        ).toJson(),
+      );
+  }
+
+  for (final (Size size, double scale) in [
+    (const Size(390, 844), 1.0),
+    (const Size(320, 568), 1.0),
+    (const Size(375, 667), 2.0),
+  ]) {
+    testWidgets('ten options fit on ${size.width}, text x$scale', (
+      tester,
+    ) async {
+      storeTen(6);
+      await open(tester, size: size, textScale: scale);
+      expect(
+        find.textContaining('A long option name 0 is ahead, '),
+        findsOneWidget,
+      );
+      await tap(
+        tester,
+        'A long option name 0, A long option name 1 and 8 more',
+      );
+      expect(find.text('30 / 30'), findsOneWidget);
+      expect(find.byType(RaceChart), findsOneWidget);
+      await tap(tester, 'Keep putting');
+      await tap(tester, '2');
+      await tap(tester, 'Finish');
+
+      // Sealed with an answer: ten to guess from.
+      await tester.pumpWidget(const SizedBox());
+      database.write('_puttLab', null);
+      storeTen(12, sealed: true);
+      await open(tester, size: size, textScale: scale);
+      await tap(tester, 'The answer is in');
+      await tap(tester, 'A long option name 9');
+      expect(
+        find.textContaining('You guessed A long option name 9.'),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   for (final (Size size, double scale) in [
     (const Size(375, 667), 1.0),
     (const Size(320, 568), 1.0),
@@ -559,7 +718,13 @@ void main() {
       store('e1', sets: 9, distances: [2, 4, 6]);
       store('e2', a: 1, b: 0, puttsPerSet: 1, sets: 9, sealed: true);
       await open(tester, size: size, textScale: scale);
-      await tap(tester, 'New experiment');
+      await tap(tester, 'Music');
+      for (int i = 0; i < 8; i++) {
+        await tap(tester, 'Add an option');
+      }
+      expect(find.text('10 of 10'), findsOneWidget);
+      await tap(tester, 'How to get a reliable result');
+      await tap(tester, 'Got it');
       await tap(tester, 'Balanced');
       await tap(tester, 'Balanced');
       await tester.tap(find.byTooltip('Back'));

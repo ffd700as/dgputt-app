@@ -81,7 +81,9 @@ class _BattleResultScreenState extends State<BattleResultScreen> {
     context,
     MaterialPageRoute<void>(
       builder: (_) => ExperimentSetupScreen(
-        putterIds: _topTwo,
+        parameter: widget.record.parameter,
+        putterIds: widget.record.names.isEmpty ? _topTwo : const [],
+        names: [for (final String id in _topTwo) ?widget.record.names[id]],
         distanceIndex: widget.record.distanceIndex,
       ),
     ),
