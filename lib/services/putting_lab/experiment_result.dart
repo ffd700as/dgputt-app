@@ -34,7 +34,11 @@ class LabResult {
     if (set.option >= options) return;
     hits[set.option] += set.hits;
     putts[set.option] += session.puttsPerSet;
+    if (isEven) _even = LabResult._([...hits], [...putts]);
   }
+
+  /// The result when every option last had as many putts.
+  LabResult? _even;
 
   /// The result as it stood along the way, each time every option had as many
   /// putts. Starts at [_raceStart] with each, as the first few putts jump
@@ -49,7 +53,7 @@ class LabResult {
       for (final LabSet set in session.sets) {
         now._add(session, set);
         if (now.isEven && now.putts[0] >= _raceStart) {
-          all.add(LabResult._([...now.hits], [...now.putts]));
+          all.add(now._even!);
         }
       }
     }
@@ -98,7 +102,6 @@ class LabResult {
   int get totalPutts => putts.fold(0, (int a, int b) => a + b);
   int get totalHits => hits.fold(0, (int a, int b) => a + b);
 
-  /// Only fair with as many putts for each.
   bool get isEven => putts.every((int p) => p == putts[0]);
 
   /// Whether every option has been putted with.
@@ -140,10 +143,13 @@ class LabResult {
   double get _lead => rate(ranking.first) - rate(ranking[1]);
   double get _range => rate(ranking.first) - rate(ranking.last);
 
-  late final LabVerdict verdict = _verdict();
+  /// Only fair with as many putts for each. In the middle of a round the
+  /// answer is still the one from before it.
+  late final LabVerdict verdict =
+      (isEven ? this : _even)?._verdict() ?? LabVerdict.open;
 
   LabVerdict _verdict() {
-    if (!isEven || putts[0] < minPutts) return LabVerdict.open;
+    if (putts[0] < minPutts) return LabVerdict.open;
     if (_lead > _clearZ * _error(ranking.first, ranking[1])) {
       return LabVerdict.winner;
     }

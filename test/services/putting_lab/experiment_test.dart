@@ -166,11 +166,19 @@ void main() {
       expect(result(40, 0, 40).verdict, LabVerdict.open);
       final LabResult uneven = LabResult(options: 2, [
         session([
-          for (int i = 0; i < 21; i++)
+          for (int i = 0; i < 19; i++)
             (option: i % 2, distanceIndex: 4, hits: i.isEven ? 5 : 0),
         ]),
       ]);
       expect(uneven.verdict, LabVerdict.open);
+      // An answer does not go away in the middle of the next round.
+      final LabResult further = LabResult(options: 2, [
+        session([
+          for (int i = 0; i < 21; i++)
+            (option: i % 2, distanceIndex: 4, hits: i.isEven ? 5 : 0),
+        ]),
+      ]);
+      expect(further.verdict, LabVerdict.winner);
     });
 
     test('names a winner', () {
