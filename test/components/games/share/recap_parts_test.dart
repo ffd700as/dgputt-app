@@ -82,7 +82,9 @@ void main() {
     ]);
     final cardTitle = fontOf(tester, 'July recap');
     final cardPutts = fontOf(tester, '1240');
+    final cardLabel = fontOf(tester, 'PUTTS IN JULY');
     final cardDays = fontOf(tester, '18 days putted');
+    expect(cardLabel, RecapType.puttsLabel);
 
     const scale = 24 / RecapType.title;
     await pump(tester, [
@@ -92,6 +94,7 @@ void main() {
     ]);
     expect(fontOf(tester, 'July recap'), closeTo(cardTitle * scale, 0.01));
     expect(fontOf(tester, '1240'), closeTo(cardPutts * scale, 0.01));
+    expect(fontOf(tester, 'PUTTS IN JULY'), closeTo(cardLabel * scale, 0.01));
     expect(fontOf(tester, '18 days putted'), closeTo(cardDays * scale, 0.01));
   });
 

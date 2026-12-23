@@ -111,7 +111,13 @@ class RecapHeadline extends StatelessWidget {
           ),
         ),
         VerticalGap.custom(8 * scale),
-        AppText.bodySmall(recap.puttsLabel),
+        Text(
+          recap.puttsLabel,
+          style: context.appText.bodySmall.copyWith(
+            fontSize: RecapType.puttsLabel * scale,
+            color: colors.textPrimary,
+          ),
+        ),
         if (recap.puttsDelta != null) ...[
           VerticalGap.custom(8 * scale),
           RecapGain(
