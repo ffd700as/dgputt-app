@@ -42,6 +42,7 @@ class AppColorsTheme extends ThemeExtension<AppColorsTheme> {
     required this.gameCornholeAccent,
     required this.gameSevens,
     required this.gameStreak,
+    required this.gamePuttingLab,
     required this.roundHighlight,
     required this.shadow,
   });
@@ -85,6 +86,7 @@ class AppColorsTheme extends ThemeExtension<AppColorsTheme> {
   final Color gameCornholeAccent;
   final Color gameSevens;
   final Color gameStreak;
+  final Color gamePuttingLab;
   final Color roundHighlight;
 
   /// Drop shadow for something sitting on content the theme does not own,
@@ -139,6 +141,8 @@ class AppColorsTheme extends ThemeExtension<AppColorsTheme> {
   static const Color _sevensTealDark = Color(0xFF2DD4BF);
   static const Color _streakOrange = Color(0xFFFF6B35);
   static const Color _streakOrangeDark = Color(0xFFFF9A73);
+  static const Color _puttingLabPurple = Color(0xFFA6188A);
+  static const Color _puttingLabPurpleDark = Color(0xFFE77BD0);
   static const Color _roundOrangeDark = Color(0xFFFFB78B);
 
   static const Color _darkBackground = Color(0xFF121212);
@@ -191,6 +195,7 @@ class AppColorsTheme extends ThemeExtension<AppColorsTheme> {
     gameCornholeAccent: _cornholeAccent,
     gameSevens: _sevensTeal,
     gameStreak: _streakOrange,
+    gamePuttingLab: _puttingLabPurple,
     roundHighlight: _roundOrange,
     shadow: _shadow,
   );
@@ -235,6 +240,7 @@ class AppColorsTheme extends ThemeExtension<AppColorsTheme> {
     gameCornholeAccent: _cornholeAccentDark,
     gameSevens: _sevensTealDark,
     gameStreak: _streakOrangeDark,
+    gamePuttingLab: _puttingLabPurpleDark,
     roundHighlight: _roundOrangeDark,
     shadow: _shadow,
   );
@@ -283,6 +289,7 @@ class AppColorsTheme extends ThemeExtension<AppColorsTheme> {
     Color? gameCornholeAccent,
     Color? gameSevens,
     Color? gameStreak,
+    Color? gamePuttingLab,
     Color? roundHighlight,
     Color? shadow,
   }) {
@@ -326,6 +333,7 @@ class AppColorsTheme extends ThemeExtension<AppColorsTheme> {
       gameCornholeAccent: gameCornholeAccent ?? this.gameCornholeAccent,
       gameSevens: gameSevens ?? this.gameSevens,
       gameStreak: gameStreak ?? this.gameStreak,
+      gamePuttingLab: gamePuttingLab ?? this.gamePuttingLab,
       roundHighlight: roundHighlight ?? this.roundHighlight,
       shadow: shadow ?? this.shadow,
     );
@@ -391,6 +399,8 @@ class AppColorsTheme extends ThemeExtension<AppColorsTheme> {
           gameCornholeAccent,
       gameSevens: Color.lerp(gameSevens, other.gameSevens, t) ?? gameSevens,
       gameStreak: Color.lerp(gameStreak, other.gameStreak, t) ?? gameStreak,
+      gamePuttingLab:
+          Color.lerp(gamePuttingLab, other.gamePuttingLab, t) ?? gamePuttingLab,
       roundHighlight:
           Color.lerp(roundHighlight, other.roundHighlight, t) ?? roundHighlight,
       shadow: Color.lerp(shadow, other.shadow, t) ?? shadow,

@@ -22,6 +22,8 @@ class GameColors {
   Color get cornhole => _colors.gameCornhole;
   Color get sevens => _colors.gameSevens;
   Color get streak => _colors.gameStreak;
+  Color get puttingLab => _colors.gamePuttingLab;
+
   Color colorFor(GameType type) {
     switch (type) {
       case GameType.stormputt:
@@ -60,6 +62,9 @@ class GameColors {
     if (type != null) {
       return colorFor(type);
     }
+    // On the Practice home like a drill, but not a game with statistics, so it
+    // has no GameType.
+    if (key == 'puttinglab') return puttingLab;
     return _colors.ctaPrimary;
   }
 

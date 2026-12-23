@@ -23,6 +23,9 @@ class FakeEventDatabase {
       ? Completer<void>().future
       : Future<void>.value();
 
+  /// Makes every `set` fail.
+  bool failing = false;
+
   int _pushed = 0;
 
   /// Paths written to.
@@ -130,7 +133,10 @@ class _FakeRef extends Fake implements DatabaseReference {
   }
 
   @override
-  Future<void> set(Object? value) async => _db.write(path, value);
+  Future<void> set(Object? value) async {
+    if (_db.failing) throw StateError('Not saved');
+    _db.write(path, value);
+  }
 
   @override
   Future<void> update(Map<String, Object?> value) async {

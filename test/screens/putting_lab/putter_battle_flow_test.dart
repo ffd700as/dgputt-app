@@ -1,0 +1,325 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:dgputt/design_system/app_colors_theme.dart';
+import 'package:dgputt/design_system/app_dimensions_theme.dart';
+import 'package:dgputt/design_system/app_spacing_theme.dart';
+import 'package:dgputt/design_system/app_text_theme.dart';
+import 'package:dgputt/providers/home_screen_provider.dart';
+import 'package:dgputt/providers/putting_lab/putter_battle_setup_provider.dart';
+import 'package:dgputt/providers/setting_provider.dart';
+import 'package:dgputt/screens/compete/matches/widgets/match_setup_widgets.dart';
+import 'package:dgputt/screens/putting_lab/battle_setup_screen.dart';
+import 'package:dgputt/screens/putting_lab/widgets/battle_row.dart';
+import 'package:dgputt/services/putting_lab/putter_battle.dart';
+import 'package:dgputt/services/putting_lab/putting_lab_service.dart';
+import 'package:dgputt/theme/widgets/toggle_buttons_theme.dart';
+import 'package:flutter/services.dart' show FontLoader, rootBundle;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../helpers/fake_event_database.dart';
+
+// The app's own fonts can't be fetched in a test, and the fallback is far
+// wider than any of them.
+const AppTextTheme _text = AppTextTheme(
+  heading1: TextStyle(
+    fontFamily: 'Roboto',
+    fontSize: 26,
+    fontWeight: FontWeight.w700,
+  ),
+  heading2: TextStyle(
+    fontFamily: 'Roboto',
+    fontSize: 20,
+    fontWeight: FontWeight.w600,
+  ),
+  body: TextStyle(fontFamily: 'Roboto', fontSize: 16),
+  bodySmall: TextStyle(fontFamily: 'Roboto', fontSize: 13),
+  label: TextStyle(fontFamily: 'Roboto', fontSize: 12),
+);
+
+void main() {
+  final Object? catalog = jsonDecode(
+    File('tool/putter_catalog.json').readAsStringSync(),
+  );
+  const List<String> molds = [
+    'discraft-luna',
+    'innova-aviar',
+    'axiom-envy',
+    'gateway-wizard',
+    'dynamic-discs-judge',
+    'discmania-p2',
+    'latitude-64-pure',
+    'latitude-64-keystone',
+    'kastaplast-berg',
+    'innova-dart',
+    'westside-discs-harp',
+  ];
+
+  setUpAll(() async {
+    await (FontLoader('Roboto')
+          ..addFont(rootBundle.load('assets/fonts/Roboto-Regular.ttf'))
+          ..addFont(rootBundle.load('assets/fonts/Roboto-Bold.ttf')))
+        .load();
+  });
+
+  late FakeEventDatabase database;
+  late PutterBattleSetupProvider setup;
+
+  void own(int count) {
+    final Map all = (catalog! as Map)['molds'] as Map;
+    for (int i = 0; i < count; i++) {
+      database.write('_putters/me/p$i', {
+        'mold': molds[i],
+        'plastic': ((all[molds[i]] as Map)['plastics'] as List).first,
+        'createdAt': i + 1,
+      });
+    }
+  }
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    database = FakeEventDatabase()..write('_putterCatalog', catalog);
+  });
+
+  Future<void> open(
+    WidgetTester tester, {
+    Size size = const Size(390, 844),
+    double textScale = 1,
+    Object? stats,
+  }) async {
+    tester.view
+      ..physicalSize = size
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    setup = PutterBattleSetupProvider(
+      service: PuttingLabService(uid: 'me', root: database.ref),
+      fetchStats: () async => stats,
+    )..load();
+    addTearDown(setup.dispose);
+    final ThemeData base = ThemeData(brightness: Brightness.light).copyWith(
+      extensions: <ThemeExtension<dynamic>>[
+        AppColorsTheme.light(),
+        _text,
+        AppSpacingTheme.standard(),
+        AppDimensionsTheme.main(tester.view),
+      ],
+    );
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider(create: (_) => SettingsProvider()),
+          ChangeNotifierProvider(create: (_) => HomeScreenProvider()),
+        ],
+        child: MaterialApp(
+          theme: base.copyWith(toggleButtonsTheme: toggleButtonsTheme(base)),
+          builder: (BuildContext context, Widget? child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(textScale)),
+            child: child!,
+          ),
+          home: ChangeNotifierProvider.value(
+            value: setup,
+            child: const BattleSetupView(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> tap(WidgetTester tester, String text) async {
+    await tester.tap(find.text(text));
+    await tester.pumpAndSettle();
+    // Rows can't be tapped until they have stopped moving.
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+
+  Finder row(String mold) =>
+      find.ancestor(of: find.text(mold), matching: find.byType(BattleRow));
+
+  double top(WidgetTester tester, String mold) =>
+      tester.getTopLeft(row(mold)).dy;
+
+  testWidgets('from no putters to a champion that is saved', (tester) async {
+    await open(tester);
+    expect(find.textContaining('Add the putters you own'), findsOneWidget);
+    expect(find.text('Pick at least 3 putters.'), findsOneWidget);
+
+    for (final (String search, String mold, String plastic) in [
+      ('luna', 'Luna', 'Jawbreaker'),
+      ('aviar innova', 'Aviar', 'DX'),
+      ('judge', 'Judge', 'Classic'),
+    ]) {
+      await tap(tester, 'Add a putter');
+      await tester.enterText(find.byType(TextField), search);
+      await tester.pumpAndSettle();
+      await tap(tester, mold);
+      await tester.enterText(find.byType(TextField), plastic);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ListTile, plastic).first);
+      await tester.pumpAndSettle();
+      expect(find.text('$mold $plastic'), findsOneWidget);
+    }
+    for (int i = 0; i < 3; i++) {
+      await tester.ensureVisible(find.byTooltip('Fewer rounds'));
+      await tester.tap(find.byTooltip('Fewer rounds'));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('3 putters, 15 putts'), findsOneWidget);
+
+    await tap(tester, 'Start the battle');
+    expect(find.text('round 1 of 5'), findsOneWidget);
+    for (int i = 0; i < 5; i++) {
+      await tap(tester, 'Luna');
+      if (i.isEven) await tap(tester, 'Aviar');
+      expect(find.text('Save, ${i.isEven ? 2 : 1} missed'), findsOneWidget);
+      await tap(tester, 'Save, ${i.isEven ? 2 : 1} missed');
+    }
+    expect(top(tester, 'Judge'), lessThan(top(tester, 'Aviar')));
+    expect(top(tester, 'Aviar'), lessThan(top(tester, 'Luna')));
+
+    await tap(tester, 'See the champion');
+    expect(find.text('Judge is champion'), findsOneWidget);
+    expect(find.textContaining('5 of 5 from'), findsOneWidget);
+    final Map battles = database.read('_puttLab/me/battles')! as Map;
+    expect(battles.length, 1);
+    final Map putters = (battles.values.single as Map)['putters'] as Map;
+    expect(putters.values.toList()..sort(), [0, 2, 5]);
+
+    await tap(tester, 'Defend the title');
+    expect(find.text('round 1 of 5'), findsOneWidget);
+  });
+
+  testWidgets('rows hold still until the bars are done, and ignore taps', (
+    tester,
+  ) async {
+    own(3);
+    await open(tester);
+    await tap(tester, 'Start the battle');
+    await tap(tester, 'Luna');
+    final double before = top(tester, 'Luna');
+    await tester.tap(find.text('Save, 1 missed'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(top(tester, 'Luna'), before);
+    await tester.tap(row('Aviar'), warnIfMissed: false);
+    await tester.tap(find.text('Save, all in'));
+    await tester.pumpAndSettle();
+    expect(top(tester, 'Luna'), greaterThan(before));
+    expect(find.text('round 2 of 20'), findsOneWidget);
+    expect(find.text('Save, all in'), findsOneWidget);
+  });
+
+  testWidgets('undo, and finish early with a shared title', (tester) async {
+    own(3);
+    await open(tester);
+    await tap(tester, 'Start the battle');
+    await tap(tester, 'Luna');
+    await tap(tester, 'Save, 1 missed');
+    await tap(tester, 'Undo round');
+    expect(find.text('round 1 of 20'), findsOneWidget);
+    expect(find.text('Save, 1 missed'), findsOneWidget);
+    await tap(tester, 'Save, 1 missed');
+    await tap(tester, 'Finish now');
+    await tap(tester, 'Finish');
+    expect(find.text('Aviar and Envy share the title'), findsOneWidget);
+    await tap(tester, 'Done');
+    expect(find.text('Who is in?'), findsOneWidget);
+  });
+
+  testWidgets('leaving a battle under way asks first', (tester) async {
+    own(3);
+    await open(tester);
+    await tap(tester, 'Start the battle');
+    await tap(tester, 'Save, all in');
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Are you sure'), findsOneWidget);
+    await tap(tester, 'Cancel');
+    expect(find.text('round 2 of 20'), findsOneWidget);
+  });
+
+  testWidgets('a poor hit rate from the distance starts on tap hits', (
+    tester,
+  ) async {
+    own(3);
+    await open(
+      tester,
+      stats: {
+        'hitsPerDst': {'4': 20},
+        'puttsPerDst': {'4': 100},
+      },
+    );
+    await tap(tester, 'Start the battle');
+    expect(find.text('Save, all missed'), findsOneWidget);
+    await tap(tester, 'Luna');
+    expect(find.text('Save, 1 in'), findsOneWidget);
+  });
+
+  testWidgets('no more than ten putters', (tester) async {
+    own(11);
+    await open(tester);
+    expect(setup.selected.length, PutterBattle.maxPutters);
+    expect(
+      tester
+          .widgetList<MatchChoiceChip>(find.byType(MatchChoiceChip))
+          .where((MatchChoiceChip c) => c.disabled)
+          .length,
+      1,
+    );
+  });
+
+  testWidgets('a battle that cannot be saved can be saved again', (
+    tester,
+  ) async {
+    own(3);
+    await open(tester);
+    await tap(tester, 'Start the battle');
+    await tap(tester, 'Save, all in');
+    await tap(tester, 'Finish now');
+    database.failing = true;
+    await tap(tester, 'Finish');
+    expect(find.textContaining('not saved yet'), findsOneWidget);
+    database.failing = false;
+    await tap(tester, 'Save again');
+    expect(find.textContaining('not saved yet'), findsNothing);
+    expect((database.read('_puttLab/me/battles')! as Map).length, 1);
+  });
+
+  testWidgets('says so when the putters do not load', (tester) async {
+    database.write('_putterCatalog', null);
+    await open(tester);
+    expect(find.textContaining('Could not load'), findsOneWidget);
+    database.write('_putterCatalog', catalog);
+    await tap(tester, 'Try again');
+    expect(find.text('Who is in?'), findsOneWidget);
+  });
+
+  for (final (Size size, double scale) in [
+    (const Size(375, 667), 1.0),
+    (const Size(320, 568), 1.0),
+    (const Size(375, 667), 2.0),
+  ]) {
+    testWidgets(
+      'ten putters fit on ${size.width}x${size.height}, text x$scale',
+      (tester) async {
+        own(10);
+        await open(tester, size: size, textScale: scale);
+        await tap(tester, 'Start the battle');
+        await tap(tester, 'Save, all in');
+        // The last one is reached by scrolling, with Save still on screen.
+        await tester.ensureVisible(row('Dart'));
+        await tester.pumpAndSettle();
+        await tester.tap(row('Dart'));
+        await tester.pumpAndSettle();
+        await tap(tester, 'Save, 1 missed');
+        await tap(tester, 'Finish now');
+        await tap(tester, 'Finish');
+        expect(find.text('9 putters share the title'), findsOneWidget);
+      },
+    );
+  }
+}

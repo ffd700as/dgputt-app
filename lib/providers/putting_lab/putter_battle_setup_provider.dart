@@ -1,0 +1,154 @@
+import 'package:dgputt/models/putter.dart';
+import 'package:dgputt/services/data/player_distance_curve.dart';
+import 'package:dgputt/services/putting_lab/putter_battle.dart';
+import 'package:dgputt/services/putting_lab/putting_lab_service.dart';
+import 'package:flutter/foundation.dart';
+
+/// Who is in the next putter battle, from where, and for how long.
+class PutterBattleSetupProvider extends ChangeNotifier {
+  PutterBattleSetupProvider({
+    required this.service,
+    required this._fetchStats,
+    this.timeout = const Duration(seconds: 10),
+  });
+
+  final PuttingLabService service;
+
+  /// The player's `_totalStats` node.
+  final Future<Object?> Function() _fetchStats;
+
+  /// Without a connection the database never answers.
+  final Duration timeout;
+
+  static const int minRounds = 5;
+  static const int maxRounds = 50;
+  static const int roundStep = 5;
+
+  PutterCatalog _catalog = const PutterCatalog(molds: {}, plastics: {});
+  List<Putter> _putters = const [];
+  PlayerDistanceCurve? _curve;
+  final Set<String> _selected = {};
+  bool _disposed = false;
+
+  bool loading = true;
+  bool failed = false;
+
+  /// 8 m.
+  int distanceIndex = 4;
+  int rounds = 20;
+
+  PutterCatalog get catalog => _catalog;
+
+  /// Putters to choose from, without retired ones.
+  List<Putter> get putters => [
+    for (final Putter p in _putters)
+      if (!p.retired) p,
+  ];
+
+  List<Putter> get selected => [
+    for (final Putter p in putters)
+      if (_selected.contains(p.id)) p,
+  ];
+
+  bool isSelected(String id) => _selected.contains(id);
+  bool get isFull => _selected.length >= PutterBattle.maxPutters;
+  bool get canStart => _selected.length >= PutterBattle.minPutters;
+
+  Future<void> load() async {
+    loading = true;
+    failed = false;
+    _notify();
+    try {
+      final PutterCatalog catalog = await service.fetchCatalog().timeout(
+        timeout,
+      );
+      if (catalog.isEmpty) throw StateError('No putter catalog');
+      _putters = await service.fetchPutters(catalog).timeout(timeout);
+      _catalog = catalog;
+      _selected.addAll(
+        putters.take(PutterBattle.maxPutters).map((Putter p) => p.id),
+      );
+    } catch (e) {
+      debugPrint('Putting Lab did not load: $e');
+      failed = true;
+    }
+    loading = false;
+    _notify();
+    if (!failed) await _loadCurve();
+  }
+
+  /// Only decides what is tapped in the first round, so nothing waits for it
+  /// and a failure is no problem.
+  Future<void> _loadCurve() async {
+    try {
+      final Object? stats = await _fetchStats().timeout(timeout);
+      _curve = PlayerDistanceCurve.from(
+        stats: stats is Map ? stats : null,
+        date: DateTime.now(),
+      );
+    } catch (e) {
+      debugPrint('No earlier putts for the battle: $e');
+    }
+  }
+
+  void toggle(String id) {
+    if (!_selected.remove(id) && !isFull) _selected.add(id);
+    _notify();
+  }
+
+  void setDistance(int index) {
+    distanceIndex = index;
+    _notify();
+  }
+
+  void changeRounds(int steps) {
+    rounds = (rounds + steps * roundStep).clamp(minRounds, maxRounds);
+    _notify();
+  }
+
+  /// Adds a putter and puts it in the battle. A player has one of each, so
+  /// one they already have is only selected, or brought back when retired.
+  Future<void> addPutter(PutterMold mold, String plasticId) async {
+    String? id;
+    for (final Putter p in _putters) {
+      if (p.moldId != mold.id || p.plasticId != plasticId) continue;
+      id = p.id;
+      if (p.retired) await service.bringBack(p.id).timeout(timeout);
+    }
+    id ??= await service
+        .addPutter(moldId: mold.id, plasticId: plasticId)
+        .timeout(timeout);
+    _putters = [
+      for (final Putter p in _putters)
+        if (p.id != id) p,
+      Putter(
+        id: id,
+        moldId: mold.id,
+        plasticId: plasticId,
+        mold: mold.name,
+        plastic: _catalog.plastics[plasticId] ?? plasticId,
+      ),
+    ];
+    if (!isFull) _selected.add(id);
+    _notify();
+  }
+
+  PutterBattle newBattle() => PutterBattle(
+    putterIds: [for (final Putter p in selected) p.id],
+    distanceIndex: distanceIndex,
+    plannedRounds: rounds,
+    expectedRate:
+        _curve?.rateAt(distanceIndex) ??
+        PlayerDistanceCurve.population[distanceIndex],
+  );
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+}

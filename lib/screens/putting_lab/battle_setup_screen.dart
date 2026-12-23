@@ -1,0 +1,292 @@
+import 'package:dgputt/design_system/app_button.dart';
+import 'package:dgputt/design_system/app_text.dart';
+import 'package:dgputt/design_system/app_theme_extension.dart';
+import 'package:dgputt/design_system/horizontal_gap.dart';
+import 'package:dgputt/design_system/vertical_gap.dart';
+import 'package:dgputt/models/putter.dart';
+import 'package:dgputt/providers/putting_lab/putter_battle_setup_provider.dart';
+import 'package:dgputt/providers/setting_provider.dart';
+import 'package:dgputt/screens/compete/matches/widgets/match_setup_widgets.dart';
+import 'package:dgputt/screens/putting_lab/add_putter_screen.dart';
+import 'package:dgputt/screens/putting_lab/battle_screen.dart';
+import 'package:dgputt/screens/putting_lab/widgets/putting_lab_app_bar.dart';
+import 'package:dgputt/services/data/db_service.dart';
+import 'package:dgputt/services/putting_lab/putter_battle.dart';
+import 'package:dgputt/services/putting_lab/putting_lab_service.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+/// Picks the putters, distance and rounds of a putter battle.
+class BattleSetupScreen extends StatelessWidget {
+  const BattleSetupScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ChangeNotifierProvider<PutterBattleSetupProvider>(
+      create: (_) {
+        final DbService db = DbService();
+        return PutterBattleSetupProvider(
+          service: PuttingLabService(uid: db.uid),
+          fetchStats: () async =>
+              (await db.fetchTotalUserData()).snapshot.value,
+        )..load();
+      },
+      child: const BattleSetupView(),
+    );
+  }
+}
+
+class BattleSetupView extends StatelessWidget {
+  const BattleSetupView({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final PutterBattleSetupProvider setup = context
+        .watch<PutterBattleSetupProvider>();
+    return Scaffold(
+      appBar: const PuttingLabAppBar(title: 'putter battle', showInfo: true),
+      body: SafeArea(
+        child: setup.loading
+            ? const Center(child: CircularProgressIndicator.adaptive())
+            : setup.failed
+            ? _LoadFailed(onRetry: setup.load)
+            : _SetupForm(setup: setup),
+      ),
+    );
+  }
+}
+
+class _LoadFailed extends StatelessWidget {
+  const _LoadFailed({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: context.appDimensions.paddingPage,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AppText.body(
+              'Could not load your putters. Check your connection.',
+              textAlign: TextAlign.center,
+            ),
+            const VerticalGap.medium(),
+            AppButton.primary(label: 'Try again', onPressed: onRetry),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SetupForm extends StatelessWidget {
+  const _SetupForm({required this.setup});
+
+  final PutterBattleSetupProvider setup;
+
+  @override
+  Widget build(BuildContext context) {
+    final List<String> distances = context.watch<SettingsProvider>().dst;
+    final EdgeInsets page = context.appDimensions.paddingPage;
+    return Column(
+      children: [
+        Expanded(
+          child: SingleChildScrollView(
+            padding: page,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                MatchSetupCard(
+                  children: [
+                    const MatchSetupHeading('Who is in?'),
+                    const VerticalGap.small(),
+                    _PutterChoices(setup: setup),
+                  ],
+                ),
+                const VerticalGap.medium(),
+                MatchSetupCard(
+                  children: [
+                    const MatchSetupHeading('Battle settings'),
+                    const VerticalGap.small(),
+                    MatchDistancePicker(
+                      label: 'Putt from',
+                      distances: distances,
+                      indexes: [for (int i = 0; i < distances.length; i++) i],
+                      selectedIndex: setup.distanceIndex,
+                      onSelected: setup.setDistance,
+                    ),
+                    const VerticalGap.small(),
+                    _Rounds(setup: setup),
+                  ],
+                ),
+                const VerticalGap.medium(),
+                _Summary(setup: setup),
+              ],
+            ),
+          ),
+        ),
+        Padding(
+          padding: page.copyWith(top: context.appSpacing.verticalSm),
+          child: AppButton.primary(
+            label: 'Start the battle',
+            width: double.infinity,
+            disabled: !setup.canStart,
+            onPressed: () => _start(context),
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _start(BuildContext context) {
+    final List<Putter> putters = setup.selected;
+    Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => BattleScreen(
+          newBattle: setup.newBattle,
+          putters: {for (final Putter p in putters) p.id: p},
+          service: setup.service,
+        ),
+      ),
+    );
+  }
+}
+
+class _PutterChoices extends StatelessWidget {
+  const _PutterChoices({required this.setup});
+
+  final PutterBattleSetupProvider setup;
+
+  @override
+  Widget build(BuildContext context) {
+    final double gap = context.appSpacing.verticalSm;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (setup.putters.isEmpty)
+          AppText.bodySmall('Add the putters you own to start a battle.'),
+        LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints box) {
+            final double width = (box.maxWidth - gap) / 2;
+            return Wrap(
+              spacing: gap,
+              runSpacing: gap,
+              children: [
+                for (final Putter putter in setup.putters)
+                  SizedBox(
+                    width: width,
+                    child: Semantics(
+                      button: true,
+                      selected: setup.isSelected(putter.id),
+                      child: MatchChoiceChip(
+                        label: putter.name,
+                        selected: setup.isSelected(putter.id),
+                        disabled: setup.isFull && !setup.isSelected(putter.id),
+                        onTap: () => setup.toggle(putter.id),
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+        AppButton.text(
+          label: 'Add a putter',
+          icon: Icons.add,
+          onPressed: () => Navigator.push(
+            context,
+            MaterialPageRoute<void>(
+              builder: (_) => AddPutterScreen(setup: setup),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Rounds extends StatelessWidget {
+  const _Rounds({required this.setup});
+
+  final PutterBattleSetupProvider setup;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: AppText.bodySmall('Rounds', fontWeight: FontWeight.bold),
+        ),
+        IconButton.filledTonal(
+          icon: const Icon(Icons.remove),
+          tooltip: 'Fewer rounds',
+          onPressed: setup.rounds > PutterBattleSetupProvider.minRounds
+              ? () => setup.changeRounds(-1)
+              : null,
+        ),
+        const HorizontalGap.medium(),
+        AppText.heading2('${setup.rounds}'),
+        const HorizontalGap.medium(),
+        IconButton.filledTonal(
+          icon: const Icon(Icons.add),
+          tooltip: 'More rounds',
+          onPressed: setup.rounds < PutterBattleSetupProvider.maxRounds
+              ? () => setup.changeRounds(1)
+              : null,
+        ),
+      ],
+    );
+  }
+}
+
+class _Summary extends StatelessWidget {
+  const _Summary({required this.setup});
+
+  final PutterBattleSetupProvider setup;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color color = context.gameColors.puttingLab;
+    final int putters = setup.selected.length;
+    return Container(
+      padding: context.appDimensions.paddingCard,
+      decoration: BoxDecoration(
+        color: Color.alphaBlend(
+          color.withValues(alpha: 0.08),
+          context.appColors.surface,
+        ),
+        borderRadius: BorderRadius.circular(context.appDimensions.radiusCard),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.emoji_events, color: color, size: 30),
+          const HorizontalGap.medium(),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AppText.body(
+                  '$putters ${putters == 1 ? 'putter' : 'putters'}, '
+                  '${putters * setup.rounds} putts',
+                  fontWeight: FontWeight.bold,
+                ),
+                AppText.bodySmall(
+                  !setup.canStart
+                      ? 'Pick at least ${PutterBattle.minPutters} putters.'
+                      : setup.isFull
+                      ? '${PutterBattle.maxPutters} putters is the most in '
+                            'one battle.'
+                      : 'One putt with each putter per round. Most hits wins.',
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

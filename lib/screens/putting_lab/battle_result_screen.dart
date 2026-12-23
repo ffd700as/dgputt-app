@@ -1,0 +1,251 @@
+import 'package:dgputt/design_system/app_button.dart';
+import 'package:dgputt/design_system/app_text.dart';
+import 'package:dgputt/design_system/app_theme_extension.dart';
+import 'package:dgputt/design_system/horizontal_gap.dart';
+import 'package:dgputt/design_system/vertical_gap.dart';
+import 'package:dgputt/models/putter.dart';
+import 'package:dgputt/providers/setting_provider.dart';
+import 'package:dgputt/screens/putting_lab/battle_screen.dart';
+import 'package:dgputt/screens/putting_lab/widgets/putting_lab_app_bar.dart';
+import 'package:dgputt/services/putting_lab/putter_battle.dart';
+import 'package:dgputt/services/putting_lab/putting_lab_service.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+/// The champion and the final standings. Saves the battle when it opens.
+class BattleResultScreen extends StatefulWidget {
+  const BattleResultScreen({
+    super.key,
+    required this.battle,
+    required this.putters,
+    required this.service,
+    required this.newBattle,
+  });
+
+  final PutterBattle battle;
+  final Map<String, Putter> putters;
+  final PuttingLabService service;
+  final PutterBattle Function() newBattle;
+
+  @override
+  State<BattleResultScreen> createState() => _BattleResultScreenState();
+}
+
+enum _Saving { busy, done, failed }
+
+class _BattleResultScreenState extends State<BattleResultScreen> {
+  late final String _key = widget.service.newBattleKey();
+  _Saving _saving = _Saving.busy;
+
+  @override
+  void initState() {
+    super.initState();
+    _save();
+  }
+
+  Future<void> _save() async {
+    try {
+      await widget.service
+          .saveBattle(_key, widget.battle)
+          .timeout(const Duration(seconds: 10));
+      _saving = _Saving.done;
+    } catch (e) {
+      debugPrint('Putter battle not saved: $e');
+      _saving = _Saving.failed;
+    }
+    if (mounted) setState(() {});
+  }
+
+  void _retry() {
+    setState(() => _saving = _Saving.busy);
+    _save();
+  }
+
+  /// The mold is enough, unless two champions share it.
+  String _champions() {
+    final List<Putter> putters = [
+      for (final String id in widget.battle.champions) widget.putters[id]!,
+    ];
+    final bool sameMold =
+        putters.map((Putter p) => p.mold).toSet().length < putters.length;
+    final List<String> names = [
+      for (final Putter p in putters) sameMold ? p.name : p.mold,
+    ];
+    if (names.length == 1) return '${names.single} is champion';
+    // More than three don't fit in a headline.
+    if (names.length > 3) return '${names.length} putters share the title';
+    return '${names.sublist(0, names.length - 1).join(', ')} and '
+        '${names.last} share the title';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final PutterBattle battle = widget.battle;
+    final colors = context.appColors;
+    final BorderRadius radius = BorderRadius.circular(
+      context.appDimensions.radiusCard,
+    );
+    final String distance = context
+        .watch<SettingsProvider>()
+        .dst[battle.distanceIndex];
+    final List<BattleStanding> standings = battle.standings;
+    final bool shared = battle.champions.length > 1;
+
+    return PopScope(
+      canPop: _saving != _Saving.busy,
+      child: Scaffold(
+        appBar: const PuttingLabAppBar(title: 'putter battle'),
+        body: SafeArea(
+          child: Column(
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: context.appDimensions.paddingPage,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Container(
+                        padding: context.appDimensions.paddingCard,
+                        decoration: BoxDecoration(
+                          color: Color.alphaBlend(
+                            colors.success.withValues(alpha: 0.12),
+                            colors.surface,
+                          ),
+                          borderRadius: radius,
+                        ),
+                        child: Column(
+                          children: [
+                            Icon(
+                              Icons.emoji_events,
+                              size: 52,
+                              color: colors.success,
+                            ),
+                            const VerticalGap.small(),
+                            AppText.heading1(
+                              _champions(),
+                              textAlign: TextAlign.center,
+                            ),
+                            const VerticalGap.small(),
+                            AppText.body(
+                              '${standings.first.hits} of ${battle.rounds} '
+                              '${shared ? 'each ' : ''}from $distance. '
+                              'A fun result, not proof.',
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const VerticalGap.medium(),
+                      Container(
+                        padding: context.appDimensions.paddingCard,
+                        decoration: BoxDecoration(
+                          color: colors.surface,
+                          borderRadius: radius,
+                        ),
+                        child: Column(
+                          children: [
+                            for (final BattleStanding s in standings)
+                              _ResultRow(
+                                putter: widget.putters[s.putterId]!,
+                                standing: s,
+                                rounds: battle.rounds,
+                              ),
+                          ],
+                        ),
+                      ),
+                      if (_saving == _Saving.failed) ...[
+                        const VerticalGap.medium(),
+                        AppText.body(
+                          'The battle is not saved yet. Check your '
+                          'connection.',
+                          color: colors.error,
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              Padding(
+                padding: context.appDimensions.paddingPage.copyWith(
+                  top: context.appSpacing.verticalSm,
+                  bottom: context.appSpacing.verticalSm,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (_saving == _Saving.failed)
+                      AppButton.primary(label: 'Save again', onPressed: _retry)
+                    else
+                      AppButton.primary(
+                        label: 'Defend the title',
+                        icon: Icons.replay,
+                        isLoading: _saving == _Saving.busy,
+                        onPressed: () => Navigator.pushReplacement(
+                          context,
+                          MaterialPageRoute<void>(
+                            builder: (_) => BattleScreen(
+                              newBattle: widget.newBattle,
+                              putters: widget.putters,
+                              service: widget.service,
+                            ),
+                          ),
+                        ),
+                      ),
+                    const VerticalGap.small(),
+                    AppButton.text(
+                      label: 'Done',
+                      disabled: _saving == _Saving.busy,
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ResultRow extends StatelessWidget {
+  const _ResultRow({
+    required this.putter,
+    required this.standing,
+    required this.rounds,
+  });
+
+  final Putter putter;
+  final BattleStanding standing;
+  final int rounds;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: context.appSpacing.verticalSm),
+      child: Row(
+        children: [
+          ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 24),
+            child: AppText.body(
+              '${standing.place}',
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          Expanded(
+            child: AppText.body(
+              putter.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const HorizontalGap.small(),
+          AppText.bodySmall('${(100 * standing.hits / rounds).round()}%'),
+          const HorizontalGap.medium(),
+          AppText.body('${standing.hits}', fontWeight: FontWeight.bold),
+        ],
+      ),
+    );
+  }
+}
