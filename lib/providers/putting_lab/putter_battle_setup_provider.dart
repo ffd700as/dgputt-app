@@ -36,6 +36,7 @@ class PutterBattleSetupProvider extends ChangeNotifier {
   /// 8 m.
   int distanceIndex = 4;
   int rounds = 20;
+  bool countInProgress = true;
 
   PutterCatalog get catalog => _catalog;
 
@@ -106,6 +107,11 @@ class PutterBattleSetupProvider extends ChangeNotifier {
     _notify();
   }
 
+  void setCountInProgress(bool count) {
+    countInProgress = count;
+    _notify();
+  }
+
   /// Adds a putter and puts it in the battle. A player has one of each, so
   /// one they already have is only selected, or brought back when retired.
   Future<void> addPutter(PutterMold mold, String plasticId) async {
@@ -140,6 +146,7 @@ class PutterBattleSetupProvider extends ChangeNotifier {
     expectedRate:
         _curve?.rateAt(distanceIndex) ??
         PlayerDistanceCurve.population[distanceIndex],
+    countInProgress: countInProgress,
   );
 
   void _notify() {

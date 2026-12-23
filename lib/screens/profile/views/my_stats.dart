@@ -48,6 +48,7 @@ class _RoundsState extends State<MyStats> {
     'sevens',
     'streak',
     'stations',
+    'puttinglab',
   ];
 
   bool isDeleting = false;

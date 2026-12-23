@@ -79,28 +79,86 @@ void main() {
     expect(database.read('_putters/me/$id/plastic'), 'discraft-jawbreaker');
   });
 
-  test('a battle is stored as totals, once per key', () async {
-    final battle = PutterBattle(
-      putterIds: ['a', 'b', 'c'],
-      distanceIndex: 4,
-      plannedRounds: 20,
-      expectedRate: 0.7,
-    );
-    battle
-      ..toggle('b')
-      ..saveRound()
-      ..saveRound();
-    final String key = service.newBattleKey();
-    await service.saveBattle(key, battle);
-    await service.saveBattle(key, battle);
+  group('saving a battle', () {
+    PutterBattle played({required bool countInProgress}) =>
+        PutterBattle(
+            putterIds: ['a', 'b', 'c'],
+            distanceIndex: 4,
+            plannedRounds: 20,
+            expectedRate: 0.7,
+            countInProgress: countInProgress,
+          )
+          ..toggle('b')
+          ..saveRound()
+          ..saveRound();
 
-    final Map battles = database.read('_puttLab/me/battles')! as Map;
-    expect(battles.keys, [key]);
-    expect((battles[key] as Map)..remove('finishedAt'), {
-      'distanceIndex': 4,
-      'plannedRounds': 20,
-      'rounds': 2,
-      'putters': {'a': 2, 'b': 1, 'c': 2},
+    test('stores totals, once per key', () async {
+      final PutterBattle battle = played(countInProgress: false);
+      final String key = service.newBattleKey();
+      await service.saveBattle(key, battle);
+      await service.saveBattle(key, battle);
+
+      final Map battles = database.read('_puttLab/me/battles')! as Map;
+      expect(battles.keys, [key]);
+      expect((battles[key] as Map)..remove('finishedAt'), {
+        'distanceIndex': 4,
+        'plannedRounds': 20,
+        'rounds': 2,
+        'putters': {'a': 2, 'b': 1, 'c': 2},
+      });
+      expect(database.read('_dgputt2'), isNull);
+    });
+
+    test('counts only the putts taken, without the putters', () async {
+      final String key = service.newBattleKey();
+      await service.saveBattle(key, played(countInProgress: true));
+
+      expect(database.read('_puttLab/me/battles/$key'), isNotNull);
+      final Map round = database.read('_dgputt2/me/$key')! as Map;
+      expect(database.read('_dgputt2/_rounds/$key'), {...round, 'user': 'me'});
+      expect(
+        DateTime.parse(round['dateTimeUtc'] as String)
+            .isAtSameMomentAs(DateTime.parse(round['dateTime'] as String)),
+        isTrue,
+      );
+      expect(
+        round
+          ..remove('dateTime')
+          ..remove('dateTimeUtc'),
+        {
+          'game': 'puttinglab',
+          'score': 5,
+          'putts': 6,
+          'hits': 5,
+          'puttsPerDst': [0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0],
+          'hitsPerDst': [0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0],
+        },
+      );
+    });
+
+    test('is done when an earlier try went through after all', () async {
+      final PutterBattle battle = played(countInProgress: true);
+      final String key = service.newBattleKey();
+      await service.saveBattle(key, battle);
+      final int writes = database.writes.length;
+      database.rules = (String path, _) {
+        if (path.contains('_dgputt2') && database.read(path) != null) {
+          throw StateError('permission-denied');
+        }
+      };
+      await service.saveBattle(key, battle);
+      expect(database.writes.length, writes);
+    });
+
+    test('fails when nothing was saved', () async {
+      database.failing = true;
+      await expectLater(
+        service.saveBattle(
+          service.newBattleKey(),
+          played(countInProgress: true),
+        ),
+        throwsStateError,
+      );
     });
   });
 }

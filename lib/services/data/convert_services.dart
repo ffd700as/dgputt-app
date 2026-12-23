@@ -108,6 +108,8 @@ class ConvertServices {
       return 'Sevens';
     } else if (game.contains('streak')) {
       return 'Streak';
+    } else if (game == 'puttinglab') {
+      return 'Putting Lab';
     } else if (game.contains('all')) {
       return 'All';
     }

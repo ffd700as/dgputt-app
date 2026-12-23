@@ -13,6 +13,7 @@ class PutterBattle {
     required this.distanceIndex,
     required this.plannedRounds,
     required this.expectedRate,
+    this.countInProgress = true,
   }) : assert(putterIds.length >= minPutters),
        assert(putterIds.length <= maxPutters),
        assert(putterIds.toSet().length == putterIds.length),
@@ -40,6 +41,9 @@ class PutterBattle {
 
   /// The player's hit rate from this distance before the battle, 0 to 1.
   final double expectedRate;
+
+  /// Whether the putts also count in the player's statistics.
+  final bool countInProgress;
 
   List<String> _order;
   Map<String, int> _hits;

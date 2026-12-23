@@ -8,7 +8,8 @@ import 'package:firebase_database/firebase_database.dart';
 /// - `_putters/{uid}`: the putters a player owns.
 /// - `_puttLab/{uid}/battles`: the battles they have finished.
 ///
-/// The last two are private to the player.
+/// The last two are private to the player. A battle that counts in Progress is
+/// also a round in `_dgputt2/{uid}`.
 class PuttingLabService {
   PuttingLabService({required this.uid, DatabaseReference? root})
     : _root = root ?? FirebaseDatabase.instance.ref();
@@ -56,13 +57,53 @@ class PuttingLabService {
   /// lost connection, does not make a second battle.
   String newBattleKey() => _battles.push().key!;
 
-  /// Only totals are stored: how many hits each putter had.
-  Future<void> saveBattle(String key, PutterBattle battle) =>
-      _battles.child(key).set({
-        'finishedAt': ServerValue.timestamp,
-        'distanceIndex': battle.distanceIndex,
-        'plannedRounds': battle.plannedRounds,
-        'rounds': battle.rounds,
-        'putters': battle.hits,
+  /// Only totals are stored: how many hits each putter had. A battle that
+  /// counts in Progress is saved as a round too, in the same write, so there
+  /// is never one without the other.
+  Future<void> saveBattle(String key, PutterBattle battle) async {
+    final Map<String, Object?> round = _progressRound(battle);
+    try {
+      await _root.update({
+        '_puttLab/$uid/battles/$key': {
+          'finishedAt': ServerValue.timestamp,
+          'distanceIndex': battle.distanceIndex,
+          'plannedRounds': battle.plannedRounds,
+          'rounds': battle.rounds,
+          'putters': battle.hits,
+        },
+        if (battle.countInProgress) ...{
+          '_dgputt2/$uid/$key': round,
+          '_dgputt2/_rounds/$key': {...round, 'user': uid},
+        },
       });
+    } catch (_) {
+      // A round can't be written twice. When an earlier try went through
+      // after all, this one is turned down and there is nothing left to save.
+      if (!battle.countInProgress ||
+          (await _battles.child(key).get()).value == null) {
+        rethrow;
+      }
+    }
+  }
+
+  /// The battle as a round for the statistics. Others can read rounds, so it
+  /// has nothing about the putters.
+  Map<String, Object?> _progressRound(PutterBattle battle) {
+    final int putts = battle.rounds * battle.putterCount;
+    final int hits = battle.hits.values.fold(0, (int a, int b) => a + b);
+    List<int> atDistance(int count) => [
+      for (int i = 0; i < 12; i++) i == battle.distanceIndex ? count : 0,
+    ];
+    final DateTime now = DateTime.now();
+    return {
+      'game': 'puttinglab',
+      'score': hits,
+      'putts': putts,
+      'hits': hits,
+      'puttsPerDst': atDistance(putts),
+      'hitsPerDst': atDistance(hits),
+      'dateTime': now.toIso8601String(),
+      'dateTimeUtc': now.toUtc().toIso8601String(),
+    };
+  }
 }

@@ -388,6 +388,16 @@ describe("RTDB Putting Lab", () => {
     await assertFails(db("bob").ref("_puttLab/alice/battles").get());
     await assertFails(db("bob").ref("_puttLab/alice/battles/b2").set(battle));
   });
+  it("a battle that counts in Progress is saved with its round, once", async () => {
+    const round = { game: "puttinglab", putts: 36, hits: 21, score: 21 };
+    const save = {
+      "_puttLab/alice/battles/b3": battle,
+      "_dgputt2/alice/b3": round,
+      "_dgputt2/_rounds/b3": { ...round, user: "alice" },
+    };
+    await assertSucceeds(db("alice").ref().update(save));
+    await assertFails(db("alice").ref().update(save));
+  });
   it("a battle cannot have more hits than rounds, or unknown fields", async () => {
     const ref = db("alice").ref("_puttLab/alice/battles/b1");
     await assertFails(ref.set({ ...battle, putters: { p1: 13 } }));

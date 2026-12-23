@@ -189,6 +189,11 @@ void main() {
     final Map putters = (battles.values.single as Map)['putters'] as Map;
     expect(putters.values.toList()..sort(), [0, 2, 5]);
 
+    // On unless switched off.
+    final Map rounds = database.read('_dgputt2/me')! as Map;
+    expect((rounds.values.single as Map)['putts'], 15);
+    expect((rounds.values.single as Map)['hits'], 7);
+
     await tap(tester, 'Defend the title');
     expect(find.text('round 1 of 5'), findsOneWidget);
   });
@@ -257,6 +262,19 @@ void main() {
     expect(find.text('Save, all missed'), findsOneWidget);
     await tap(tester, 'Luna');
     expect(find.text('Save, 1 in'), findsOneWidget);
+  });
+
+  testWidgets('a battle can stay out of Progress', (tester) async {
+    own(3);
+    await open(tester);
+    await tester.ensureVisible(find.text('Count in Progress'));
+    await tap(tester, 'Count in Progress');
+    await tap(tester, 'Start the battle');
+    await tap(tester, 'Save, all in');
+    await tap(tester, 'Finish now');
+    await tap(tester, 'Finish');
+    expect((database.read('_puttLab/me/battles')! as Map).length, 1);
+    expect(database.read('_dgputt2'), isNull);
   });
 
   testWidgets('no more than ten putters', (tester) async {

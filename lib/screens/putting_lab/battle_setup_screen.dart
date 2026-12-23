@@ -120,6 +120,23 @@ class _SetupForm extends StatelessWidget {
                     ),
                     const VerticalGap.small(),
                     _Rounds(setup: setup),
+                    // The card's own color would hide the tile's ink.
+                    Material(
+                      type: MaterialType.transparency,
+                      child: SwitchListTile.adaptive(
+                        contentPadding: EdgeInsets.zero,
+                        value: setup.countInProgress,
+                        onChanged: setup.setCountInProgress,
+                        title: AppText.bodySmall(
+                          'Count in Progress',
+                          fontWeight: FontWeight.bold,
+                        ),
+                        subtitle: AppText.label(
+                          'Adds these putts to your totals and hit rate',
+                        ),
+                        activeTrackColor: context.appColors.secondary,
+                      ),
+                    ),
                   ],
                 ),
                 const VerticalGap.medium(),
