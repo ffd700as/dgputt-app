@@ -1,36 +1,42 @@
+import 'package:dgputt/components/games/share/share_sheet.dart';
 import 'package:dgputt/design_system/app_button.dart';
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/horizontal_gap.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
+import 'package:dgputt/models/battle_record.dart';
 import 'package:dgputt/models/putter.dart';
+import 'package:dgputt/providers/profile_provider.dart';
+import 'package:dgputt/providers/putting_lab/putting_lab_provider.dart';
 import 'package:dgputt/providers/setting_provider.dart';
 import 'package:dgputt/screens/putting_lab/battle_screen.dart';
 import 'package:dgputt/screens/putting_lab/experiment_setup_screen.dart';
-import 'package:dgputt/components/games/share/share_sheet.dart';
-import 'package:dgputt/providers/profile_provider.dart';
+import 'package:dgputt/screens/putting_lab/widgets/battle_names.dart';
 import 'package:dgputt/screens/putting_lab/widgets/battle_share_card.dart';
-import 'package:dgputt/services/countries/countries.dart';
 import 'package:dgputt/screens/putting_lab/widgets/putting_lab_app_bar.dart';
+import 'package:dgputt/services/countries/countries.dart';
 import 'package:dgputt/services/putting_lab/putter_battle.dart';
 import 'package:dgputt/services/putting_lab/putting_lab_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-/// The champion and the final standings. Saves the battle when it opens.
+/// The champion and the final standings. Saves the battle when it opens, if it
+/// has just been putted.
 class BattleResultScreen extends StatefulWidget {
   const BattleResultScreen({
     super.key,
-    required this.battle,
+    required this.record,
     required this.putters,
     required this.service,
-    required this.newBattle,
+    this.battle,
   });
 
-  final PutterBattle battle;
+  final BattleRecord record;
   final Map<String, Putter> putters;
   final PuttingLabService service;
-  final PutterBattle Function() newBattle;
+
+  /// The battle to save. Null for one that was finished earlier.
+  final PutterBattle? battle;
 
   @override
   State<BattleResultScreen> createState() => _BattleResultScreenState();
@@ -39,20 +45,20 @@ class BattleResultScreen extends StatefulWidget {
 enum _Saving { busy, done, failed }
 
 class _BattleResultScreenState extends State<BattleResultScreen> {
-  late final String _key = widget.service.newBattleKey();
-  _Saving _saving = _Saving.busy;
+  late _Saving _saving = widget.battle == null ? _Saving.done : _Saving.busy;
 
   @override
   void initState() {
     super.initState();
-    _save();
+    if (widget.battle case final PutterBattle battle) _save(battle);
   }
 
-  Future<void> _save() async {
+  Future<void> _save(PutterBattle battle) async {
     try {
-      await widget.service
-          .saveBattle(_key, widget.battle)
-          .timeout(const Duration(seconds: 10));
+      await context.read<PuttingLabProvider>().finishBattle(widget.service, (
+        id: widget.record.id,
+        battle: battle,
+      ), widget.putters.values);
       _saving = _Saving.done;
     } catch (e) {
       debugPrint('Putter battle not saved: $e');
@@ -63,22 +69,12 @@ class _BattleResultScreenState extends State<BattleResultScreen> {
 
   void _retry() {
     setState(() => _saving = _Saving.busy);
-    _save();
-  }
-
-  /// The mold or nickname is enough, unless two of them share it.
-  List<String> _names(Iterable<String> ids) {
-    final List<Putter> putters = [
-      for (final String id in ids) widget.putters[id]!,
-    ];
-    final bool same =
-        putters.map((Putter p) => p.shortName).toSet().length < putters.length;
-    return [for (final Putter p in putters) same ? p.name : p.shortName];
+    _save(widget.battle!);
   }
 
   /// The two an experiment should tell apart.
   List<String> get _topTwo => [
-    for (final BattleStanding s in widget.battle.standings.take(2)) s.putterId,
+    for (final BattleStanding s in widget.record.standings.take(2)) s.putterId,
   ];
 
   void _settle() => Navigator.push(
@@ -86,7 +82,7 @@ class _BattleResultScreenState extends State<BattleResultScreen> {
     MaterialPageRoute<void>(
       builder: (_) => ExperimentSetupScreen(
         putterIds: _topTwo,
-        distanceIndex: widget.battle.distanceIndex,
+        distanceIndex: widget.record.distanceIndex,
       ),
     ),
   );
@@ -95,27 +91,18 @@ class _BattleResultScreenState extends State<BattleResultScreen> {
   void _share(String distance) => ShareSheet.forCard(
     context,
     card: BattleShareCard(
-      standings: widget.battle.standings,
+      standings: widget.record.standings,
       putters: widget.putters,
-      rounds: widget.battle.rounds,
+      rounds: widget.record.rounds,
       distance: distance,
-      date: DateTime.now(),
+      date: DateTime.fromMillisecondsSinceEpoch(widget.record.finishedAt),
       flag: getCountryFlag(context.read<ProfileProvider>().country ?? ''),
     ),
   );
 
-  String _champions() {
-    final List<String> names = _names(widget.battle.champions);
-    if (names.length == 1) return '${names.single} is champion';
-    // More than three don't fit in a headline.
-    if (names.length > 3) return '${names.length} putters share the title';
-    return '${names.sublist(0, names.length - 1).join(', ')} and '
-        '${names.last} share the title';
-  }
-
   @override
   Widget build(BuildContext context) {
-    final PutterBattle battle = widget.battle;
+    final BattleRecord battle = widget.record;
     final colors = context.appColors;
     final BorderRadius radius = BorderRadius.circular(
       context.appDimensions.radiusCard,
@@ -157,7 +144,10 @@ class _BattleResultScreenState extends State<BattleResultScreen> {
                             ),
                             const VerticalGap.small(),
                             AppText.heading1(
-                              _champions(),
+                              championsLine(
+                                battle,
+                                (String id) => widget.putters[id],
+                              ),
                               textAlign: TextAlign.center,
                             ),
                             const VerticalGap.small(),
@@ -194,7 +184,8 @@ class _BattleResultScreenState extends State<BattleResultScreen> {
                                   '${_percent(battle.totalHits / battle.totalPutts)}',
                               bold: true,
                             ),
-                            if (battle.usualRate case final double usual)
+                            if (widget.battle?.usualRate
+                                case final double usual)
                               _TotalRow(
                                 label: 'You usually hit',
                                 value: '${_percent(usual)} from $distance',
@@ -232,29 +223,36 @@ class _BattleResultScreenState extends State<BattleResultScreen> {
                         isLoading: _saving == _Saving.busy,
                         onPressed: () => _share(distance),
                       ),
-                      const VerticalGap.small(),
-                      AppButton.outlined(
-                        label: 'Settle it: ${_names(_topTwo).join(' or ')}',
-                        icon: Icons.science,
-                        disabled: _saving == _Saving.busy,
-                        onPressed: _settle,
-                      ),
-                      const VerticalGap.small(),
-                      AppButton.text(
-                        label: 'Defend the title',
-                        icon: Icons.replay,
-                        disabled: _saving == _Saving.busy,
-                        onPressed: () => Navigator.pushReplacement(
-                          context,
-                          MaterialPageRoute<void>(
-                            builder: (_) => BattleScreen(
-                              newBattle: widget.newBattle,
-                              putters: widget.putters,
-                              service: widget.service,
+                      if (_topTwo.every(
+                        (String id) => !widget.putters[id]!.retired,
+                      )) ...[
+                        const VerticalGap.small(),
+                        AppButton.outlined(
+                          label:
+                              'Settle it: ${putterNames([for (final String id in _topTwo) widget.putters[id]!]).join(' or ')}',
+                          icon: Icons.science,
+                          disabled: _saving == _Saving.busy,
+                          onPressed: _settle,
+                        ),
+                      ],
+                      if (widget.battle case final PutterBattle last) ...[
+                        const VerticalGap.small(),
+                        AppButton.text(
+                          label: 'Defend the title',
+                          icon: Icons.replay,
+                          disabled: _saving == _Saving.busy,
+                          onPressed: () => Navigator.pushReplacement(
+                            context,
+                            MaterialPageRoute<void>(
+                              builder: (_) => BattleScreen(
+                                battle: last.again(),
+                                putters: widget.putters,
+                                service: widget.service,
+                              ),
                             ),
                           ),
                         ),
-                      ),
+                      ],
                     ],
                     const VerticalGap.small(),
                     AppButton.text(

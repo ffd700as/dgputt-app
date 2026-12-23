@@ -172,7 +172,7 @@ class _SetupForm extends StatelessWidget {
       context,
       MaterialPageRoute<void>(
         builder: (_) => BattleScreen(
-          newBattle: setup.newBattle,
+          battle: setup.newBattle(),
           putters: {for (final Putter p in putters) p.id: p},
           service: setup.service,
         ),

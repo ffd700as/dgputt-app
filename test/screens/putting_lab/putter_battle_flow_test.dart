@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:dgputt/models/putter.dart';
 import 'package:dgputt/providers/putting_lab/putter_battle_setup_provider.dart';
 import 'package:dgputt/screens/putting_lab/battle_setup_screen.dart';
+import 'package:dgputt/screens/putting_lab/putting_lab_screen.dart';
 import 'package:dgputt/screens/putting_lab/widgets/battle_row.dart';
 import 'package:dgputt/services/putting_lab/putter_battle.dart';
 import 'package:dgputt/services/putting_lab/putting_lab_service.dart';
@@ -197,16 +198,94 @@ void main() {
     expect(find.text('Who is in?'), findsOneWidget);
   });
 
-  testWidgets('leaving a battle under way asks first', (tester) async {
+  /// Putting Lab as after a restart, with whatever is on the phone.
+  Future<void> openLab(WidgetTester tester) async {
+    await tester.pumpWidget(const SizedBox());
+    await pumpLab(tester, database: database, home: const PuttingLabScreen());
+  }
+
+  testWidgets('a battle can be left and finished later', (tester) async {
+    own(3);
+    await open(tester);
+    await tap(tester, 'Start the battle');
+    await tap(tester, 'Luna');
+    await tap(tester, 'Save, 1 missed');
+    await tap(tester, 'Aviar');
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(find.text('Battle saved on this phone'), findsOneWidget);
+    expect(database.read('_puttLab'), isNull);
+
+    await openLab(tester);
+    expect(find.textContaining('3 putters, 1 of 20 rounds'), findsOneWidget);
+    expect(find.text('2 putters share the lead'), findsOneWidget);
+    await tap(tester, '2 putters share the lead');
+    // Even the tap of the round under way is still there, and undo works.
+    expect(find.text('round 2 of 20'), findsOneWidget);
+    expect(find.text('Save, 1 missed'), findsOneWidget);
+    await tap(tester, 'Undo round');
+    expect(find.text('round 1 of 20'), findsOneWidget);
+    await tap(tester, 'Save, 1 missed');
+    await tap(tester, 'Aviar');
+    await tap(tester, 'Save, 1 missed');
+    await tap(tester, 'Finish now');
+    await tap(tester, 'Finish');
+    expect(find.text('Envy is champion'), findsOneWidget);
+    expect((database.read('_puttLab/me/battles')! as Map).length, 1);
+    await tap(tester, 'Done');
+    expect(find.textContaining('of 20 rounds'), findsNothing);
+
+    await tap(tester, 'Finished');
+    expect(find.text('Envy is champion'), findsOneWidget);
+    await openLab(tester);
+    expect(find.textContaining('of 20 rounds'), findsNothing);
+    await tap(tester, 'Finished');
+    await tap(tester, 'Envy is champion');
+    expect(find.text('Share the battle'), findsOneWidget);
+    expect(find.text('Defend the title'), findsNothing);
+    expect((database.read('_puttLab/me/battles')! as Map).length, 1);
+  });
+
+  testWidgets('a battle not wanted any more can be deleted', (tester) async {
     own(3);
     await open(tester);
     await tap(tester, 'Start the battle');
     await tap(tester, 'Save, all in');
+    await openLab(tester);
+    await tester.tap(find.byTooltip('Delete battle'));
+    await tester.pumpAndSettle();
+    await tap(tester, 'Delete');
+    expect(find.textContaining('of 20 rounds'), findsNothing);
+    await openLab(tester);
+    expect(find.textContaining('of 20 rounds'), findsNothing);
+  });
+
+  testWidgets('a result that was not saved can be opened again', (
+    tester,
+  ) async {
+    own(3);
+    await open(tester);
+    await tap(tester, 'Start the battle');
+    await tap(tester, 'Save, all in');
+    await tap(tester, 'Finish now');
+    database.failing = true;
+    await tap(tester, 'Finish');
+    expect(find.textContaining('not saved yet'), findsOneWidget);
+    database.failing = false;
+    await openLab(tester);
+    expect(find.textContaining('1 of 20 rounds'), findsOneWidget);
+  });
+
+  testWidgets('leaving before the first round keeps nothing', (tester) async {
+    own(3);
+    await open(tester);
+    await tap(tester, 'Start the battle');
+    await tap(tester, 'Luna');
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Are you sure'), findsOneWidget);
-    await tap(tester, 'Cancel');
-    expect(find.text('round 2 of 20'), findsOneWidget);
+    expect(find.text('Battle saved on this phone'), findsNothing);
+    await openLab(tester);
+    expect(find.textContaining('of 20 rounds'), findsNothing);
   });
 
   testWidgets('a poor hit rate from the distance starts on tap hits', (

@@ -1,3 +1,6 @@
+/// A putter's total and place in a battle.
+typedef BattleStanding = ({String putterId, int hits, int place});
+
 /// A finished putter battle.
 class BattleRecord {
   const BattleRecord({
@@ -31,6 +34,31 @@ class BattleRecord {
       },
     );
   }
+
+  /// Best first. Putters with the same total share a place.
+  List<BattleStanding> get standings {
+    final List<String> ids = hits.keys.toList();
+    final Map<String, int> before = {
+      for (final (int i, String id) in ids.indexed) id: i,
+    };
+    ids.sort((String a, String b) {
+      final int byHits = hits[b]!.compareTo(hits[a]!);
+      return byHits != 0 ? byHits : before[a]!.compareTo(before[b]!);
+    });
+    return [
+      for (final String id in ids)
+        (putterId: id, hits: hits[id]!, place: placeOf(id)),
+    ];
+  }
+
+  /// Everyone in first place: a tie is a shared title.
+  List<String> get champions => [
+    for (final BattleStanding s in standings)
+      if (s.place == 1) s.putterId,
+  ];
+
+  int get totalHits => hits.values.fold(0, (int a, int b) => a + b);
+  int get totalPutts => rounds * hits.length;
 
   int placeOf(String putterId) =>
       1 + hits.values.where((int h) => h > hits[putterId]!).length;

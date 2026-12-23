@@ -1,15 +1,16 @@
+import 'package:dgputt/models/battle_record.dart';
+
+export 'package:dgputt/models/battle_record.dart' show BattleStanding;
+
 /// What the player taps after a round; every other putter did the opposite.
 enum BattleTap { misses, hits }
-
-/// A putter's total and place in a battle.
-typedef BattleStanding = ({String putterId, int hits, int place});
 
 /// A battle between putters: one putt with each per round, most hits wins.
 ///
 /// Only totals count. The rounds are kept just to take the last one back.
 class PutterBattle {
   PutterBattle({
-    required List<String> putterIds,
+    required this.putterIds,
     required this.distanceIndex,
     required this.plannedRounds,
     required this.expectedRate,
@@ -37,6 +38,8 @@ class PutterBattle {
   static const double _mostlyMisses = 0.45;
   static const double _mostlyHits = 0.55;
 
+  /// In the order they started.
+  final List<String> putterIds;
   final int distanceIndex;
   final int plannedRounds;
 
@@ -145,6 +148,76 @@ class PutterBattle {
     _missed = last.missed;
     _tap = last.tap;
     _tapChosen = last.tapChosen;
+  }
+
+  /// The same battle from the start.
+  PutterBattle again() => PutterBattle(
+    putterIds: putterIds,
+    distanceIndex: distanceIndex,
+    plannedRounds: plannedRounds,
+    expectedRate: expectedRate,
+    usualRate: usualRate,
+    countInProgress: countInProgress,
+  );
+
+  /// The result as it stands.
+  BattleRecord toRecord(String id) => BattleRecord(
+    id: id,
+    finishedAt: DateTime.now().millisecondsSinceEpoch,
+    distanceIndex: distanceIndex,
+    rounds: rounds,
+    hits: {for (final BattleStanding s in standings) s.putterId: s.hits},
+  );
+
+  /// Everything needed to go on later, undo included.
+  Map<String, Object?> toJson() => {
+    'putters': putterIds,
+    'distanceIndex': distanceIndex,
+    'plannedRounds': plannedRounds,
+    'expectedRate': expectedRate,
+    'usualRate': usualRate,
+    'countInProgress': countInProgress,
+    'rounds': [
+      for (final _Round r in _past) _tapped(r.missed, r.tap, r.tapChosen),
+    ],
+    'now': _tapped(_missed, _tap, _tapChosen),
+  };
+
+  static Map<String, Object?> _tapped(
+    Set<String> missed,
+    BattleTap tap,
+    bool chosen,
+  ) => {'missed': missed.toList(), 'tap': tap.name, 'chosen': chosen};
+
+  /// Plays the rounds again. Null when [json] is not a battle.
+  static PutterBattle? fromJson(Object? json) {
+    try {
+      final Map<String, Object?> all = json! as Map<String, Object?>;
+      final PutterBattle battle = PutterBattle(
+        putterIds: (all['putters']! as List).cast<String>().toList(),
+        distanceIndex: all['distanceIndex']! as int,
+        plannedRounds: all['plannedRounds']! as int,
+        expectedRate: (all['expectedRate']! as num).toDouble(),
+        usualRate: (all['usualRate'] as num?)?.toDouble(),
+        countInProgress: all['countInProgress']! as bool,
+      );
+      void tapped(Object? state) {
+        final Map<String, Object?> now = state! as Map<String, Object?>;
+        battle
+          .._missed = (now['missed']! as List).cast<String>().toSet()
+          .._tap = BattleTap.values.byName(now['tap']! as String)
+          .._tapChosen = now['chosen']! as bool;
+      }
+
+      for (final Object? round in all['rounds']! as List) {
+        tapped(round);
+        battle.saveRound();
+      }
+      tapped(all['now']);
+      return battle;
+    } on Object {
+      return null;
+    }
   }
 
   Set<String> _untouched() =>

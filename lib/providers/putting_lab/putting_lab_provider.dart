@@ -4,6 +4,7 @@ import 'package:dgputt/models/putter.dart';
 import 'package:dgputt/services/data/db_service.dart';
 import 'package:dgputt/services/putting_lab/distance_advice.dart';
 import 'package:dgputt/services/putting_lab/putting_lab_service.dart';
+import 'package:dgputt/services/putting_lab/unfinished_battles.dart';
 import 'package:flutter/foundation.dart';
 
 /// The player's putters, battles and experiments.
@@ -35,6 +36,7 @@ class PuttingLabProvider extends ChangeNotifier {
   List<Putter> _putters = const [];
   List<BattleRecord> _battles = const [];
   List<LabExperiment> _experiments = const [];
+  List<UnfinishedBattle> _unfinished = const [];
   Map<String, List<String>> _ownTags = const {};
   bool _disposed = false;
 
@@ -56,6 +58,9 @@ class PuttingLabProvider extends ChangeNotifier {
 
   /// Latest first.
   List<BattleRecord> get battles => _battles;
+
+  /// Battles the player has left, latest first.
+  List<UnfinishedBattle> get unfinishedBattles => _unfinished;
 
   /// Newest first.
   List<LabExperiment> get experiments => _experiments;
@@ -85,6 +90,7 @@ class PuttingLabProvider extends ChangeNotifier {
       loaded = false;
       _putters = const [];
       _battles = const [];
+      _unfinished = const [];
       _experiments = const [];
       _ownTags = const {};
     }
@@ -105,7 +111,13 @@ class PuttingLabProvider extends ChangeNotifier {
       final List<Putter> putters = await service
           .fetchPutters(catalog)
           .timeout(timeout);
+      final List<UnfinishedBattle> unfinished = await _loadUnfinished(
+        service.uid,
+        lab.battles,
+        putters,
+      );
       if (!identical(service, _service)) return;
+      _unfinished = unfinished;
       _catalog = catalog;
       _putters = putters;
       _battles = lab.battles;
@@ -121,6 +133,84 @@ class PuttingLabProvider extends ChangeNotifier {
     if (loaded) await _countAbandoned();
     await tags;
   }
+
+  Future<List<UnfinishedBattle>> _loadUnfinished(
+    String uid,
+    List<BattleRecord> finished,
+    List<Putter> putters,
+  ) async {
+    final UnfinishedBattles store = UnfinishedBattles(uid);
+    final Set<String> done = {for (final BattleRecord b in finished) b.id};
+    final Set<String> known = {for (final Putter p in putters) p.id};
+    final List<UnfinishedBattle> all = [];
+    for (final UnfinishedBattle b in await store.load()) {
+      if (done.contains(b.id)) {
+        // It was saved after all, without the answer coming through.
+        await store.remove(b.id);
+      } else if (known.containsAll(b.battle.putterIds)) {
+        all.add(b);
+      }
+    }
+    return all;
+  }
+
+  /// Keeps a battle under way, so that the player can leave it at any time.
+  /// Before the first round there is nothing to keep.
+  Future<void> keepBattle(
+    String uid,
+    UnfinishedBattle unfinished,
+    Iterable<Putter> putters,
+  ) async {
+    if (unfinished.battle.rounds == 0) return dropBattle(uid, unfinished.id);
+    if (uid == _service?.uid) {
+      _know(putters);
+      _unfinished = [
+        unfinished,
+        for (final UnfinishedBattle b in _unfinished)
+          if (b.id != unfinished.id) b,
+      ];
+      _notify();
+    }
+    await UnfinishedBattles(uid).save(unfinished);
+  }
+
+  Future<void> dropBattle(String uid, String id) async {
+    if (uid == _service?.uid) {
+      _unfinished = [
+        for (final UnfinishedBattle b in _unfinished)
+          if (b.id != id) b,
+      ];
+      _notify();
+    }
+    await UnfinishedBattles(uid).remove(id);
+  }
+
+  /// Saves the result of a battle, which is then no longer under way. Can be
+  /// called again after a failure.
+  Future<void> finishBattle(
+    PuttingLabService service,
+    UnfinishedBattle unfinished,
+    Iterable<Putter> putters,
+  ) async {
+    final String id = unfinished.id;
+    await service.saveBattle(id, unfinished.battle).timeout(timeout);
+    if (service.uid == _service?.uid) {
+      _know(putters);
+      _battles = [
+        unfinished.battle.toRecord(id),
+        for (final BattleRecord b in _battles)
+          if (b.id != id) b,
+      ];
+    }
+    await dropBattle(service.uid, id);
+  }
+
+  /// Putters added while setting up a battle.
+  void _know(Iterable<Putter> putters) => _putters = [
+    ..._putters,
+    for (final Putter p in putters)
+      if (putter(p.id) == null) p,
+  ];
 
   /// Only adds choices, so nothing waits for it and a failure is no problem.
   Future<void> _loadOwnTags(PuttingLabService service) async {
@@ -187,6 +277,8 @@ class PuttingLabProvider extends ChangeNotifier {
     _putters = await _service!.fetchPutters(_catalog).timeout(timeout);
     _notify();
   }
+
+  PuttingLabService get service => _service!;
 
   String newKey() => _service!.newKey();
 

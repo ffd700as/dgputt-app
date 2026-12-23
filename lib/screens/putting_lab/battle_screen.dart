@@ -1,32 +1,39 @@
 import 'dart:async';
 
 import 'package:dgputt/components/full_width_toggle_buttons.dart';
-import 'package:dgputt/components/games/exit_dialog.dart';
+import 'package:dgputt/components/success_snackbar.dart';
 import 'package:dgputt/design_system/app_button.dart';
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/models/putter.dart';
+import 'package:dgputt/providers/putting_lab/putting_lab_provider.dart';
 import 'package:dgputt/screens/putting_lab/battle_result_screen.dart';
 import 'package:dgputt/screens/putting_lab/widgets/battle_standings.dart';
 import 'package:dgputt/screens/putting_lab/widgets/putting_lab_app_bar.dart';
 import 'package:dgputt/services/putting_lab/putter_battle.dart';
 import 'package:dgputt/services/putting_lab/putting_lab_service.dart';
+import 'package:dgputt/services/putting_lab/unfinished_battles.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 /// Scores a battle. The standings are the score sheet: putt with every
 /// putter, tap the ones that missed (or went in), save the round.
 class BattleScreen extends StatefulWidget {
   const BattleScreen({
     super.key,
-    required this.newBattle,
+    required this.battle,
+    this.battleId,
     required this.putters,
     required this.service,
   });
 
-  /// Also used to defend the title with the same putters.
-  final PutterBattle Function() newBattle;
+  /// A new one, or one the player has left.
+  final PutterBattle battle;
+
+  /// What the battle has been kept under, null for a new one.
+  final String? battleId;
 
   /// By id.
   final Map<String, Putter> putters;
@@ -37,7 +44,12 @@ class BattleScreen extends StatefulWidget {
 }
 
 class _BattleScreenState extends State<BattleScreen> {
-  late final PutterBattle _battle = widget.newBattle();
+  late final UnfinishedBattle _unfinished = (
+    id: widget.battleId ?? widget.service.newBattleKey(),
+    battle: widget.battle,
+  );
+  PutterBattle get _battle => widget.battle;
+  bool _finishing = false;
 
   /// Runs while the rows move, so a tap can't hit the wrong putter.
   Timer? _sorting;
@@ -51,8 +63,16 @@ class _BattleScreenState extends State<BattleScreen> {
   }
 
   void _change(VoidCallback change) {
-    if (!_locked) setState(change);
+    if (_locked) return;
+    setState(change);
+    _keep();
   }
+
+  /// The player can leave, or lose the app, at any time.
+  void _keep() => context
+      .read<PuttingLabProvider>()
+      .keepBattle(widget.service.uid, _unfinished, widget.putters.values)
+      .catchError((Object e) => debugPrint('Battle not kept: $e'));
 
   void _changeStandings(VoidCallback change) {
     if (_locked) return;
@@ -64,6 +84,7 @@ class _BattleScreenState extends State<BattleScreen> {
         _sorting = Timer(BattleStandings.sortTime, () => setState(() {}));
       }
     });
+    _keep();
   }
 
   List<String> get _order => [
@@ -105,14 +126,15 @@ class _BattleScreenState extends State<BattleScreen> {
   }
 
   void _showResult() {
+    _finishing = true;
     Navigator.pushReplacement(
       context,
       MaterialPageRoute<void>(
         builder: (_) => BattleResultScreen(
+          record: _battle.toRecord(_unfinished.id),
           battle: _battle,
           putters: widget.putters,
           service: widget.service,
-          newBattle: widget.newBattle,
         ),
       ),
     );
@@ -122,9 +144,13 @@ class _BattleScreenState extends State<BattleScreen> {
   Widget build(BuildContext context) {
     final bool over = _battle.isOver;
     return PopScope(
-      canPop: _battle.rounds == 0,
       onPopInvokedWithResult: (bool didPop, _) {
-        if (!didPop) showExitDialog(context);
+        if (!didPop || _finishing || _battle.rounds == 0) return;
+        showSuccessSnackbar(
+          'Battle saved on this phone',
+          'Finish it any time from Putting Lab.',
+          context,
+        );
       },
       child: Scaffold(
         appBar: PuttingLabAppBar(

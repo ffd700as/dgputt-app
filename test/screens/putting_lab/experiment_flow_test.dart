@@ -150,7 +150,8 @@ void main() {
 
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
-    expect(find.text('Finished'), findsOneWidget);
+    expect(find.text('Putter, 8m, 100 putts'), findsNothing);
+    await tap(tester, 'Finished');
     expect(find.text('Putter, 8m, 100 putts'), findsOneWidget);
   });
 
@@ -321,8 +322,10 @@ void main() {
     store('e1', sealed: true, a: 5, b: 1);
     await open(tester);
     expect(find.text('The answer is in'), findsOneWidget);
-    expect(find.text('Finished'), findsNothing);
     expect(find.textContaining('is better'), findsNothing);
+    await tap(tester, 'Finished');
+    expect(find.text('The answer is in'), findsNothing);
+    expect(find.textContaining('show here'), findsOneWidget);
   });
 
   testWidgets('the seal can be broken', (tester) async {
@@ -398,6 +401,7 @@ void main() {
   testWidgets('no real difference, by distance', (tester) async {
     store('e1', a: 4, b: 4, sets: 48, distances: [2, 4, 6]);
     await open(tester);
+    await tap(tester, 'Finished');
     expect(find.text('No real difference'), findsOneWidget);
     await tap(tester, 'Luna or Aviar');
     expect(find.textContaining('Pick the putter you like'), findsOneWidget);
