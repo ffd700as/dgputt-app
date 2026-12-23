@@ -1,3 +1,4 @@
+import 'package:dgputt/components/games/share/share_card_data.dart';
 import 'package:dgputt/design_system/app_button.dart';
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
@@ -6,6 +7,8 @@ import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/models/putter.dart';
 import 'package:dgputt/providers/setting_provider.dart';
 import 'package:dgputt/screens/putting_lab/battle_screen.dart';
+import 'package:dgputt/screens/putting_lab/experiment_setup_screen.dart';
+import 'package:dgputt/screens/putting_lab/lab_share.dart';
 import 'package:dgputt/screens/putting_lab/widgets/putting_lab_app_bar.dart';
 import 'package:dgputt/services/putting_lab/putter_battle.dart';
 import 'package:dgputt/services/putting_lab/putting_lab_service.dart';
@@ -61,16 +64,47 @@ class _BattleResultScreenState extends State<BattleResultScreen> {
     _save();
   }
 
-  /// The mold is enough, unless two champions share it.
-  String _champions() {
+  /// The mold or nickname is enough, unless two of them share it.
+  List<String> _names(Iterable<String> ids) {
     final List<Putter> putters = [
-      for (final String id in widget.battle.champions) widget.putters[id]!,
+      for (final String id in ids) widget.putters[id]!,
     ];
-    final bool sameMold =
-        putters.map((Putter p) => p.mold).toSet().length < putters.length;
-    final List<String> names = [
-      for (final Putter p in putters) sameMold ? p.name : p.mold,
-    ];
+    final bool same =
+        putters.map((Putter p) => p.shortName).toSet().length < putters.length;
+    return [for (final Putter p in putters) same ? p.name : p.shortName];
+  }
+
+  /// The two an experiment should tell apart.
+  List<String> get _topTwo => [
+    for (final BattleStanding s in widget.battle.standings.take(2)) s.putterId,
+  ];
+
+  void _settle() => Navigator.push(
+    context,
+    MaterialPageRoute<void>(
+      builder: (_) => ExperimentSetupScreen(
+        putterIds: _topTwo,
+        distanceIndex: widget.battle.distanceIndex,
+      ),
+    ),
+  );
+
+  void _share(String distance) {
+    final PutterBattle battle = widget.battle;
+    shareFromLab(
+      context,
+      subject: 'Putter battle',
+      score: '${battle.standings.first.hits}',
+      unit: '/ ${battle.rounds}',
+      headline: _champions(),
+      stat: ShareStat('PUTTERS', '${battle.putterCount}'),
+      secondStat: ShareStat('RANGE', distance),
+      date: DateTime.now(),
+    );
+  }
+
+  String _champions() {
+    final List<String> names = _names(widget.battle.champions);
     if (names.length == 1) return '${names.single} is champion';
     // More than three don't fit in a headline.
     if (names.length > 3) return '${names.length} putters share the title';
@@ -190,11 +224,25 @@ class _BattleResultScreenState extends State<BattleResultScreen> {
                   children: [
                     if (_saving == _Saving.failed)
                       AppButton.primary(label: 'Save again', onPressed: _retry)
-                    else
+                    else ...[
                       AppButton.primary(
+                        label: 'Share the battle',
+                        icon: Icons.ios_share,
+                        isLoading: _saving == _Saving.busy,
+                        onPressed: () => _share(distance),
+                      ),
+                      const VerticalGap.small(),
+                      AppButton.outlined(
+                        label: 'Settle it: ${_names(_topTwo).join(' or ')}',
+                        icon: Icons.science,
+                        disabled: _saving == _Saving.busy,
+                        onPressed: _settle,
+                      ),
+                      const VerticalGap.small(),
+                      AppButton.text(
                         label: 'Defend the title',
                         icon: Icons.replay,
-                        isLoading: _saving == _Saving.busy,
+                        disabled: _saving == _Saving.busy,
                         onPressed: () => Navigator.pushReplacement(
                           context,
                           MaterialPageRoute<void>(
@@ -206,6 +254,7 @@ class _BattleResultScreenState extends State<BattleResultScreen> {
                           ),
                         ),
                       ),
+                    ],
                     const VerticalGap.small(),
                     AppButton.text(
                       label: 'Done',
