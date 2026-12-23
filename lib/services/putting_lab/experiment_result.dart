@@ -66,7 +66,9 @@ class LabResult {
   /// What an experiment usually takes per option, before its own numbers say
   /// anything.
   static const int _typicalPutts = 270;
-  static const int _mostPutts = 800;
+
+  /// Hardly any experiment takes more, whatever its numbers say halfway.
+  static const int _mostPutts = 450;
 
   int get totalPutts => putts[0] + putts[1];
   int get totalHits => hits[0] + hits[1];
@@ -137,6 +139,9 @@ class LabResult {
   }
 
   /// Roughly how many more putts with each, in tens.
-  int get puttsLeft =>
-      math.max(1, ((_needed - totalPutts / 2) / 10).ceil()) * 10;
+  int get puttsLeft {
+    final double each = totalPutts / 2;
+    // Past the estimate, a tenth more is as good a guess as any.
+    return math.max(1, (math.max(_needed - each, each / 10) / 10).ceil()) * 10;
+  }
 }

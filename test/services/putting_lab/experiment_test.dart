@@ -141,6 +141,7 @@ void main() {
       expect(r.puttsLeft, greaterThan(0));
       expect(result(0, 0, 0).progress, 0);
       expect(result(0, 0, 0).puttsLeft, 270);
+      expect(result(330, 304, 500).puttsLeft, 50);
       expect(result(20, 20, 20).errorOf(0), greaterThan(0));
     });
   });

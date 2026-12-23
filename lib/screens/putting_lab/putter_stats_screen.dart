@@ -160,7 +160,7 @@ class PutterStatsScreen extends StatelessWidget {
                             ),
                           ),
                           const HorizontalGap.small(),
-                          Flexible(
+                          Expanded(
                             child: AppText.bodySmall(
                               '${b.isShared(putterId) ? 'Shared ' : ''}'
                               '${_place(b.placeOf(putterId))}, '

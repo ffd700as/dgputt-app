@@ -8,10 +8,9 @@ Color labOptionColor(BuildContext context, int option) =>
 
 /// Readable on [labOptionColor]. B is a light color in dark mode.
 Color onLabOptionColor(BuildContext context, int option) =>
-    ThemeData.estimateBrightnessForColor(labOptionColor(context, option)) ==
-        Brightness.dark
-    ? context.appColors.onPrimary
-    : context.appColors.background;
+    option == 1 && Theme.of(context).brightness == Brightness.dark
+    ? context.appColors.background
+    : context.appColors.onSecondary;
 
 /// The letter of an option, so that color is never all that tells them apart.
 /// Null is "either".
