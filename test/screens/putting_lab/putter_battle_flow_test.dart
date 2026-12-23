@@ -262,7 +262,7 @@ void main() {
   ) async {
     own(3);
     await open(tester, stats: record({4: (126, 200), 11: (5, 8)}));
-    expect(setup.recommendedDistance, 4);
+    expect(setup.advice?.best, 4);
   });
 
   testWidgets('without earlier putts it says what suits most players', (
@@ -293,7 +293,7 @@ void main() {
     stats.complete(record({6: (132, 200)}));
     await loading;
     expect(late.distanceIndex, 2);
-    expect(late.recommendedDistance, 6);
+    expect(late.advice?.best, 6);
     late.dispose();
   });
 

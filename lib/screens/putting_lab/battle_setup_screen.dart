@@ -10,9 +10,11 @@ import 'package:dgputt/screens/compete/matches/widgets/match_setup_widgets.dart'
 import 'package:dgputt/screens/putting_lab/pick_putters_screen.dart';
 import 'package:dgputt/screens/putting_lab/battle_screen.dart';
 import 'package:dgputt/screens/putting_lab/putters_screen.dart';
+import 'package:dgputt/screens/putting_lab/widgets/distance_advice_row.dart';
 import 'package:dgputt/screens/putting_lab/widgets/lab_widgets.dart';
 import 'package:dgputt/screens/putting_lab/widgets/putting_lab_app_bar.dart';
 import 'package:dgputt/services/data/db_service.dart';
+import 'package:dgputt/services/putting_lab/distance_advice.dart';
 import 'package:dgputt/services/putting_lab/putter_battle.dart';
 import 'package:dgputt/services/putting_lab/putting_lab_service.dart';
 import 'package:material_ui/material_ui.dart';
@@ -104,9 +106,13 @@ class _SetupForm extends StatelessWidget {
                       selectedIndex: setup.distanceIndex,
                       onSelected: setup.setDistance,
                     ),
-                    if (setup.recommendedDistance case final int best) ...[
+                    if (setup.advice case final DistanceAdvice advice) ...[
                       const VerticalGap.tiny(),
-                      _DistanceAdvice(setup: setup, best: best),
+                      DistanceAdviceRow(
+                        advice: advice,
+                        isChosen: setup.distanceIndex == advice.best,
+                        winner: 'a better putter',
+                      ),
                     ],
                     const VerticalGap.small(),
                     _Rounds(setup: setup),
@@ -264,37 +270,6 @@ class _InBattle extends StatelessWidget {
       ],
     ),
   );
-}
-
-/// Which distance shows the difference between putters best, and why.
-class _DistanceAdvice extends StatelessWidget {
-  const _DistanceAdvice({required this.setup, required this.best});
-
-  final PutterBattleSetupProvider setup;
-  final int best;
-
-  @override
-  Widget build(BuildContext context) {
-    final String distance = context.watch<SettingsProvider>().dst[best];
-    final double? rate = setup.usualRate(best);
-    final String reason = rate != null
-        ? 'You hit ${(100 * rate).round()}% there, so a better putter shows '
-              'quickest.'
-        : setup.knowsPlayer
-        ? 'Judging by your other putts, a better putter shows quickest there.'
-        : 'For most players a better putter shows quickest there.';
-    final Color color = setup.distanceIndex == best
-        ? context.appColors.success
-        : context.appColors.textMuted;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(Icons.my_location, size: 16, color: color),
-        const HorizontalGap.small(),
-        Expanded(child: AppText.bodySmall('Recommended: $distance. $reason')),
-      ],
-    );
-  }
 }
 
 class _Rounds extends StatelessWidget {

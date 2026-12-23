@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dgputt/components/error_snackbar.dart';
 import 'package:dgputt/design_system/app_button.dart';
 import 'package:dgputt/design_system/app_text.dart';
@@ -13,9 +15,11 @@ import 'package:dgputt/screens/compete/matches/widgets/match_setup_widgets.dart'
 import 'package:dgputt/screens/putting_lab/pick_putters_screen.dart';
 import 'package:dgputt/screens/putting_lab/experiment_putt_screen.dart';
 import 'package:dgputt/screens/putting_lab/order_screen.dart';
+import 'package:dgputt/screens/putting_lab/widgets/distance_advice_row.dart';
 import 'package:dgputt/screens/putting_lab/widgets/lab_option.dart';
 import 'package:dgputt/screens/putting_lab/widgets/lab_widgets.dart';
 import 'package:dgputt/screens/putting_lab/widgets/putting_lab_app_bar.dart';
+import 'package:dgputt/services/putting_lab/distance_advice.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -25,14 +29,16 @@ class ExperimentSetupScreen extends StatefulWidget {
     super.key,
     this.parameter = LabParameter.putter,
     this.putterIds = const [],
-    this.distanceIndex = 4,
+    this.distanceIndex,
   });
 
   final LabParameter parameter;
 
   /// The putters to start with, else the player's first two.
   final List<String> putterIds;
-  final int distanceIndex;
+
+  /// Where to start, else the recommended distance.
+  final int? distanceIndex;
 
   @override
   State<ExperimentSetupScreen> createState() => _ExperimentSetupScreenState();
@@ -50,7 +56,11 @@ class _ExperimentSetupScreenState extends State<ExperimentSetupScreen> {
     for (int i = 0; i < 2; i++)
       TextEditingController(text: _parameter.suggestions.elementAtOrNull(i)),
   ];
-  late final List<int> _distances = [widget.distanceIndex];
+
+  /// 8 m, until there is a recommendation.
+  late final List<int> _distances = [widget.distanceIndex ?? 4];
+  late bool _distanceChosen = widget.distanceIndex != null;
+  DistanceAdvice? _advice;
 
   /// Null until the player picks a number, as what suits depends on the
   /// parameter.
@@ -69,6 +79,7 @@ class _ExperimentSetupScreenState extends State<ExperimentSetupScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       final PuttingLabProvider lab = context.read<PuttingLabProvider>();
+      unawaited(_advise(lab));
       if (!lab.loaded) await lab.load();
       if (mounted) setState(() => _suggestPutters(lab));
     });
@@ -80,6 +91,15 @@ class _ExperimentSetupScreenState extends State<ExperimentSetupScreen> {
       c.dispose();
     }
     super.dispose();
+  }
+
+  Future<void> _advise(PuttingLabProvider lab) async {
+    final DistanceAdvice advice = await lab.adviseDistance();
+    if (!mounted) return;
+    setState(() {
+      _advice = advice;
+      if (!_distanceChosen) _distances[0] = advice.best;
+    });
   }
 
   void _suggestPutters(PuttingLabProvider lab) {
@@ -307,7 +327,10 @@ class _ExperimentSetupScreenState extends State<ExperimentSetupScreen> {
                         if (d == _distances[i] || !_distances.contains(d)) d,
                     ],
                     selectedIndex: _distances[i],
-                    onSelected: (int d) => setState(() => _distances[i] = d),
+                    onSelected: (int d) => setState(() {
+                      _distances[i] = d;
+                      _distanceChosen = true;
+                    }),
                   ),
                 ),
                 if (_distances.length > 1)
@@ -319,11 +342,19 @@ class _ExperimentSetupScreenState extends State<ExperimentSetupScreen> {
               ],
             ),
           ),
+        if (_advice case final DistanceAdvice advice)
+          DistanceAdviceRow(
+            advice: advice,
+            isChosen: _distances.contains(advice.best),
+            winner: 'the better option',
+            showInfo: true,
+          ),
         if (_distances.length < LabExperiment.maxDistances)
           AppButton.text(
             label: 'Add a distance, up to three',
             icon: Icons.add,
             onPressed: () => setState(() {
+              _distanceChosen = true;
               // The next one further out, or else the closest free one.
               final Iterable<int> free = Iterable<int>.generate(ladder.length)
                   .where((int d) => !_distances.contains(d));

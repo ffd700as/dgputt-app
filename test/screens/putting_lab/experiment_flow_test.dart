@@ -231,6 +231,28 @@ void main() {
     expect((saved()['b'] as Map)['name'], 'Garage special');
   });
 
+  testWidgets('recommends the distance they hit about 65% from', (
+    tester,
+  ) async {
+    database.write('_totalStats/user/me', {
+      'hitsPerDst': [99, 98, 96, 93, 90, 78, 66, 50, 38, 28, 20, 14],
+      'puttsPerDst': List<int>.filled(12, 100),
+    });
+    await open(tester);
+    await tap(tester, 'Experiment');
+    expect(
+      find.textContaining('Recommended: 10m. You hit 66%'),
+      findsOneWidget,
+    );
+    await tester.ensureVisible(find.byIcon(Icons.info_outline));
+    await tester.tap(find.byIcon(Icons.info_outline));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('about 65%, or 2 of 3'), findsOneWidget);
+    await tap(tester, 'Close');
+    await tap(tester, 'Start putting');
+    expect(find.text('1 putt from 10m'), findsOneWidget);
+  });
+
   testWidgets('own drill tags can be compared too', (tester) async {
     database.write('_users/me/tags', {
       'a': {'title': 'granny', 'category': 'style'},

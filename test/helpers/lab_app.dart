@@ -82,6 +82,7 @@ Future<void> pumpLab(
           create: (_) => PuttingLabProvider(
             createService: () =>
                 PuttingLabService(uid: 'me', root: database.ref),
+            fetchStats: () async => database.read('_totalStats/user/me'),
           ),
         ),
       ],

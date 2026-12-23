@@ -2,6 +2,7 @@ import 'package:dgputt/models/battle_record.dart';
 import 'package:dgputt/models/experiment.dart';
 import 'package:dgputt/models/putter.dart';
 import 'package:dgputt/services/data/db_service.dart';
+import 'package:dgputt/services/putting_lab/distance_advice.dart';
 import 'package:dgputt/services/putting_lab/putting_lab_service.dart';
 import 'package:flutter/foundation.dart';
 
@@ -9,11 +10,19 @@ import 'package:flutter/foundation.dart';
 class PuttingLabProvider extends ChangeNotifier {
   PuttingLabProvider({
     PuttingLabService Function()? createService,
+    Future<Object?> Function()? fetchStats,
     this.timeout = const Duration(seconds: 10),
   }) : _createService =
-           createService ?? (() => PuttingLabService(uid: DbService().uid));
+           createService ?? (() => PuttingLabService(uid: DbService().uid)),
+       _fetchStats =
+           fetchStats ??
+           (() async =>
+               (await DbService().fetchTotalUserData()).snapshot.value);
 
   final PuttingLabService Function() _createService;
+
+  /// The player's `_totalStats` node.
+  final Future<Object?> Function() _fetchStats;
 
   /// Without a connection the database never answers.
   final Duration timeout;
@@ -64,6 +73,10 @@ class PuttingLabProvider extends ChangeNotifier {
     }
     return null;
   }
+
+  /// Where the player should putt from, by their latest statistics.
+  Future<DistanceAdvice> adviseDistance() =>
+      DistanceAdvice.read(_fetchStats, timeout);
 
   Future<void> load() async {
     final PuttingLabService service = _createService();

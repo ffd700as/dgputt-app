@@ -1,6 +1,6 @@
 import 'package:dgputt/models/putter.dart';
 import 'package:dgputt/providers/putting_lab/putter_picker.dart';
-import 'package:dgputt/services/data/player_distance_curve.dart';
+import 'package:dgputt/services/putting_lab/distance_advice.dart';
 import 'package:dgputt/services/putting_lab/putter_battle.dart';
 import 'package:dgputt/services/putting_lab/putting_lab_service.dart';
 import 'package:flutter/foundation.dart';
@@ -27,7 +27,6 @@ class PutterBattleSetupProvider extends ChangeNotifier implements PutterPicker {
 
   PutterCatalog _catalog = const PutterCatalog(molds: {}, plastics: {});
   List<Putter> _putters = const [];
-  PlayerDistanceCurve? _curve;
   bool _distanceChosen = false;
   final Set<String> _selected = {};
   bool _disposed = false;
@@ -35,16 +34,9 @@ class PutterBattleSetupProvider extends ChangeNotifier implements PutterPicker {
   bool loading = true;
   bool failed = false;
 
-  /// Putters differ most in hits when the player makes about this share: from
-  /// closer nearly everything goes in, from further away nearly nothing.
-  static const double _bestRate = 0.65;
-
-  /// From this many putts a hit rate is worth telling the player.
-  static const int _enoughPutts = 20;
-
   /// Where a battle separates putters best. Null while the player's
   /// statistics are being read.
-  int? recommendedDistance;
+  DistanceAdvice? advice;
 
   /// 8 m, until there is a recommendation.
   int distanceIndex = 4;
@@ -82,7 +74,7 @@ class PutterBattleSetupProvider extends ChangeNotifier implements PutterPicker {
     loading = true;
     failed = false;
     _notify();
-    final Future<void> curve = _loadCurve();
+    final Future<void> advice = _loadAdvice();
     try {
       final PutterCatalog catalog = await service.fetchCatalog().timeout(
         timeout,
@@ -96,48 +88,16 @@ class PutterBattleSetupProvider extends ChangeNotifier implements PutterPicker {
     }
     loading = false;
     _notify();
-    await curve;
+    await advice;
   }
 
   /// Only recommends a distance and what to tap in the first round, so nothing
-  /// waits for it and a failure is no problem.
-  Future<void> _loadCurve() async {
-    try {
-      final Object? stats = await _fetchStats().timeout(timeout);
-      _curve = PlayerDistanceCurve.from(
-        stats: stats is Map ? stats : null,
-        date: DateTime.now(),
-      );
-    } catch (e) {
-      debugPrint('No earlier putts for the battle: $e');
-    }
-    final int best = _recommend();
-    recommendedDistance = best;
-    if (!_distanceChosen) distanceIndex = best;
+  /// waits for it.
+  Future<void> _loadAdvice() async {
+    final DistanceAdvice read = await DistanceAdvice.read(_fetchStats, timeout);
+    advice = read;
+    if (!_distanceChosen) distanceIndex = read.best;
     _notify();
-  }
-
-  int _recommend() {
-    double off(int index) =>
-        ((_curve?.steadyRateAt(index) ??
-                    PlayerDistanceCurve.population[index]) -
-                _bestRate)
-            .abs();
-    int best = 0;
-    for (int i = 1; i < PlayerDistanceCurve.rungs; i++) {
-      if (off(i) < off(best)) best = i;
-    }
-    return best;
-  }
-
-  /// Whether the player has any putts to base the recommendation on.
-  bool get knowsPlayer => _curve?.hasHistory ?? false;
-
-  /// The player's own hit rate from a distance, null with too few putts.
-  double? usualRate(int index) {
-    final PlayerDistanceCurve? curve = _curve;
-    if (curve == null || curve.puttsAt(index) < _enoughPutts) return null;
-    return curve.ownRateAt(index);
   }
 
   @override
@@ -182,16 +142,17 @@ class PutterBattleSetupProvider extends ChangeNotifier implements PutterPicker {
     _notify();
   }
 
-  PutterBattle newBattle() => PutterBattle(
-    putterIds: [for (final Putter p in selected) p.id],
-    distanceIndex: distanceIndex,
-    plannedRounds: rounds,
-    expectedRate:
-        _curve?.rateAt(distanceIndex) ??
-        PlayerDistanceCurve.population[distanceIndex],
-    usualRate: usualRate(distanceIndex),
-    countInProgress: countInProgress,
-  );
+  PutterBattle newBattle() {
+    final DistanceAdvice advice = this.advice ?? DistanceAdvice();
+    return PutterBattle(
+      putterIds: [for (final Putter p in selected) p.id],
+      distanceIndex: distanceIndex,
+      plannedRounds: rounds,
+      expectedRate: advice.expectedRate(distanceIndex),
+      usualRate: advice.usualRate(distanceIndex),
+      countInProgress: countInProgress,
+    );
+  }
 
   void _notify() {
     if (!_disposed) notifyListeners();
