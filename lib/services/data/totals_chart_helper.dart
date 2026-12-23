@@ -2,7 +2,8 @@ import 'package:dgputt/models/hit_putt_data.dart';
 import 'package:dgputt/models/date_model.dart';
 import 'package:dgputt/utils/stats_array.dart';
 
-/// Number of preceding months combined into the monthly comparison series.
+/// Number of preceding months combined into the comparison series of a month or
+/// a day.
 const int monthlyCompareWindow = 3;
 
 /// The stored node for the year of [date] in the aggregated `_totalStats` tree,
@@ -123,15 +124,14 @@ dynamic getNestedData(
       }
       return totalUserData?[year]?[month]?[type];
     case 'day':
+      if (previous) {
+        return _sumPreviousMonths(totalUserData, dateModel, type);
+      }
       if (totalUserData?[year] == null ||
           totalUserData?[year]?[month] == null) {
         return null;
       }
-      if (previous) {
-        return totalUserData?[year]?[month]?[type];
-      } else {
-        return totalUserData?[year]?[month]?[day]?[type];
-      }
+      return totalUserData?[year]?[month]?[day]?[type];
     default:
       throw ArgumentError('Invalid level: $level');
   }

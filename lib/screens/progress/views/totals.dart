@@ -211,11 +211,9 @@ class _TotalsCardState extends State<TotalsCard> {
       lineSeriesName = '$curMonthName%';
       compareLineSeriesName = 'last $monthlyCompareWindow months%';
     } else if (widget.level == 'day') {
-      // daily% and current month name%
-      int curMonth = totalsState.dateModel.month;
-      String curMonthName = DateFormat.MMMM().format(DateTime(0, curMonth));
+      // the day compared with the 3 months before its own combined
       lineSeriesName = 'daily%';
-      compareLineSeriesName = '$curMonthName%';
+      compareLineSeriesName = 'last $monthlyCompareWindow months%';
     } else {
       // fallback for 'overall' or other
       lineSeriesName = '${widget.level}%';
