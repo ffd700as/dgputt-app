@@ -6,10 +6,11 @@ import 'package:dgputt/design_system/horizontal_gap.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/models/experiment.dart';
 import 'package:dgputt/models/putter.dart';
+import 'package:dgputt/providers/putting_lab/putter_picker.dart';
 import 'package:dgputt/providers/putting_lab/putting_lab_provider.dart';
 import 'package:dgputt/providers/setting_provider.dart';
 import 'package:dgputt/screens/compete/matches/widgets/match_setup_widgets.dart';
-import 'package:dgputt/screens/putting_lab/add_putter_screen.dart';
+import 'package:dgputt/screens/putting_lab/pick_putters_screen.dart';
 import 'package:dgputt/screens/putting_lab/experiment_putt_screen.dart';
 import 'package:dgputt/screens/putting_lab/order_screen.dart';
 import 'package:dgputt/screens/putting_lab/widgets/lab_option.dart';
@@ -161,18 +162,22 @@ class _ExperimentSetupScreenState extends State<ExperimentSetupScreen> {
     }
   }
 
-  Future<void> _addPutter(PuttingLabProvider lab) async {
-    final String? id = await Navigator.push(
+  Future<void> _pickPutters(PuttingLabProvider lab) async {
+    final PutterPairPicker picker = PutterPairPicker(
+      lab: lab,
+      picked: _putterIds.nonNulls.toSet(),
+    );
+    await Navigator.push(
       context,
-      MaterialPageRoute<String>(
-        builder: (_) =>
-            AddPutterScreen(catalog: lab.catalog, onAdd: lab.addPutter),
+      MaterialPageRoute<void>(
+        builder: (_) => PickPuttersScreen(picker: picker),
       ),
     );
-    if (id == null || !mounted || _putterIds.contains(id)) return;
+    if (!mounted) return;
     setState(() {
-      final int free = _putterIds.indexOf(null);
-      _putterIds[free < 0 ? 1 : free] = id;
+      for (int i = 0; i < 2; i++) {
+        _putterIds[i] = picker.picked.elementAtOrNull(i);
+      }
     });
   }
 
@@ -230,7 +235,7 @@ class _ExperimentSetupScreenState extends State<ExperimentSetupScreen> {
             AppButton.text(
               label: 'Add a putter',
               icon: Icons.add,
-              onPressed: () => _addPutter(lab),
+              onPressed: () => _pickPutters(lab),
             ),
           if (options == null) ...[
             const VerticalGap.small(),

@@ -3,19 +3,18 @@ import 'package:dgputt/design_system/app_button.dart';
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/models/putter.dart';
-import 'package:dgputt/providers/putting_lab/putter_battle_setup_provider.dart';
+import 'package:dgputt/providers/putting_lab/putter_picker.dart';
 import 'package:dgputt/screens/putting_lab/add_putter_screen.dart';
 import 'package:dgputt/screens/putting_lab/widgets/lab_widgets.dart';
 import 'package:dgputt/screens/putting_lab/widgets/putting_lab_app_bar.dart';
-import 'package:dgputt/services/putting_lab/putter_battle.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Picks the putters of a battle: the player's own on top, as many as they
-/// like, and every other mold below. A new one joins the battle at once.
+/// Picks putters: the player's own on top, and every other mold below. A new
+/// one is picked at once.
 class PickPuttersScreen extends StatefulWidget {
-  const PickPuttersScreen({super.key, required this.setup});
+  const PickPuttersScreen({super.key, required this.picker});
 
-  final PutterBattleSetupProvider setup;
+  final PutterPicker picker;
 
   @override
   State<PickPuttersScreen> createState() => _PickPuttersScreenState();
@@ -36,9 +35,9 @@ class _PickPuttersScreenState extends State<PickPuttersScreen> {
       context,
       MaterialPageRoute<String>(
         builder: (_) => AddPutterScreen(
-          catalog: widget.setup.catalog,
+          catalog: widget.picker.catalog,
           mold: mold,
-          onAdd: widget.setup.addPutter,
+          onAdd: widget.picker.addPutter,
         ),
       ),
     );
@@ -54,7 +53,7 @@ class _PickPuttersScreenState extends State<PickPuttersScreen> {
     if (typed == null || !mounted) return;
     setState(() => _saving = true);
     try {
-      await widget.setup.addPutter(typed.$1, typed.$2);
+      await widget.picker.addPutter(typed.$1, typed.$2);
       _search.clear();
     } catch (e) {
       debugPrint('Putter not saved: $e');
@@ -75,25 +74,25 @@ class _PickPuttersScreenState extends State<PickPuttersScreen> {
       appBar: const PuttingLabAppBar(title: 'add putters'),
       body: SafeArea(
         child: ListenableBuilder(
-          listenable: widget.setup,
-          builder: (BuildContext context, _) => _content(widget.setup),
+          listenable: widget.picker,
+          builder: (BuildContext context, _) => _content(widget.picker),
         ),
       ),
     );
   }
 
-  Widget _content(PutterBattleSetupProvider setup) {
+  Widget _content(PutterPicker picker) {
     final EdgeInsets page = context.appDimensions.paddingPage;
     final String query = _search.text.trim().toLowerCase();
     final List<Putter> own = [
-      for (final Putter p in setup.putters)
+      for (final Putter p in picker.putters)
         if ('${p.name} ${p.fullName}'.toLowerCase().contains(query)) p,
     ];
-    final List<PutterMold> molds = setup.catalog.search(query);
+    final List<PutterMold> molds = picker.catalog.search(query);
     final List<Widget> top = [
       if (own.isNotEmpty) ...[
         _heading('Your putters'),
-        for (final Putter p in own) _ownRow(setup, p),
+        for (final Putter p in own) _ownRow(picker, p),
       ],
       if (molds.isNotEmpty) _heading('Add a new one'),
     ];
@@ -132,7 +131,7 @@ class _PickPuttersScreenState extends State<PickPuttersScreen> {
                   ),
                   subtitle: AppText.bodySmall(molds[m].maker),
                   trailing: const Icon(Icons.chevron_right),
-                  enabled: !setup.isFull,
+                  enabled: !picker.isFull,
                   onTap: () => _pickPlastic(molds[m]),
                 );
               }
@@ -140,7 +139,7 @@ class _PickPuttersScreenState extends State<PickPuttersScreen> {
                 label: 'Not in the list? Type it in',
                 icon: Icons.edit,
                 isLoading: _saving,
-                disabled: setup.isFull,
+                disabled: picker.isFull,
                 onPressed: _type,
               );
             },
@@ -155,16 +154,12 @@ class _PickPuttersScreenState extends State<PickPuttersScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: context.appSpacing.verticalXs,
             children: [
-              if (setup.isFull)
-                AppText.bodySmall(
-                  '${PutterBattle.maxPutters} putters is the most in one '
-                  'battle.',
-                  textAlign: TextAlign.center,
-                ),
+              if (picker.note case final String note)
+                AppText.bodySmall(note, textAlign: TextAlign.center),
               AppButton.primary(
-                label: setup.selected.isEmpty
+                label: picker.pickedCount == 0
                     ? 'Done'
-                    : 'Done, ${labCount(setup.selected.length, 'putter')}',
+                    : 'Done, ${labCount(picker.pickedCount, 'putter')}',
                 onPressed: () => Navigator.pop(context),
               ),
             ],
@@ -182,18 +177,17 @@ class _PickPuttersScreenState extends State<PickPuttersScreen> {
     child: AppText.heading2(text),
   );
 
-  Widget _ownRow(PutterBattleSetupProvider setup, Putter putter) =>
-      CheckboxListTile(
-        contentPadding: EdgeInsets.symmetric(
-          horizontal: context.appDimensions.paddingPage.left,
-        ),
-        activeColor: context.appColors.ctaPrimary,
-        checkColor: context.appColors.onCtaPrimary,
-        title: AppText.body(putter.shortName, fontWeight: FontWeight.w600),
-        subtitle: AppText.bodySmall(putter.secondLine),
-        value: setup.isSelected(putter.id),
-        onChanged: setup.isFull && !setup.isSelected(putter.id)
-            ? null
-            : (_) => setup.toggle(putter.id),
-      );
+  Widget _ownRow(PutterPicker picker, Putter putter) => CheckboxListTile(
+    contentPadding: EdgeInsets.symmetric(
+      horizontal: context.appDimensions.paddingPage.left,
+    ),
+    activeColor: context.appColors.ctaPrimary,
+    checkColor: context.appColors.onCtaPrimary,
+    title: AppText.body(putter.shortName, fontWeight: FontWeight.w600),
+    subtitle: AppText.bodySmall(putter.secondLine),
+    value: picker.isSelected(putter.id),
+    onChanged: picker.isFull && !picker.isSelected(putter.id)
+        ? null
+        : (_) => picker.toggle(putter.id),
+  );
 }

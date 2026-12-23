@@ -211,7 +211,7 @@ class _PutterChoices extends StatelessWidget {
           onPressed: () => Navigator.push(
             context,
             MaterialPageRoute<void>(
-              builder: (_) => PickPuttersScreen(setup: setup),
+              builder: (_) => PickPuttersScreen(picker: setup),
             ),
           ),
         ),

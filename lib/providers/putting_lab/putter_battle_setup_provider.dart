@@ -1,11 +1,12 @@
 import 'package:dgputt/models/putter.dart';
+import 'package:dgputt/providers/putting_lab/putter_picker.dart';
 import 'package:dgputt/services/data/player_distance_curve.dart';
 import 'package:dgputt/services/putting_lab/putter_battle.dart';
 import 'package:dgputt/services/putting_lab/putting_lab_service.dart';
 import 'package:flutter/foundation.dart';
 
 /// Who is in the next putter battle, from where, and for how long.
-class PutterBattleSetupProvider extends ChangeNotifier {
+class PutterBattleSetupProvider extends ChangeNotifier implements PutterPicker {
   PutterBattleSetupProvider({
     required this.service,
     required this._fetchStats,
@@ -50,9 +51,10 @@ class PutterBattleSetupProvider extends ChangeNotifier {
   int rounds = 20;
   bool countInProgress = true;
 
+  @override
   PutterCatalog get catalog => _catalog;
 
-  /// Putters to choose from, without retired ones.
+  @override
   List<Putter> get putters => [
     for (final Putter p in _putters)
       if (!p.retired) p,
@@ -63,8 +65,17 @@ class PutterBattleSetupProvider extends ChangeNotifier {
       if (_selected.contains(p.id)) p,
   ];
 
+  @override
+  int get pickedCount => selected.length;
+  @override
   bool isSelected(String id) => _selected.contains(id);
+  @override
   bool get isFull => _selected.length >= PutterBattle.maxPutters;
+  @override
+  String? get note => isFull
+      ? '${PutterBattle.maxPutters} putters is the most in one battle.'
+      : null;
+
   bool get canStart => _selected.length >= PutterBattle.minPutters;
 
   Future<void> load() async {
@@ -129,6 +140,7 @@ class PutterBattleSetupProvider extends ChangeNotifier {
     return curve.ownRateAt(index);
   }
 
+  @override
   void toggle(String id) {
     if (!_selected.remove(id) && !isFull) _selected.add(id);
     _notify();
@@ -152,6 +164,7 @@ class PutterBattleSetupProvider extends ChangeNotifier {
 
   /// Adds a putter and puts it in the battle. A player has one of each, so
   /// one they already have is only selected, or brought back when retired.
+  @override
   Future<String> addPutter(String moldId, String plasticId) async {
     final String id = await service
         .own(_putters, moldId: moldId, plasticId: plasticId)

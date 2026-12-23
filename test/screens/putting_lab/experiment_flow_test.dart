@@ -199,6 +199,38 @@ void main() {
     expect(saved()['parameter'], 'style');
   });
 
+  testWidgets('adding a putter shows your own on top', (tester) async {
+    database.write('_putters/me/p3', {
+      'mold': 'axiom-envy',
+      'plastic': 'axiom-electron',
+      'createdAt': 3,
+    });
+    await open(tester);
+    await tap(tester, 'Experiment');
+    await tap(tester, 'Add a putter');
+    expect(find.text('Your putters'), findsOneWidget);
+    expect(find.text('Done, 2 putters'), findsOneWidget);
+    // Two is what an experiment takes, so the first one goes.
+    await tap(tester, 'Envy');
+    await tap(tester, 'Done, 2 putters');
+    expect(find.text('Luna'), findsNothing);
+    expect(find.text('Aviar'), findsOneWidget);
+    expect(find.text('Envy'), findsOneWidget);
+
+    // A new one is picked at once.
+    await tap(tester, 'Add a putter');
+    await tester.enterText(find.byType(TextField), 'Garage special');
+    await tester.pumpAndSettle();
+    await tap(tester, 'Not in the list? Type it in');
+    await tester.enterText(find.byType(TextField).last, 'Soft');
+    await tester.pumpAndSettle();
+    await tap(tester, 'Add');
+    await tap(tester, 'Done, 2 putters');
+    await tap(tester, 'Start putting');
+    expect((saved()['a'] as Map)['name'], 'Envy');
+    expect((saved()['b'] as Map)['name'], 'Garage special');
+  });
+
   testWidgets('own drill tags can be compared too', (tester) async {
     database.write('_users/me/tags', {
       'a': {'title': 'granny', 'category': 'style'},
