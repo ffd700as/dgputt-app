@@ -28,9 +28,11 @@ class OpponentRow {
 }
 
 class OpponentStatsProvider with ChangeNotifier {
-  OpponentStatsProvider({required this.activeLeagueProvider});
+  /// [database] replaces the app's own in tests.
+  OpponentStatsProvider({required this.activeLeagueProvider, this.database});
 
   final ActiveLeagueProvider activeLeagueProvider;
+  final DatabaseReference? database;
   final ConvertServices _convert = ConvertServices();
   bool _disposed = false;
   bool _suspended = false;
@@ -290,12 +292,12 @@ class OpponentStatsProvider with ChangeNotifier {
         int? dstAt(Object? round) =>
             roundDistances[int.tryParse('$round')] ?? ev.dstIndex;
         try {
-          final DatabaseReference eventRef = FirebaseDatabase.instance
-              .ref()
-              .child('_leagues')
-              .child(leagueId)
-              .child('events')
-              .child(eventId);
+          final DatabaseReference eventRef =
+              (database ?? FirebaseDatabase.instance.ref())
+                  .child('_leagues')
+                  .child(leagueId)
+                  .child('events')
+                  .child(eventId);
           final (DataSnapshot snap, DataSnapshot distances) = await (
             eventRef.child('matches').get(),
             eventRef.child('roundFormats').get(),
@@ -304,7 +306,9 @@ class OpponentStatsProvider with ChangeNotifier {
             distances.value,
             ev.format,
           );
-          if (_disposed || !hasListeners) return;
+          // A newer load has started over: adding to its numbers would count
+          // these matches twice.
+          if (_shouldAbort(run) || !hasListeners) return;
           final dynamic matchesRoot = snap.value;
           if (matchesRoot is Map) {
             matchesRoot.forEach(
@@ -336,11 +340,11 @@ class OpponentStatsProvider with ChangeNotifier {
       await Future.wait(
         displayNameFutures.entries.map((entry) async {
           final name = await entry.value;
-          if (_disposed || !hasListeners) return;
+          if (_shouldAbort(run) || !hasListeners) return;
           displayNames[entry.key] = name;
         }),
       );
-      if (_disposed || !hasListeners) return;
+      if (_shouldAbort(run) || !hasListeners) return;
       dummyNames.forEach((uid, dn) {
         displayNames[uid] = dn;
       });
@@ -376,8 +380,11 @@ class OpponentStatsProvider with ChangeNotifier {
 
       players = playerAgg;
     } finally {
-      isLoading = false;
-      _safeNotify();
+      // A replaced load leaves the loading state to the one that took over.
+      if (run == _runId) {
+        isLoading = false;
+        _safeNotify();
+      }
     }
   }
 
