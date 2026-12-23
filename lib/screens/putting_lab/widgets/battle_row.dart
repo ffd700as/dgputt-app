@@ -81,6 +81,7 @@ class BattleRow extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: Stack(
+            fit: StackFit.expand,
             children: [
               Positioned.fill(
                 child: AnimatedFractionallySizedBox(

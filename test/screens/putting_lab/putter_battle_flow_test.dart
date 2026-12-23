@@ -310,6 +310,10 @@ void main() {
         await open(tester, size: size, textScale: scale);
         await tap(tester, 'Start the battle');
         await tap(tester, 'Save, all in');
+        expect(
+          tester.getCenter(find.text('Luna')).dy,
+          moreOrLessEquals(tester.getCenter(row('Luna')).dy, epsilon: 1),
+        );
         // The last one is reached by scrolling, with Save still on screen.
         await tester.ensureVisible(row('Dart'));
         await tester.pumpAndSettle();
