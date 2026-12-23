@@ -1,0 +1,431 @@
+import 'package:dgputt/components/error_snackbar.dart';
+import 'package:dgputt/design_system/app_button.dart';
+import 'package:dgputt/design_system/app_text.dart';
+import 'package:dgputt/design_system/app_theme_extension.dart';
+import 'package:dgputt/design_system/horizontal_gap.dart';
+import 'package:dgputt/design_system/vertical_gap.dart';
+import 'package:dgputt/models/experiment.dart';
+import 'package:dgputt/models/putter.dart';
+import 'package:dgputt/providers/putting_lab/putting_lab_provider.dart';
+import 'package:dgputt/providers/setting_provider.dart';
+import 'package:dgputt/screens/compete/matches/widgets/match_setup_widgets.dart';
+import 'package:dgputt/screens/putting_lab/add_putter_screen.dart';
+import 'package:dgputt/screens/putting_lab/experiment_putt_screen.dart';
+import 'package:dgputt/screens/putting_lab/order_screen.dart';
+import 'package:dgputt/screens/putting_lab/widgets/lab_option.dart';
+import 'package:dgputt/screens/putting_lab/widgets/lab_widgets.dart';
+import 'package:dgputt/screens/putting_lab/widgets/putting_lab_app_bar.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+/// Sets up an experiment: what to compare, from where and in which order.
+class ExperimentSetupScreen extends StatefulWidget {
+  const ExperimentSetupScreen({
+    super.key,
+    this.parameter = LabParameter.putter,
+    this.putterIds = const [],
+    this.distanceIndex = 4,
+  });
+
+  final LabParameter parameter;
+
+  /// The putters to start with, else the player's first two.
+  final List<String> putterIds;
+  final int distanceIndex;
+
+  @override
+  State<ExperimentSetupScreen> createState() => _ExperimentSetupScreenState();
+}
+
+class _ExperimentSetupScreenState extends State<ExperimentSetupScreen> {
+  static const int _longestName = 24;
+
+  late LabParameter _parameter = widget.parameter;
+  late final List<String?> _putterIds = [
+    for (int i = 0; i < 2; i++) widget.putterIds.elementAtOrNull(i),
+  ];
+  late final List<String?> _choices = _parameter.choices.take(2).toList();
+  late final List<TextEditingController> _typed = [
+    for (int i = 0; i < 2; i++)
+      TextEditingController(text: _parameter.suggestions.elementAtOrNull(i)),
+  ];
+  late final List<int> _distances = [widget.distanceIndex];
+  int _puttsPerSet = 5;
+  LabOrder _order = LabOrder.balancedSets;
+  bool _sealed = false;
+  bool _countInProgress = true;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      final PuttingLabProvider lab = context.read<PuttingLabProvider>();
+      if (!lab.loaded) await lab.load();
+      if (mounted) setState(() => _suggestPutters(lab));
+    });
+  }
+
+  @override
+  void dispose() {
+    for (final TextEditingController c in _typed) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  void _suggestPutters(PuttingLabProvider lab) {
+    final List<String> free = [
+      for (final Putter p in lab.putters)
+        if (!_putterIds.contains(p.id)) p.id,
+    ];
+    for (int i = 0; i < 2; i++) {
+      if (_putterIds[i] == null && free.isNotEmpty) {
+        _putterIds[i] = free.removeAt(0);
+      }
+    }
+  }
+
+  void _setParameter(LabParameter parameter) => setState(() {
+    _parameter = parameter;
+    _choices
+      ..clear()
+      ..addAll(parameter.choices.take(2));
+    for (int i = 0; i < 2; i++) {
+      _typed[i].text = parameter.suggestions.elementAtOrNull(i) ?? '';
+    }
+  });
+
+  /// What is compared. Null until there are two different options.
+  List<LabOption>? _options(PuttingLabProvider lab) {
+    if (_parameter == LabParameter.putter) {
+      final Putter? a = lab.putter(_putterIds[0]);
+      final Putter? b = lab.putter(_putterIds[1]);
+      if (a == null || b == null || a.id == b.id) return null;
+      // The mold is enough, unless both are the same.
+      final bool same = a.shortName == b.shortName;
+      return [
+        for (final Putter p in [a, b])
+          LabOption(same ? p.fullName : p.shortName, putterId: p.id),
+      ];
+    }
+    final List<String?> names = _parameter.isTyped
+        ? [for (final TextEditingController c in _typed) c.text.trim()]
+        : _choices;
+    final String a = names[0] ?? '';
+    final String b = names[1] ?? '';
+    if (a.isEmpty || b.isEmpty || a.toLowerCase() == b.toLowerCase()) {
+      return null;
+    }
+    return [LabOption(a), LabOption(b)];
+  }
+
+  Future<void> _start(PuttingLabProvider lab, List<LabOption> options) async {
+    setState(() => _saving = true);
+    final LabExperiment experiment = LabExperiment(
+      id: lab.newKey(),
+      parameter: _parameter,
+      options: options,
+      distances: [..._distances]..sort(),
+      puttsPerSet: _puttsPerSet,
+      order: _order,
+      createdAt: DateTime.now().millisecondsSinceEpoch,
+      sealed: _sealed,
+      countInProgress: _countInProgress,
+    );
+    try {
+      await lab.saveExperiment(experiment);
+      if (!mounted) return;
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute<void>(
+          builder: (_) => ExperimentPuttScreen(experimentId: experiment.id),
+        ),
+      );
+    } catch (e) {
+      debugPrint('Experiment not saved: $e');
+      if (!mounted) return;
+      setState(() => _saving = false);
+      showErrorSnackbar(
+        'Experiment not saved',
+        'Check your connection and try again.',
+        context,
+      );
+    }
+  }
+
+  Future<void> _addPutter(PuttingLabProvider lab) async {
+    final String? id = await Navigator.push(
+      context,
+      MaterialPageRoute<String>(
+        builder: (_) =>
+            AddPutterScreen(catalog: lab.catalog, onAdd: lab.addPutter),
+      ),
+    );
+    if (id == null || !mounted || _putterIds.contains(id)) return;
+    setState(() {
+      final int free = _putterIds.indexOf(null);
+      _putterIds[free < 0 ? 1 : free] = id;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final PuttingLabProvider lab = context.watch<PuttingLabProvider>();
+    final List<LabOption>? options = lab.loaded ? _options(lab) : null;
+    return Scaffold(
+      appBar: const PuttingLabAppBar(title: 'new experiment'),
+      body: SafeArea(
+        child: lab.loaded
+            ? LabPage(
+                buttons: [
+                  AppButton.primary(
+                    label: 'Start putting',
+                    isLoading: _saving,
+                    disabled: options == null,
+                    onPressed: () => _start(lab, options!),
+                  ),
+                ],
+                children: [
+                  _what(lab, options),
+                  const VerticalGap.medium(),
+                  _settings(),
+                  const VerticalGap.medium(),
+                  _switches(),
+                ],
+              )
+            : lab.failed
+            ? LabLoadFailed(what: 'your putters', onRetry: lab.load)
+            : const Center(child: CircularProgressIndicator.adaptive()),
+      ),
+    );
+  }
+
+  Widget _what(PuttingLabProvider lab, List<LabOption>? options) =>
+      MatchSetupCard(
+        children: [
+          const MatchSetupHeading('What are you testing?'),
+          const VerticalGap.small(),
+          LabPulldown<LabParameter>(
+            label: 'Parameter',
+            values: LabParameter.values,
+            selected: _parameter,
+            labelOf: (LabParameter p) => p.label,
+            onSelected: _setParameter,
+          ),
+          const VerticalGap.medium(),
+          const MatchSetupHeading('Compare'),
+          for (int i = 0; i < 2; i++) ...[
+            const VerticalGap.small(),
+            _option(lab, i),
+          ],
+          if (_parameter == LabParameter.putter)
+            AppButton.text(
+              label: 'Add a putter',
+              icon: Icons.add,
+              onPressed: () => _addPutter(lab),
+            ),
+          if (options == null) ...[
+            const VerticalGap.small(),
+            AppText.bodySmall('Pick two different options to compare.'),
+          ],
+        ],
+      );
+
+  Widget _option(PuttingLabProvider lab, int i) {
+    if (_parameter == LabParameter.putter) {
+      return LabPulldown<String>(
+        label: 'Option',
+        leading: LabOptionBadge(i),
+        values: [for (final Putter p in lab.putters) p.id],
+        selected: _putterIds[i],
+        labelOf: (String id) => lab.putter(id)?.name ?? '',
+        onSelected: (String id) => setState(() => _putterIds[i] = id),
+      );
+    }
+    if (!_parameter.isTyped) {
+      return LabPulldown<String>(
+        label: 'Option',
+        leading: LabOptionBadge(i),
+        values: _parameter.choices,
+        selected: _choices[i],
+        labelOf: (String name) => name,
+        onSelected: (String name) => setState(() => _choices[i] = name),
+      );
+    }
+    return Row(
+      children: [
+        LabOptionBadge(i),
+        const HorizontalGap.small(),
+        Expanded(
+          child: TextField(
+            controller: _typed[i],
+            maxLength: _longestName,
+            textCapitalization: TextCapitalization.sentences,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              isDense: true,
+              counterText: '',
+              hintText: 'Option ${'AB'[i]}',
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _settings() {
+    final List<String> ladder = context.watch<SettingsProvider>().dst;
+    return MatchSetupCard(
+      children: [
+        const MatchSetupHeading('Experiment settings'),
+        const VerticalGap.small(),
+        for (int i = 0; i < _distances.length; i++)
+          Padding(
+            padding: EdgeInsets.only(bottom: context.appSpacing.verticalSm),
+            child: Row(
+              children: [
+                Expanded(
+                  child: MatchDistancePicker(
+                    label: i == 0 ? 'Putt from' : 'And from',
+                    distances: ladder,
+                    indexes: [
+                      for (int d = 0; d < ladder.length; d++)
+                        if (d == _distances[i] || !_distances.contains(d)) d,
+                    ],
+                    selectedIndex: _distances[i],
+                    onSelected: (int d) => setState(() => _distances[i] = d),
+                  ),
+                ),
+                if (_distances.length > 1)
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    tooltip: 'Remove ${ladder[_distances[i]]}',
+                    onPressed: () => setState(() => _distances.removeAt(i)),
+                  ),
+              ],
+            ),
+          ),
+        if (_distances.length < LabExperiment.maxDistances)
+          AppButton.text(
+            label: 'Add a distance, up to three',
+            icon: Icons.add,
+            onPressed: () => setState(() {
+              // The next one further out, or else the closest free one.
+              final Iterable<int> free = Iterable<int>.generate(ladder.length)
+                  .where((int d) => !_distances.contains(d));
+              _distances.add(
+                free.firstWhere(
+                  (int d) => d > _distances.last,
+                  orElse: () => free.first,
+                ),
+              );
+            }),
+          ),
+        if (!_order.byPutt)
+          Row(
+            children: [
+              Expanded(
+                child: AppText.bodySmall(
+                  'Putts per set',
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              IconButton.filledTonal(
+                icon: const Icon(Icons.remove),
+                tooltip: 'Fewer putts',
+                onPressed: _puttsPerSet > LabExperiment.minPuttsPerSet
+                    ? () => setState(() => _puttsPerSet--)
+                    : null,
+              ),
+              const HorizontalGap.medium(),
+              AppText.heading2('$_puttsPerSet'),
+              const HorizontalGap.medium(),
+              IconButton.filledTonal(
+                icon: const Icon(Icons.add),
+                tooltip: 'More putts',
+                onPressed: _puttsPerSet < LabExperiment.maxPuttsPerSet
+                    ? () => setState(() => _puttsPerSet++)
+                    : null,
+              ),
+            ],
+          ),
+        // The card's own color would hide the ink.
+        Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: _pickOrder,
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                vertical: context.appSpacing.verticalSm,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        AppText.bodySmall('Order', fontWeight: FontWeight.bold),
+                        AppText.bodySmall(_order.label),
+                      ],
+                    ),
+                  ),
+                  LabPattern(_order.example),
+                  const HorizontalGap.tiny(),
+                  Icon(Icons.chevron_right, color: context.appColors.textMuted),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _pickOrder() async {
+    final LabOrder? order = await Navigator.push(
+      context,
+      MaterialPageRoute<LabOrder>(
+        builder: (_) => OrderScreen(selected: _order),
+      ),
+    );
+    if (order != null && mounted) setState(() => _order = order);
+  }
+
+  Widget _switches() => MatchSetupCard(
+    children: [
+      for (final (
+            String title,
+            String subtitle,
+            bool value,
+            ValueChanged<bool> change,
+          )
+          in [
+            (
+              'Keep results sealed',
+              'Hidden until there is an answer',
+              _sealed,
+              (bool on) => _sealed = on,
+            ),
+            (
+              'Count in Progress',
+              'Adds these putts to your totals and hit rate',
+              _countInProgress,
+              (bool on) => _countInProgress = on,
+            ),
+          ])
+        Material(
+          type: MaterialType.transparency,
+          child: SwitchListTile.adaptive(
+            contentPadding: EdgeInsets.zero,
+            value: value,
+            onChanged: (bool on) => setState(() => change(on)),
+            title: AppText.bodySmall(title, fontWeight: FontWeight.bold),
+            subtitle: AppText.label(subtitle),
+            activeTrackColor: context.appColors.secondary,
+          ),
+        ),
+    ],
+  );
+}

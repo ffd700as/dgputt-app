@@ -11,7 +11,7 @@ import 'package:dgputt/screens/putt/games/stormputt.dart';
 import 'package:dgputt/screens/putt/games/streak.dart';
 import 'package:dgputt/screens/putt/games/survival.dart';
 import 'package:dgputt/screens/putt/games/twenty.dart';
-import 'package:dgputt/screens/putting_lab/battle_setup_screen.dart';
+import 'package:dgputt/screens/putting_lab/putting_lab_screen.dart';
 import 'package:dgputt/utils/show_subscribe_bodysheet.dart';
 import 'package:dgputt/utils/navigator_key.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
@@ -254,19 +254,20 @@ final List<Game> _games = [
   ),
   Game(
     title: 'Putting Lab',
-    subtitle: 'Let your putters battle it out.\n3 to 10 putters',
+    subtitle: 'Test what makes you hit more.\nExperiments and putter battles',
     dbString: 'puttinglab',
     short: 'lab',
     description: [
-      'Pick 3 to 10 putters and a distance.',
-      'Putt once with every putter each round.',
+      'Experiment: compare two putters, two stances or anything else. Change only that one thing, and putt with both from the same distance.',
+      'The app says what to putt with next. Keep going, over as many sessions as you like, until there is a clear answer.',
+      'Putter battle: pick 3 to 10 putters and a distance, and putt once with every putter each round.',
       'Tap the putters that missed, or the ones that went in, whichever is quicker. Then save the round.',
       'Most hits after the last round wins. If it is a tie, they share the title.',
     ],
     putters: '10',
     icon: Icons.science,
     time: 3,
-    game: const BattleSetupScreen(),
+    game: const PuttingLabScreen(),
     free: true,
   ),
 ];

@@ -1,0 +1,420 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:dgputt/models/experiment.dart';
+import 'package:dgputt/screens/putting_lab/putters_screen.dart';
+import 'package:dgputt/screens/putting_lab/putting_lab_screen.dart';
+import 'package:dgputt/screens/putting_lab/widgets/race_chart.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../helpers/fake_event_database.dart';
+import '../../helpers/lab_app.dart';
+
+void main() {
+  final Object? catalog = jsonDecode(
+    File('tool/putter_catalog.json').readAsStringSync(),
+  );
+  late FakeEventDatabase database;
+
+  setUpAll(loadLabFonts);
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    database = FakeEventDatabase()..write('_putterCatalog', catalog);
+    database.write('_putters/me', {
+      'p1': {
+        'mold': 'discraft-luna',
+        'plastic': 'discraft-jawbreaker',
+        'createdAt': 1,
+      },
+      'p2': {'mold': 'innova-aviar', 'plastic': 'innova-dx', 'createdAt': 2},
+    });
+  });
+
+  Future<void> open(
+    WidgetTester tester, {
+    Widget home = const PuttingLabScreen(),
+    Size size = const Size(390, 844),
+    double textScale = 1,
+  }) => pumpLab(
+    tester,
+    database: database,
+    home: home,
+    size: size,
+    textScale: textScale,
+  );
+
+  Future<void> tap(WidgetTester tester, String text) async {
+    final Finder finder = find.text(text).last;
+    await tester.ensureVisible(finder);
+    await tester.pumpAndSettle();
+    await tester.tap(finder);
+    await tester.pumpAndSettle();
+  }
+
+  /// An experiment with [a] and [b] hits of 5 in every set, for [sets] each.
+  void store(
+    String id, {
+    int a = 4,
+    int b = 3,
+    int sets = 10,
+    List<int> distances = const [4],
+    LabOrder order = LabOrder.balancedSets,
+    bool sealed = false,
+    bool count = false,
+    int finishedAt = 1,
+  }) {
+    final LabExperiment e = LabExperiment(
+      id: id,
+      parameter: LabParameter.putter,
+      options: const [
+        LabOption('Luna', putterId: 'p1'),
+        LabOption('Aviar', putterId: 'p2'),
+      ],
+      distances: distances,
+      puttsPerSet: 5,
+      order: order,
+      createdAt: 1,
+      sealed: sealed,
+      countInProgress: count,
+    );
+    database.write('_puttLab/me/experiments/$id', e.toJson());
+    if (sets == 0) return;
+    database.write(
+      '_puttLab/me/sessions/$id/s1',
+      LabSession(
+        id: 's1',
+        run: 1,
+        startedAt: 1,
+        finishedAt: finishedAt,
+        puttsPerSet: 5,
+        sets: [
+          for (int i = 0; i < 2 * sets; i++)
+            (
+              option: e.plan(i).option,
+              distanceIndex: e.plan(i).distanceIndex,
+              hits: e.plan(i).option == 0 ? a : b,
+            ),
+        ],
+      ).toJson(),
+    );
+  }
+
+  Map saved() =>
+      (database.read('_puttLab/me/experiments')! as Map).values.last as Map;
+
+  testWidgets('from a new experiment to a winner that is saved', (
+    tester,
+  ) async {
+    await open(tester);
+    expect(find.text('What makes you hit more?'), findsOneWidget);
+    await tap(tester, 'Experiment');
+    expect(find.text('Luna Jawbreaker'), findsOneWidget);
+    expect(find.text('Aviar DX'), findsOneWidget);
+    await tap(tester, 'Start putting');
+    expect(saved()['order'], 'balancedSets');
+
+    expect(find.text('Set 1. Putt with'), findsOneWidget);
+    expect(find.text('5 putts from 8m'), findsOneWidget);
+    // Luna 5 of 5, Aviar 2 of 5, until it is clear.
+    int sets = 0;
+    while (sets < 30 && find.text('The answer is in').evaluate().isEmpty) {
+      await tap(tester, const [5, 2, 2, 5][sets % 4].toString());
+      sets++;
+    }
+    expect(sets, 20);
+    // A slip at the very end can still be undone.
+    await tap(tester, 'Undo set');
+    expect(find.text('Set 20. Putt with'), findsOneWidget);
+    await tap(tester, '5');
+    await tap(tester, 'See the answer');
+
+    expect(find.text('Luna is better'), findsOneWidget);
+    expect(find.text('50 / 50'), findsOneWidget);
+    expect(find.text('20 / 50'), findsOneWidget);
+    expect(find.byType(RaceChart), findsOneWidget);
+    final Map round =
+        (database.read('_dgputt2/me')! as Map).values.single as Map;
+    expect(round['putts'], 100);
+    expect(round['hits'], 70);
+
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(find.text('Finished'), findsOneWidget);
+    expect(find.text('Putter, 8m, 100 putts'), findsOneWidget);
+  });
+
+  testWidgets('stopping half way carries on with the next set', (tester) async {
+    store('e1', sets: 0);
+    await open(tester);
+    await tap(tester, 'Luna or Aviar');
+    expect(find.text('Ready to start'), findsOneWidget);
+    await tap(tester, 'Start putting');
+    await tap(tester, '4');
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(find.text('Not clear yet'), findsOneWidget);
+    expect(database.read('_dgputt2'), isNull);
+    await tap(tester, 'Keep putting');
+    expect(find.text('Set 2. Putt with'), findsOneWidget);
+    // Nothing putted: no empty session.
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect((database.read('_puttLab/me/sessions/e1')! as Map).length, 1);
+  });
+
+  testWidgets('putt by putt, with other options than putters', (tester) async {
+    await open(tester);
+    await tap(tester, 'Spin or push');
+    await tap(tester, 'Balanced sets');
+    await tap(tester, 'Alternating putts');
+    expect(find.text('Putts per set'), findsNothing);
+    await tap(tester, 'Start putting');
+    expect(find.text('Next putt'), findsOneWidget);
+    expect(find.text('Spin'), findsOneWidget);
+    await tap(tester, 'Made');
+    expect(find.text('Push'), findsOneWidget);
+    await tap(tester, 'Missed');
+    await tap(tester, 'Undo putt');
+    expect(find.text('Push'), findsOneWidget);
+    await tap(tester, 'Missed');
+    await tap(tester, 'Finish');
+    expect(find.text('1 / 1'), findsOneWidget);
+    expect(find.text('0 / 1'), findsOneWidget);
+    expect(saved()['parameter'], 'style');
+  });
+
+  testWidgets('typed options must be two different things', (tester) async {
+    await open(tester);
+    await tap(tester, 'Music');
+    await tester.enterText(find.byType(TextField).last, 'music ');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('two different options'), findsOneWidget);
+    await tap(tester, 'Start putting');
+    expect(database.read('_puttLab'), isNull);
+    await tester.enterText(find.byType(TextField).last, 'Podcast');
+    await tester.pumpAndSettle();
+    await tap(tester, 'Start putting');
+    expect((saved()['b'] as Map)['name'], 'Podcast');
+  });
+
+  testWidgets('up to three distances, never the same twice', (tester) async {
+    await open(tester);
+    await tap(tester, 'Experiment');
+    await tap(tester, 'Add a distance, up to three');
+    await tap(tester, 'Add a distance, up to three');
+    expect(find.text('Add a distance, up to three'), findsNothing);
+    await tester.ensureVisible(find.byTooltip('Remove 9m'));
+    await tester.tap(find.byTooltip('Remove 9m'));
+    await tester.pumpAndSettle();
+    await tap(tester, 'Start putting');
+    expect(saved()['distances'], [4, 6]);
+  });
+
+  testWidgets('sealed: nothing given away, then a guess', (tester) async {
+    store('e1', sealed: true, a: 5, b: 1, sets: 9);
+    await open(tester);
+    await tap(tester, 'Luna or Aviar');
+    expect(find.text('Results are sealed'), findsOneWidget);
+    expect(find.textContaining('ahead'), findsNothing);
+    expect(find.byType(RaceChart), findsNothing);
+    await tap(tester, 'Keep putting');
+    // Set 19 and 20 are B and A or A and B.
+    for (int i = 0; i < 2; i++) {
+      await tap(tester, '3');
+    }
+    await tap(tester, 'See the answer');
+    expect(find.textContaining('What is your guess?'), findsOneWidget);
+    expect(find.text('Luna is better'), findsNothing);
+    await tap(tester, 'Aviar');
+    expect(find.text('Luna is better'), findsOneWidget);
+    expect(find.textContaining('You guessed Aviar.'), findsOneWidget);
+    expect(saved()['guess'], 1);
+  });
+
+  testWidgets('a sealed answer waits on the home page', (tester) async {
+    store('e1', sealed: true, a: 5, b: 1);
+    await open(tester);
+    expect(find.text('The answer is in'), findsOneWidget);
+    expect(find.text('Finished'), findsNothing);
+    expect(find.textContaining('is better'), findsNothing);
+  });
+
+  testWidgets('the seal can be broken', (tester) async {
+    store('e1', sealed: true);
+    await open(tester);
+    await tap(tester, 'Luna or Aviar');
+    await tap(tester, 'Show results now');
+    expect(find.textContaining('Luna is ahead'), findsOneWidget);
+    expect(saved()['sealed'], isFalse);
+  });
+
+  testWidgets('reset starts from zero and keeps the old run', (tester) async {
+    store('e1');
+    await open(tester);
+    await tap(tester, 'Luna or Aviar');
+    await tester.tap(find.byType(PopupMenuButton<VoidCallback>));
+    await tester.pumpAndSettle();
+    await tap(tester, 'Reset experiment');
+    expect(find.textContaining('Your 100 putts are kept'), findsOneWidget);
+    await tap(tester, 'Reset experiment');
+    expect(find.text('Set 1. Putt with'), findsOneWidget);
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(find.text('Run 1, not finished'), findsOneWidget);
+    expect(find.text('Luna 80%, Aviar 60%, 100 putts'), findsOneWidget);
+  });
+
+  testWidgets('delete asks first and removes everything', (tester) async {
+    store('e1');
+    await open(tester);
+    await tap(tester, 'Luna or Aviar');
+    await tester.tap(find.byType(PopupMenuButton<VoidCallback>));
+    await tester.pumpAndSettle();
+    await tap(tester, 'Delete experiment');
+    await tap(tester, 'Delete');
+    expect(database.read('_puttLab'), isNull);
+    expect(find.text('What makes you hit more?'), findsOneWidget);
+  });
+
+  testWidgets('a session that is not saved can be saved again', (tester) async {
+    store('e1', sets: 0, count: true);
+    await open(tester);
+    await tap(tester, 'Luna or Aviar');
+    await tap(tester, 'Start putting');
+    database.failing = true;
+    await tap(tester, '4');
+    await tap(tester, 'Finish');
+    expect(find.textContaining('not saved yet'), findsOneWidget);
+    database.failing = false;
+    await tap(tester, 'Save again');
+    expect(find.textContaining('not saved yet'), findsNothing);
+    expect((database.read('_dgputt2/me')! as Map).length, 1);
+  });
+
+  testWidgets('a session the app was closed in is counted later, once', (
+    tester,
+  ) async {
+    store('e1', count: true);
+    await open(tester);
+    expect(
+      ((database.read('_dgputt2/me')! as Map).values.single as Map)['putts'],
+      100,
+    );
+    expect(database.read('_puttLab/me/sessions/e1/s1/counted'), isTrue);
+  });
+
+  testWidgets('one that may still be going on is left alone', (tester) async {
+    store('e1', count: true, finishedAt: DateTime.now().millisecondsSinceEpoch);
+    await open(tester);
+    expect(database.read('_dgputt2'), isNull);
+  });
+
+  testWidgets('no real difference, by distance', (tester) async {
+    store('e1', a: 4, b: 4, sets: 48, distances: [2, 4, 6]);
+    await open(tester);
+    expect(find.text('No real difference'), findsOneWidget);
+    await tap(tester, 'Luna or Aviar');
+    expect(find.textContaining('Pick the putter you like'), findsOneWidget);
+    expect(find.text('By distance'), findsOneWidget);
+    expect(find.text('10m'), findsOneWidget);
+  });
+
+  group('putters', () {
+    void battle(String id, int distance, Map<String, int> hits) =>
+        database.write('_puttLab/me/battles/$id', {
+          'finishedAt': int.parse(id),
+          'distanceIndex': distance,
+          'plannedRounds': 20,
+          'rounds': 20,
+          'putters': hits,
+        });
+
+    testWidgets('best first, from the distance with most battles', (
+      tester,
+    ) async {
+      battle('1', 4, {'p1': 10, 'p2': 14, 'gone': 3});
+      battle('2', 4, {'p1': 12, 'p2': 12, 'gone': 3});
+      battle('3', 6, {'p1': 9, 'p2': 5, 'gone': 3});
+      await open(tester, home: const PuttersScreen());
+      expect(find.text('65%'), findsOneWidget);
+      expect(find.text('55%'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text('Aviar')).dy,
+        lessThan(tester.getTopLeft(find.text('Luna')).dy),
+      );
+      await tap(tester, 'Luna');
+      expect(find.text('Discraft, Jawbreaker'), findsOneWidget);
+      expect(find.text('22 of 40'), findsOneWidget);
+      expect(find.text('Shared 1st, 12 of 20'), findsOneWidget);
+      expect(find.text('2nd, 10 of 20'), findsOneWidget);
+    });
+
+    testWidgets('nickname, retire and bring back', (tester) async {
+      await open(tester, home: const PuttersScreen());
+      await tap(tester, 'Luna');
+      await tester.tap(find.byTooltip('Nickname'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Old faithful');
+      await tap(tester, 'Save');
+      expect(find.text('Old faithful'), findsOneWidget);
+      expect(find.text('Discraft, Luna, Jawbreaker'), findsOneWidget);
+      await tap(tester, 'Retire this putter');
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      expect(find.text('Retired'), findsOneWidget);
+      await tap(tester, 'Old faithful');
+      await tap(tester, 'Bring it back');
+      expect(database.read('_putters/me/p1/retiredAt'), isNull);
+    });
+
+    testWidgets('one that is not in the catalog can be typed', (tester) async {
+      await open(tester, home: const PuttersScreen());
+      await tap(tester, 'Add a putter');
+      await tester.enterText(find.byType(TextField), 'Garage special');
+      await tester.pumpAndSettle();
+      await tap(tester, 'Not in the list? Type it in');
+      expect(find.widgetWithText(TextField, 'Garage special'), findsWidgets);
+      await tester.enterText(find.byType(TextField).last, 'Soft');
+      await tester.pumpAndSettle();
+      await tap(tester, 'Add');
+      expect(find.text('Garage special'), findsOneWidget);
+      expect(find.text('Soft'), findsOneWidget);
+    });
+  });
+
+  for (final (Size size, double scale) in [
+    (const Size(375, 667), 1.0),
+    (const Size(320, 568), 1.0),
+    (const Size(375, 667), 2.0),
+  ]) {
+    testWidgets('fits on ${size.width}x${size.height}, text x$scale', (
+      tester,
+    ) async {
+      store('e1', sets: 9, distances: [2, 4, 6]);
+      store('e2', sets: 9, sealed: true, order: LabOrder.randomPutts);
+      await open(tester, size: size, textScale: scale);
+      await tap(tester, 'Experiment');
+      await tap(tester, 'Balanced sets');
+      await tap(tester, 'Balanced sets');
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      for (int i = 0; i < 2; i++) {
+        final Finder card = find.text('Luna or Aviar').at(i);
+        await tester.ensureVisible(card);
+        await tester.pumpAndSettle();
+        await tester.tap(card);
+        await tester.pumpAndSettle();
+        await tap(tester, 'Keep putting');
+        // To the result, and from there home.
+        for (int back = 0; back < 2; back++) {
+          await tester.tap(find.byTooltip('Back'));
+          await tester.pumpAndSettle();
+        }
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
+}
