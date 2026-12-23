@@ -12,12 +12,14 @@ class PuttingLabAppBar extends StatelessWidget implements PreferredSizeWidget {
     super.key,
     required this.title,
     this.showInfo = false,
+    this.actions = const [],
   });
 
   final String title;
 
-  /// Shows the button that explains how a battle works.
+  /// Shows the button that explains how Putting Lab works.
   final bool showInfo;
+  final List<Widget> actions;
 
   @override
   Size get preferredSize => const Size.fromHeight(69);
@@ -40,9 +42,17 @@ class PuttingLabAppBar extends StatelessWidget implements PreferredSizeWidget {
         tooltip: MaterialLocalizations.of(context).backButtonTooltip,
         onPressed: () => Navigator.maybePop(context),
       ),
-      title: AppText.heading2(title, color: color),
+      title: AppText.heading2(
+        title,
+        color: color,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
       centerTitle: true,
-      actions: [if (game >= 0) GameDescriptionSheet(index: game)],
+      actions: [
+        ...actions,
+        if (game >= 0) GameDescriptionSheet(index: game),
+      ],
     );
   }
 }

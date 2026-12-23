@@ -2,44 +2,19 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:dgputt/design_system/app_colors_theme.dart';
-import 'package:dgputt/design_system/app_dimensions_theme.dart';
-import 'package:dgputt/design_system/app_spacing_theme.dart';
-import 'package:dgputt/design_system/app_text_theme.dart';
-import 'package:dgputt/providers/home_screen_provider.dart';
 import 'package:dgputt/providers/putting_lab/putter_battle_setup_provider.dart';
-import 'package:dgputt/providers/setting_provider.dart';
 import 'package:dgputt/screens/compete/matches/widgets/match_setup_widgets.dart';
 import 'package:dgputt/screens/putting_lab/battle_setup_screen.dart';
 import 'package:dgputt/screens/putting_lab/widgets/battle_row.dart';
 import 'package:dgputt/services/putting_lab/putter_battle.dart';
 import 'package:dgputt/services/putting_lab/putting_lab_service.dart';
-import 'package:dgputt/theme/widgets/toggle_buttons_theme.dart';
-import 'package:flutter/services.dart' show FontLoader, rootBundle;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/fake_event_database.dart';
-
-// The app's own fonts can't be fetched in a test, and the fallback is far
-// wider than any of them.
-const AppTextTheme _text = AppTextTheme(
-  heading1: TextStyle(
-    fontFamily: 'Roboto',
-    fontSize: 26,
-    fontWeight: FontWeight.w700,
-  ),
-  heading2: TextStyle(
-    fontFamily: 'Roboto',
-    fontSize: 20,
-    fontWeight: FontWeight.w600,
-  ),
-  body: TextStyle(fontFamily: 'Roboto', fontSize: 16),
-  bodySmall: TextStyle(fontFamily: 'Roboto', fontSize: 13),
-  label: TextStyle(fontFamily: 'Roboto', fontSize: 12),
-);
+import '../../helpers/lab_app.dart';
 
 void main() {
   final Object? catalog = jsonDecode(
@@ -59,12 +34,7 @@ void main() {
     'westside-discs-harp',
   ];
 
-  setUpAll(() async {
-    await (FontLoader('Roboto')
-          ..addFont(rootBundle.load('assets/fonts/Roboto-Regular.ttf'))
-          ..addFont(rootBundle.load('assets/fonts/Roboto-Bold.ttf')))
-        .load();
-  });
+  setUpAll(loadLabFonts);
 
   late FakeEventDatabase database;
   late PutterBattleSetupProvider setup;
@@ -91,44 +61,21 @@ void main() {
     double textScale = 1,
     Object? stats,
   }) async {
-    tester.view
-      ..physicalSize = size
-      ..devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
     setup = PutterBattleSetupProvider(
       service: PuttingLabService(uid: 'me', root: database.ref),
       fetchStats: () async => stats,
     )..load();
     addTearDown(setup.dispose);
-    final ThemeData base = ThemeData(brightness: Brightness.light).copyWith(
-      extensions: <ThemeExtension<dynamic>>[
-        AppColorsTheme.light(),
-        _text,
-        AppSpacingTheme.standard(),
-        AppDimensionsTheme.main(tester.view),
-      ],
-    );
-    await tester.pumpWidget(
-      MultiProvider(
-        providers: [
-          ChangeNotifierProvider(create: (_) => SettingsProvider()),
-          ChangeNotifierProvider(create: (_) => HomeScreenProvider()),
-        ],
-        child: MaterialApp(
-          theme: base.copyWith(toggleButtonsTheme: toggleButtonsTheme(base)),
-          builder: (BuildContext context, Widget? child) => MediaQuery(
-            data: MediaQuery.of(context)
-                .copyWith(textScaler: TextScaler.linear(textScale)),
-            child: child!,
-          ),
-          home: ChangeNotifierProvider.value(
-            value: setup,
-            child: const BattleSetupView(),
-          ),
-        ),
+    await pumpLab(
+      tester,
+      database: database,
+      size: size,
+      textScale: textScale,
+      home: ChangeNotifierProvider.value(
+        value: setup,
+        child: const BattleSetupView(),
       ),
     );
-    await tester.pumpAndSettle();
   }
 
   Future<void> tap(WidgetTester tester, String text) async {

@@ -53,7 +53,7 @@ class BattleRow extends StatelessWidget {
         ? colors.shadow.withValues(alpha: 0.18)
         : context.gameColors.puttingLab.withValues(alpha: 0.24);
     final Widget name = AppText.heading2(
-      putter.mold,
+      putter.shortName,
       color: text,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,

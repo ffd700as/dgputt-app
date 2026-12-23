@@ -9,6 +9,7 @@ import 'package:dgputt/providers/league/active_league/active_league_provider.dar
 import 'package:dgputt/providers/notification_settings_provider.dart';
 import 'package:dgputt/providers/pdga_provider.dart';
 import 'package:dgputt/providers/profile_provider.dart';
+import 'package:dgputt/providers/putting_lab/putting_lab_provider.dart';
 import 'package:dgputt/providers/round/course_provider.dart';
 import 'package:dgputt/providers/round/course_layout_provider.dart';
 import 'package:dgputt/providers/round/round_provider.dart';
@@ -204,6 +205,9 @@ class DGPuttState extends State<DGPutt> {
         ),
         ChangeNotifierProvider<ProfileProvider>(
           create: (BuildContext context) => ProfileProvider(),
+        ),
+        ChangeNotifierProvider<PuttingLabProvider>(
+          create: (BuildContext context) => PuttingLabProvider(),
         ),
         ChangeNotifierProvider<HomeScreenProvider>(
           create: (BuildContext context) => HomeScreenProvider(),

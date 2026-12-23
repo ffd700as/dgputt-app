@@ -137,4 +137,8 @@ class Putter {
   String get shortName => nickname ?? mold;
 
   String get name => nickname ?? fullName;
+
+  /// What there is to say besides [shortName].
+  String get details =>
+      [?maker, if (nickname != null) mold, plastic].join(', ');
 }

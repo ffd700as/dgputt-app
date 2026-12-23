@@ -1,16 +1,24 @@
 import 'package:dgputt/components/error_snackbar.dart';
+import 'package:dgputt/design_system/app_button.dart';
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/models/putter.dart';
-import 'package:dgputt/providers/putting_lab/putter_battle_setup_provider.dart';
 import 'package:dgputt/screens/putting_lab/widgets/putting_lab_app_bar.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Picks a mold, then its plastic. Tapping the plastic adds the putter.
+/// Picks a mold, then its plastic. Tapping the plastic adds the putter. One
+/// that is not in the catalog can be typed. Pops with the id of the putter.
 class AddPutterScreen extends StatefulWidget {
-  const AddPutterScreen({super.key, required this.setup});
+  const AddPutterScreen({
+    super.key,
+    required this.catalog,
+    required this.onAdd,
+  });
 
-  final PutterBattleSetupProvider setup;
+  final PutterCatalog catalog;
+
+  /// Saves a mold in a plastic and returns the id of the putter.
+  final Future<String> Function(String moldId, String plasticId) onAdd;
 
   @override
   State<AddPutterScreen> createState() => _AddPutterScreenState();
@@ -34,12 +42,12 @@ class _AddPutterScreenState extends State<AddPutterScreen> {
     _search.clear();
   });
 
-  Future<void> _add(String plasticId) async {
+  Future<void> _add(String moldId, String plasticId) async {
     if (_saving != null) return;
     setState(() => _saving = plasticId);
     try {
-      await widget.setup.addPutter(_mold!, plasticId);
-      if (mounted) Navigator.pop(context);
+      final String id = await widget.onAdd(moldId, plasticId);
+      if (mounted) Navigator.pop(context, id);
     } catch (e) {
       debugPrint('Putter not saved: $e');
       if (!mounted) return;
@@ -52,10 +60,22 @@ class _AddPutterScreenState extends State<AddPutterScreen> {
     }
   }
 
+  Future<void> _type() async {
+    final (String, String)? typed = await showDialog<(String, String)>(
+      context: context,
+      builder: (_) => _TypePutterDialog(
+        mold: _mold,
+        // What they searched for in vain is probably what they want.
+        start: _search.text.trim(),
+      ),
+    );
+    if (typed != null && mounted) await _add(typed.$1, typed.$2);
+  }
+
   @override
   Widget build(BuildContext context) {
     final PutterMold? mold = _mold;
-    final PutterCatalog catalog = widget.setup.catalog;
+    final PutterCatalog catalog = widget.catalog;
     final String query = _search.text.trim();
     final List<Widget> rows = mold == null
         ? [
@@ -80,7 +100,7 @@ class _AddPutterScreenState extends State<AddPutterScreen> {
                           child: CircularProgressIndicator.adaptive(),
                         )
                       : const Icon(Icons.add),
-                  onTap: () => _add(id),
+                  onTap: () => _add(mold.id, id),
                 ),
           ];
 
@@ -131,6 +151,12 @@ class _AddPutterScreenState extends State<AddPutterScreen> {
                         itemBuilder: (_, int i) => rows[i],
                       ),
               ),
+              AppButton.text(
+                label: 'Not in the list? Type it in',
+                icon: Icons.edit,
+                isLoading: _saving != null,
+                onPressed: _type,
+              ),
             ],
           ),
         ),
@@ -152,4 +178,67 @@ class _AddPutterScreenState extends State<AddPutterScreen> {
     trailing: trailing,
     onTap: onTap,
   );
+}
+
+/// Types a putter, or only the plastic of [mold].
+class _TypePutterDialog extends StatefulWidget {
+  const _TypePutterDialog({required this.mold, required this.start});
+
+  final PutterMold? mold;
+  final String start;
+
+  @override
+  State<_TypePutterDialog> createState() => _TypePutterDialogState();
+}
+
+class _TypePutterDialogState extends State<_TypePutterDialog> {
+  late final TextEditingController _mold = TextEditingController(
+    text: widget.mold == null ? widget.start : null,
+  );
+  late final TextEditingController _plastic = TextEditingController(
+    text: widget.mold == null ? null : widget.start,
+  );
+
+  @override
+  void dispose() {
+    _mold.dispose();
+    _plastic.dispose();
+    super.dispose();
+  }
+
+  Widget _field(TextEditingController controller, String label) => TextField(
+    controller: controller,
+    maxLength: 30,
+    textCapitalization: TextCapitalization.words,
+    onChanged: (_) => setState(() {}),
+    decoration: InputDecoration(labelText: label, counterText: ''),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final String mold = widget.mold?.id ?? _mold.text.trim();
+    final String plastic = _plastic.text.trim();
+    return AlertDialog(
+      title: AppText.heading2(widget.mold?.name ?? 'Your putter'),
+      scrollable: true,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (widget.mold == null) _field(_mold, 'Mold'),
+          _field(_plastic, 'Plastic'),
+        ],
+      ),
+      actions: [
+        AppButton.text(
+          label: 'Cancel',
+          onPressed: () => Navigator.pop(context),
+        ),
+        AppButton.primary(
+          label: 'Add',
+          disabled: mold.isEmpty || plastic.isEmpty,
+          onPressed: () => Navigator.pop(context, (mold, plastic)),
+        ),
+      ],
+    );
+  }
 }

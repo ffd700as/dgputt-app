@@ -155,28 +155,25 @@ class PutterBattleSetupProvider extends ChangeNotifier {
 
   /// Adds a putter and puts it in the battle. A player has one of each, so
   /// one they already have is only selected, or brought back when retired.
-  Future<void> addPutter(PutterMold mold, String plasticId) async {
-    String? id;
-    for (final Putter p in _putters) {
-      if (p.moldId != mold.id || p.plasticId != plasticId) continue;
-      id = p.id;
-      if (p.retired) await service.bringBack(p.id).timeout(timeout);
-    }
-    id ??= await service
-        .addPutter(moldId: mold.id, plasticId: plasticId)
+  Future<String> addPutter(String moldId, String plasticId) async {
+    final String id = await service
+        .own(_putters, moldId: moldId, plasticId: plasticId)
         .timeout(timeout);
-    _putters = [
-      for (final Putter p in _putters)
-        if (p.id != id) p,
-      Putter(
-        id: id,
-        moldId: mold.id,
-        plasticId: plasticId,
-        mold: mold.name,
-        plastic: _catalog.plastics[plasticId] ?? plasticId,
-      ),
-    ];
+    await reloadPutters();
     if (!isFull) _selected.add(id);
+    _notify();
+    return id;
+  }
+
+  /// After changes made elsewhere. New putters join the battle.
+  Future<void> reloadPutters() async {
+    final Set<String> known = {for (final Putter p in putters) p.id};
+    _putters = await service.fetchPutters(_catalog).timeout(timeout);
+    final Set<String> now = {for (final Putter p in putters) p.id};
+    _selected.retainAll(now);
+    for (final String id in now.difference(known)) {
+      if (!isFull) _selected.add(id);
+    }
     _notify();
   }
 

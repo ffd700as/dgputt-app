@@ -9,6 +9,8 @@ import 'package:dgputt/providers/setting_provider.dart';
 import 'package:dgputt/screens/compete/matches/widgets/match_setup_widgets.dart';
 import 'package:dgputt/screens/putting_lab/add_putter_screen.dart';
 import 'package:dgputt/screens/putting_lab/battle_screen.dart';
+import 'package:dgputt/screens/putting_lab/putters_screen.dart';
+import 'package:dgputt/screens/putting_lab/widgets/lab_widgets.dart';
 import 'package:dgputt/screens/putting_lab/widgets/putting_lab_app_bar.dart';
 import 'package:dgputt/services/data/db_service.dart';
 import 'package:dgputt/services/putting_lab/putter_battle.dart';
@@ -49,34 +51,8 @@ class BattleSetupView extends StatelessWidget {
         child: setup.loading
             ? const Center(child: CircularProgressIndicator.adaptive())
             : setup.failed
-            ? _LoadFailed(onRetry: setup.load)
+            ? LabLoadFailed(what: 'your putters', onRetry: setup.load)
             : _SetupForm(setup: setup),
-      ),
-    );
-  }
-}
-
-class _LoadFailed extends StatelessWidget {
-  const _LoadFailed({required this.onRetry});
-
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: context.appDimensions.paddingPage,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            AppText.body(
-              'Could not load your putters. Check your connection.',
-              textAlign: TextAlign.center,
-            ),
-            const VerticalGap.medium(),
-            AppButton.primary(label: 'Try again', onPressed: onRetry),
-          ],
-        ),
       ),
     );
   }
@@ -101,7 +77,17 @@ class _SetupForm extends StatelessWidget {
               children: [
                 MatchSetupCard(
                   children: [
-                    const MatchSetupHeading('Who is in?'),
+                    Row(
+                      children: [
+                        const Expanded(child: MatchSetupHeading('Who is in?')),
+                        AppButton.text(
+                          label: 'Your putters',
+                          icon: Icons.bar_chart,
+                          size: AppButtonSize.compact,
+                          onPressed: () => _openPutters(context),
+                        ),
+                      ],
+                    ),
                     const VerticalGap.small(),
                     _PutterChoices(setup: setup),
                   ],
@@ -162,6 +148,18 @@ class _SetupForm extends StatelessWidget {
     );
   }
 
+  Future<void> _openPutters(BuildContext context) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute<void>(builder: (_) => const PuttersScreen()),
+    );
+    try {
+      await setup.reloadPutters();
+    } catch (e) {
+      debugPrint('Putters not read again: $e');
+    }
+  }
+
   void _start(BuildContext context) {
     final List<Putter> putters = setup.selected;
     Navigator.push(
@@ -220,8 +218,11 @@ class _PutterChoices extends StatelessWidget {
           icon: Icons.add,
           onPressed: () => Navigator.push(
             context,
-            MaterialPageRoute<void>(
-              builder: (_) => AddPutterScreen(setup: setup),
+            MaterialPageRoute<String>(
+              builder: (_) => AddPutterScreen(
+                catalog: setup.catalog,
+                onAdd: setup.addPutter,
+              ),
             ),
           ),
         ),
