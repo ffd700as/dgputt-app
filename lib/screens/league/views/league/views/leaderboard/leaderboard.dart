@@ -6,7 +6,6 @@ import 'package:dgputt/models/points_system.dart';
 import 'package:dgputt/models/league_event_enums.dart';
 import 'package:dgputt/providers/league/active_league/active_league_provider.dart';
 import 'package:dgputt/providers/league/active_league/leaderboard_provider.dart';
-import 'package:dgputt/screens/league/views/league/views/leaderboard/components/generate_pdf_button.dart';
 import 'package:dgputt/screens/league/views/league/views/leaderboard/components/leaderboard_table.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -245,12 +244,6 @@ class _LeaderboardContentState extends State<LeaderboardContent> {
               activeSeasonId: activeSeasonId,
               selectedSeasonId: _seasonFilter,
               onSeasonChanged: (val) => setState(() => _seasonFilter = val),
-              showPdf:
-                  !hideScores &&
-                  effectiveView != 'standings' &&
-                  playersList.isNotEmpty,
-              playersList: playersList,
-              leagueData: leagueData,
               formatFilter: effectiveFormatFilter,
               availableFormats: availableFormats,
               showFormatFilter: showFormatFilter,
@@ -321,9 +314,6 @@ class _ControlsBar extends StatelessWidget {
   final String? activeSeasonId;
   final String? selectedSeasonId;
   final ValueChanged<String?> onSeasonChanged;
-  final bool showPdf;
-  final List<Map<String, dynamic>> playersList;
-  final LeagueInstance leagueData;
   final LeaderboardFormatFilter? formatFilter;
   final List<LeaderboardFormatFilter> availableFormats;
   final bool showFormatFilter;
@@ -342,9 +332,6 @@ class _ControlsBar extends StatelessWidget {
     required this.activeSeasonId,
     required this.selectedSeasonId,
     required this.onSeasonChanged,
-    required this.showPdf,
-    required this.playersList,
-    required this.leagueData,
     required this.formatFilter,
     required this.availableFormats,
     required this.showFormatFilter,
@@ -389,34 +376,10 @@ class _ControlsBar extends StatelessWidget {
         ),
     ];
 
-    final controls = <Widget>[];
-
-    if (!isCornhole) {
-      final periods = [
-        {'label': 'Scores', 'value': 'scores'},
-        {'label': 'Standings', 'value': 'standings'},
-      ];
-      controls.add(
-        ToggleButtons(
-          isSelected: periods.map((p) => p['value'] == selectedView).toList(),
-          onPressed: (idx) => onViewChanged(periods[idx]['value']!),
-          // Plain text, so the theme can color the selected one.
-          children: [
-            for (final p in periods)
-              Padding(
-                padding: context.appDimensions.paddingButtonTextCompact,
-                child: Text(p['label']!),
-              ),
-          ],
-        ),
-      );
-    }
-
-    if (showPdf) {
-      controls.add(
-        GeneratePdfButton(playersList: playersList, leagueData: leagueData),
-      );
-    }
+    final periods = [
+      {'label': 'Scores', 'value': 'scores'},
+      {'label': 'Standings', 'value': 'standings'},
+    ];
 
     final double edge = context.appSpacing.verticalSm;
     final EdgeInsets card = context.appDimensions.paddingCard;
@@ -435,12 +398,23 @@ class _ControlsBar extends StatelessWidget {
             ),
             const VerticalGap.small(),
           ],
-          if (controls.isNotEmpty)
-            Wrap(
-              spacing: context.appSpacing.verticalSm,
-              runSpacing: context.appSpacing.verticalSm,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: controls,
+          if (!isCornhole)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: ToggleButtons(
+                isSelected: [
+                  for (final p in periods) p['value'] == selectedView,
+                ],
+                onPressed: (idx) => onViewChanged(periods[idx]['value']!),
+                // Plain text, so the theme can color the selected one.
+                children: [
+                  for (final p in periods)
+                    Padding(
+                      padding: context.appDimensions.paddingButtonTextCompact,
+                      child: Text(p['label']!),
+                    ),
+                ],
+              ),
             ),
         ],
       ),

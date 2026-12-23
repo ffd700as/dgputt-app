@@ -258,10 +258,6 @@ class LeaderboardProvider with ChangeNotifier {
         0,
         (sum, rd) => sum + (rd['hits'] ?? 0),
       );
-      final double avgHits = validRoundsData.isNotEmpty
-          ? totalHits / validRoundsData.length
-          : 0;
-
       final int totalHitsAll = roundsData.fold(
         0,
         (sum, rd) => sum + (rd['hits'] ?? 0),
@@ -282,7 +278,6 @@ class LeaderboardProvider with ChangeNotifier {
         'uid': key,
         'player': displayName,
         'isDummy': value['isDummy'],
-        'avgHits': avgHits,
         'overallHitPercent': overallHitPercent,
         'pos': 0,
         'bestRounds': totalHits,

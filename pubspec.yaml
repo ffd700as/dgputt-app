@@ -75,7 +75,6 @@ dependencies:
   flutter_native_splash: ^2.4.7
   quick_actions: ^1.0.1
   numberpicker: ^2.1.1
-  pdf: ^3.13.1
   path_provider: ^2.1.6
   cloud_firestore_web: 5.10.0
   flutter_simple_treeview: ^3.0.2
@@ -88,7 +87,6 @@ dependencies:
   image: ^4.13.1
   screenshot: ^3.0.0
   share_plus: ^13.1.0
-  open_file: ^4.0.0
   package_info_plus: ^10.1.0
   flutter_colorpicker: ^1.0.3
   google_fonts: ^9.0.0
@@ -140,7 +138,6 @@ flutter:
     - assets/images/share_background.jpg
     - assets/images/recap_background.jpg
     - assets/images/better_putter.png
-    - assets/images/dgputt_colors.png
     - assets/images/goals.png
     - assets/images/science.png
     - assets/images/vd_logo.png
@@ -159,9 +156,6 @@ flutter:
         - asset: assets/fonts/Roboto-Bold.ttf
         - asset: assets/fonts/Roboto-Regular.ttf
         - asset: assets/fonts/Roboto-Thin.ttf
-    - family: NotoSansJP
-      fonts:
-        - asset: assets/fonts/NotoSansJP-VariableFont_wght.ttf
     - family: NotoColorEmoji
       fonts:
         - asset: assets/fonts/NotoColorEmoji-Regular.ttf
