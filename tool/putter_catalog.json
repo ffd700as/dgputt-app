@@ -1,0 +1,4165 @@
+{
+  "makers": {
+    "abc-discs": "ABC Discs",
+    "above-ground-level": "Above Ground Level (AGL)",
+    "axiom": "Axiom",
+    "birdie": "Birdie",
+    "ching": "Ching",
+    "clash-discs": "Clash Discs",
+    "climo-disc-golf": "Climo Disc Golf",
+    "crosslap": "Crosslap",
+    "daredevil-discs": "Daredevil Discs",
+    "dga": "DGA",
+    "discmania": "Discmania",
+    "discraft": "Discraft",
+    "disctroyer": "Disctroyer",
+    "divergent-discs": "Divergent Discs",
+    "doomsday-discs": "Doomsday Discs",
+    "dynamic-discs": "Dynamic Discs",
+    "elevation-disc-golf": "Elevation Disc Golf",
+    "ev-7": "EV-7",
+    "finish-line-discs": "Finish Line Discs",
+    "gateway": "Gateway",
+    "goliath-discs": "Goliath Discs",
+    "hyzer-bomb": "Hyzer Bomb",
+    "infinite-discs": "Infinite Discs",
+    "innova": "Innova",
+    "kastaplast": "Kastaplast",
+    "latitude-64": "Latitude 64",
+    "legacy": "Legacy",
+    "loft-discs": "Løft Discs",
+    "lone-star-discs": "Lone Star Discs",
+    "millennium": "Millennium",
+    "mint-discs": "Mint Discs",
+    "mvp": "MVP",
+    "prodigy": "Prodigy",
+    "prodiscus": "Prodiscus",
+    "quest-at": "Quest AT",
+    "reptilian-disc-golf": "Reptilian Disc Golf",
+    "rpm-discs": "RPM Discs",
+    "sacred-discs": "Sacred Discs",
+    "stokely-discs": "Stokely Discs",
+    "storm-disc-golf": "Storm Disc Golf",
+    "streamline": "Streamline",
+    "thought-space-athletics": "Thought Space Athletics",
+    "trash-panda": "Trash Panda",
+    "uplay-disc-golf": "UPlay Disc Golf",
+    "viking-discs": "Viking Discs",
+    "westside-discs": "Westside Discs",
+    "wild-discs": "Wild Discs",
+    "yikun": "Yikun"
+  },
+  "plastics": {
+    "prodigy-100": "100",
+    "prodigy-200": "200",
+    "prodigy-300": "300",
+    "prodigy-300-firm": "300 Firm",
+    "prodigy-300-soft": "300 Soft",
+    "prodigy-300-ultra-soft": "300 Ultra Soft",
+    "prodigy-350": "350",
+    "prodigy-350g": "350G",
+    "prodigy-400": "400",
+    "prodigy-400-ultra-soft": "400 Ultra Soft",
+    "prodigy-400g": "400G",
+    "prodigy-450": "450",
+    "prodigy-500": "500",
+    "prodigy-500-ultra-soft": "500 Ultra Soft",
+    "climo-disc-golf-5x-victory-line": "5x Victory Line",
+    "prodigy-750": "750",
+    "prodigy-750g": "750G",
+    "gateway-7s": "7S",
+    "disctroyer-a-medium": "A Medium",
+    "disctroyer-a-soft": "A Soft",
+    "doomsday-discs-abduction": "Abduction",
+    "discmania-active-baseline": "Active Baseline",
+    "discmania-active-baseline-soft": "Active Baseline Soft",
+    "discmania-active-premium": "Active Premium",
+    "crosslap-advanced": "Advanced",
+    "crosslap-advanced-soft": "Advanced Soft",
+    "sacred-discs-alchemy": "Alchemy",
+    "lone-star-discs-alpha": "Alpha",
+    "loft-discs-alpha-solid": "Alpha-Solid",
+    "above-ground-level-alpine": "Alpine",
+    "above-ground-level-alpine-hemp": "Alpine Hemp",
+    "mint-discs-apex": "Apex",
+    "viking-discs-armor": "Armor",
+    "sacred-discs-aroma": "Aroma",
+    "prodigy-astral": "Astral",
+    "dga-atmos": "Atmos",
+    "rpm-discs-atomic": "Atomic",
+    "thought-space-athletics-aura": "Aura",
+    "thought-space-athletics-aura-soft": "Aura Soft",
+    "disctroyer-b-soft": "B Soft",
+    "hyzer-bomb-base": "Base",
+    "birdie-base-blend": "Base Blend",
+    "hyzer-bomb-base-hard": "Base Hard",
+    "hyzer-bomb-base-soft": "Base Soft",
+    "prodigy-basegrip": "BaseGrip",
+    "trash-panda-baseline": "Baseline",
+    "prodiscus-basic": "Basic",
+    "prodiscus-basic-hard": "Basic Hard",
+    "elevation-disc-golf-bendy": "Bendy",
+    "loft-discs-beta-solid": "Beta-Solid",
+    "discraft-big-z": "Big Z",
+    "discraft-big-z-flx": "Big Z FLX",
+    "discraft-big-z-jawbreaker": "Big Z Jawbreaker",
+    "latitude-64-biogold": "BioGold",
+    "innova-blizzard": "Blizzard",
+    "birdie-bodanza-blend": "Bodanza Blend",
+    "doomsday-discs-bologna": "Bologna",
+    "lone-star-discs-bravo": "Bravo",
+    "abc-discs-bronze": "Bronze",
+    "westside-discs-bt-hard": "BT Hard",
+    "westside-discs-bt-light": "BT Light",
+    "westside-discs-bt-medium": "BT Medium",
+    "westside-discs-bt-megasoft": "BT Megasoft",
+    "westside-discs-bt-soft": "BT Soft",
+    "infinite-discs-c-blend": "C-Blend",
+    "discmania-c-line": "C-Line",
+    "trash-panda-candy-catch": "Candy Catch",
+    "storm-disc-golf-category-1": "Category 1",
+    "storm-disc-golf-category-1-firm": "Category 1 Firm",
+    "storm-disc-golf-category-1-hemp": "Category 1 Hemp",
+    "storm-disc-golf-category-1-medium": "Category 1 Medium",
+    "storm-disc-golf-category-1-soft": "Category 1 Soft",
+    "storm-disc-golf-category-2": "Category 2",
+    "storm-disc-golf-category-3": "Category 3",
+    "storm-disc-golf-category-3-hemp": "Category 3 Hemp",
+    "gateway-chalk": "Chalk",
+    "reptilian-disc-golf-chalkpit": "ChalkPit",
+    "innova-champion": "Champion",
+    "innova-champion-gummy": "Champion Gummy",
+    "doomsday-discs-clandestine": "Clandestine",
+    "dynamic-discs-classic": "Classic",
+    "dynamic-discs-classic-blend": "Classic Blend",
+    "dynamic-discs-classic-hybrid": "Classic Hybrid",
+    "dynamic-discs-classic-pro": "Classic Pro",
+    "dynamic-discs-classic-soft": "Classic Soft",
+    "dynamic-discs-classic-super-soft": "Classic Super Soft",
+    "dynamic-discs-classic-supreme": "Classic Supreme",
+    "gateway-coffee-blend": "Coffee Blend",
+    "doomsday-discs-collapse": "Collapse",
+    "infinite-discs-concrete": "Concrete",
+    "rpm-discs-cosmic": "Cosmic",
+    "discraft-crazy-tuff": "Crazy Tuff",
+    "yikun-crystal-color": "Crystal Color",
+    "yikun-crystal-line": "Crystal Line",
+    "yikun-crystal-scent": "Crystal Scent",
+    "discraft-cryztal": "CryZtal",
+    "discraft-cryztal-flx": "CryZtal FLX",
+    "discraft-ct-jawbreaker": "CT Jawbreaker",
+    "infinite-discs-d-blend": "D-Blend",
+    "dga-d-line": "D-Line",
+    "discmania-d-line": "D-Line",
+    "discmania-d-line-flex-1": "D-Line Flex 1",
+    "discmania-d-line-flex-2": "D-Line Flex 2",
+    "discmania-d-line-flex-3": "D-Line Flex 3",
+    "dga-d-line-stone": "D-Line Stone",
+    "innova-dark-star": "Dark Star",
+    "lone-star-discs-delta-1": "Delta 1",
+    "lone-star-discs-delta-2": "Delta 2",
+    "millennium-delta-t": "Delta-T",
+    "gateway-diamond": "Diamond",
+    "goliath-discs-diamond": "Diamond",
+    "gateway-diamond-hemp": "Diamond Hemp",
+    "yikun-dragon-line": "Dragon Line",
+    "dynamic-discs-drift": "Drift",
+    "prodigy-duraflex": "DuraFlex",
+    "innova-dx": "DX",
+    "innova-echo-star": "Echo Star",
+    "axiom-eclipse-1-0": "Eclipse 1.0",
+    "mvp-eclipse-1-0": "Eclipse 1.0",
+    "streamline-eclipse-1-0": "Eclipse 1.0",
+    "axiom-eclipse-2-0-glow-proton": "Eclipse 2.0 Glow Proton",
+    "mvp-eclipse-2-0-glow-proton": "Eclipse 2.0 Glow Proton",
+    "streamline-eclipse-2-0-glow-proton": "Eclipse 2.0 Glow Proton",
+    "axiom-eclipse-2-0-soft": "Eclipse 2.0 Soft",
+    "mvp-eclipse-soft": "Eclipse Soft",
+    "dynamic-discs-eco-classic": "Eco Classic",
+    "latitude-64-eco-zero": "Eco Zero",
+    "elevation-disc-golf-ecofirm": "ecoFIRM",
+    "elevation-disc-golf-ecoflex": "ecoFLEX",
+    "elevation-disc-golf-ecoflop": "ecoFLOP",
+    "daredevil-discs-elastic-performance": "Elastic Performance",
+    "westside-discs-elasto": "Elasto",
+    "axiom-electron": "Electron",
+    "mvp-electron": "Electron",
+    "streamline-electron": "Electron",
+    "axiom-electron-firm": "Electron Firm",
+    "mvp-electron-firm": "Electron Firm",
+    "streamline-electron-firm": "Electron Firm",
+    "axiom-electron-soft": "Electron Soft",
+    "mvp-electron-soft": "Electron Soft",
+    "streamline-electron-soft": "Electron Soft",
+    "mint-discs-elixir": "Elixir",
+    "gateway-eraser": "Eraser",
+    "gateway-eraser-ssss": "Eraser SSSS",
+    "discraft-esp": "ESP",
+    "discraft-esp-flx": "ESP FLX",
+    "discraft-esp-super-flx": "ESP Super FLX",
+    "millennium-et": "ET",
+    "mint-discs-eternal": "Eternal",
+    "mint-discs-eternal-flex": "Eternal Flex",
+    "mint-discs-eternal-mega-soft": "Eternal Mega Soft",
+    "thought-space-athletics-ethereal": "Ethereal",
+    "thought-space-athletics-ethos": "Ethos",
+    "thought-space-athletics-ethos-soft": "Ethos Soft",
+    "gateway-evolution": "Evolution",
+    "legacy-excel": "Excel",
+    "discmania-exo-extra-soft": "EXO Extra Soft",
+    "discmania-exo-extra-soft-vapor": "EXO Extra Soft Vapor",
+    "discmania-exo-hard": "EXO Hard",
+    "discmania-exo-hard-vapor": "EXO Hard Vapor",
+    "discmania-exo-soft": "EXO Soft",
+    "daredevil-discs-extra-grip-performance": "Extra Grip Performance",
+    "viking-discs-fire": "Fire",
+    "gateway-firm": "Firm",
+    "doomsday-discs-firm-ration": "Firm Ration",
+    "axiom-fission": "Fission",
+    "mvp-fission": "Fission",
+    "dynamic-discs-fluid": "Fluid",
+    "finish-line-discs-forged": "Forged",
+    "reptilian-disc-golf-fossil": "Fossil",
+    "reptilian-disc-golf-fossil-fuel": "Fossil Fuel",
+    "lone-star-discs-founder-s": "Founder's",
+    "dynamic-discs-fuzion": "Fuzion",
+    "dynamic-discs-fuzion-ice": "Fuzion Ice",
+    "infinite-discs-g-blend": "G-Blend",
+    "discmania-g-line": "G-Line",
+    "loft-discs-gamma-solid": "Gamma-Solid",
+    "yikun-glaze-x": "Glaze X",
+    "goliath-discs-gloasis": "Gloasis",
+    "rpm-discs-glow": "Glow",
+    "thought-space-athletics-glow": "Glow",
+    "abc-discs-gold": "Gold",
+    "latitude-64-gold-line": "Gold Line",
+    "latitude-64-gold-x": "Gold-X",
+    "legacy-gravity": "Gravity",
+    "latitude-64-grip-line": "Grip Line",
+    "daredevil-discs-grip-performance": "Grip Performance",
+    "viking-discs-ground": "Ground",
+    "innova-gstar": "GStar",
+    "infinite-discs-gummy-c-blend": "Gummy C-Blend",
+    "infinite-discs-halo-c-blend": "Halo C-Blend",
+    "infinite-discs-halo-n-blend": "Halo N-Blend",
+    "innova-halo-nexus": "Halo Nexus",
+    "infinite-discs-halo-s-blend": "Halo S-Blend",
+    "innova-halo-star": "Halo Star",
+    "clash-discs-hardy": "Hardy",
+    "gateway-hemp-blend": "Hemp Blend",
+    "gateway-hemp-ssss": "Hemp SSSS",
+    "gateway-hemp-super-soft": "Hemp Super Soft",
+    "gateway-hemp-super-stupid-soft": "Hemp Super Stupid Soft",
+    "thought-space-athletics-hollow-sparkle": "Hollow Sparkle",
+    "dynamic-discs-hybrid": "Hybrid",
+    "latitude-64-hybrid": "Hybrid",
+    "westside-discs-hybrid": "Hybrid",
+    "gateway-hyper-diamond": "Hyper Diamond",
+    "infinite-discs-i-blend": "I-Blend",
+    "legacy-icon": "Icon",
+    "birdie-infinity": "Infinity",
+    "yikun-inner-colour": "Inner Colour",
+    "uplay-disc-golf-inspire-firm": "Inspire Firm",
+    "uplay-disc-golf-inspire-soft": "Inspire Soft",
+    "doomsday-discs-isolation": "Isolation",
+    "discraft-jawbreaker": "Jawbreaker",
+    "discraft-jawbreaker-lite": "Jawbreaker Lite",
+    "discraft-jawbreaker-z": "Jawbreaker Z",
+    "discraft-jawbreaker-z-flx": "Jawbreaker Z FLX",
+    "discraft-jawbreaker-z-lite": "Jawbreaker Z Lite",
+    "innova-jc-pro": "JC Pro",
+    "innova-jk-pro": "JK Pro",
+    "kastaplast-k1": "K1",
+    "kastaplast-k1-grind": "K1 Grind",
+    "kastaplast-k1-hard": "K1 Hard",
+    "kastaplast-k1-soft": "K1 Soft",
+    "kastaplast-k2": "K2",
+    "kastaplast-k3": "K3",
+    "kastaplast-k3-hard": "K3 Hard",
+    "kastaplast-k4": "K4",
+    "innova-kc-pro": "KC Pro",
+    "wild-discs-landslide": "Landslide",
+    "wild-discs-lava": "Lava",
+    "legacy-legend": "Legend",
+    "gateway-lightweight": "Lightweight",
+    "trash-panda-lightweight-catch": "Lightweight Catch",
+    "lone-star-discs-lima": "Lima",
+    "dynamic-discs-lucid": "Lucid",
+    "dynamic-discs-lucid-ice": "Lucid Ice",
+    "dynamic-discs-lucid-x": "Lucid-X",
+    "gateway-lunar": "Lunar",
+    "gateway-lunar-sss": "Lunar SSS",
+    "gateway-lunar-ssss": "Lunar SSSS",
+    "discmania-lux": "Lux",
+    "discmania-lux-vapor": "Lux Vapor",
+    "rpm-discs-magma": "Magma",
+    "rpm-discs-magma-hard": "Magma Hard",
+    "rpm-discs-magma-soft": "Magma Soft",
+    "divergent-discs-max-grip": "Max Grip",
+    "crosslap-maximum": "Maximum",
+    "divergent-discs-maxlife": "MaxLife",
+    "divergent-discs-maxvalue": "MaxValue",
+    "ching-meso": "Meso",
+    "stokely-discs-meso": "Meso",
+    "ching-meso-soft": "Meso Soft",
+    "stokely-discs-meso-soft": "Meso Soft",
+    "discmania-meta": "Meta",
+    "dga-midnight-glow": "Midnight Glow",
+    "gateway-money": "Money",
+    "infinite-discs-n-blend": "N-Blend",
+    "yikun-nature-line": "Nature Line",
+    "discmania-neo": "Neo",
+    "discmania-neo-soft": "Neo Soft",
+    "thought-space-athletics-nerve": "Nerve",
+    "thought-space-athletics-nerve-firm": "Nerve Firm",
+    "thought-space-athletics-nerve-pro": "Nerve Pro",
+    "axiom-neutron": "Neutron",
+    "mvp-neutron": "Neutron",
+    "streamline-neutron": "Neutron",
+    "axiom-neutron-soft": "Neutron Soft",
+    "mvp-neutron-soft": "Neutron Soft",
+    "streamline-neutron-soft": "Neutron Soft",
+    "innova-nexus": "Nexus",
+    "mint-discs-nocturnal": "Nocturnal",
+    "gateway-nxt": "NXT",
+    "goliath-discs-nxt": "NXT",
+    "gateway-nxt-g": "NXT-G",
+    "gateway-nylon-blend": "Nylon Blend",
+    "gateway-nylon-rubber-alloy": "Nylon Rubber Alloy",
+    "gateway-nylon-superglow": "Nylon Superglow",
+    "goliath-discs-oasis": "Oasis",
+    "elevation-disc-golf-og": "OG",
+    "ev-7-og": "OG",
+    "ev-7-og-base": "OG Base",
+    "ev-7-og-eco": "OG Eco",
+    "ev-7-og-firm": "OG Firm",
+    "ev-7-og-medium": "OG Medium",
+    "ev-7-og-premium": "OG Premium",
+    "ev-7-og-soft": "OG Soft",
+    "latitude-64-opto": "Opto",
+    "latitude-64-opto-air": "Opto Air",
+    "latitude-64-opto-ice": "Opto Ice",
+    "latitude-64-opto-g": "Opto-G",
+    "latitude-64-opto-x": "Opto-X",
+    "gateway-organic": "Organic",
+    "gateway-organic-money": "Organic $$$",
+    "reptilian-disc-golf-organic-blend": "Organic Blend",
+    "gateway-organic-ss": "Organic SS",
+    "westside-discs-origio": "Origio",
+    "goliath-discs-ot": "OT",
+    "infinite-discs-p-blend": "P-Blend",
+    "discmania-p-line": "P-Line",
+    "discmania-p-line-flex-1": "P-Line Flex 1",
+    "discmania-p-line-flex-2": "P-Line Flex 2",
+    "discmania-p-line-flex-3": "P-Line Flex 3",
+    "discmania-p-line-soft": "P-Line Soft",
+    "discmania-p-line-stiff": "P-Line Stiff",
+    "thought-space-athletics-parallel": "Parallel",
+    "yikun-phoenix-line": "Phoenix Line",
+    "trash-panda-phone-case": "Phone Case",
+    "legacy-pinnacle": "Pinnacle",
+    "clash-discs-planty": "Planty",
+    "axiom-plasma": "Plasma",
+    "mvp-plasma": "Plasma",
+    "streamline-plasma": "Plasma",
+    "axiom-plasma-soft": "Plasma Soft",
+    "mvp-plasma-soft": "Plasma Soft",
+    "crosslap-platinum": "Platinum",
+    "gateway-platinum": "Platinum",
+    "rpm-discs-platinum-series": "Platinum Series",
+    "birdie-premium": "Premium",
+    "prodiscus-premium": "Premium",
+    "trash-panda-premium": "Premium",
+    "dynamic-discs-prime": "Prime",
+    "innova-pro": "Pro",
+    "discraft-pro-d": "Pro-D",
+    "prodigy-prodigy-glow": "Prodigy Glow",
+    "prodigy-proflex": "ProFlex",
+    "latitude-64-project-chaingrip": "Project ChainGrip",
+    "latitude-64-project-grip": "Project Grip",
+    "dga-proline": "ProLine",
+    "dga-proline-flex": "ProLine Flex",
+    "dga-proseries": "ProSeries",
+    "legacy-protege": "Protege",
+    "axiom-proton": "Proton",
+    "mvp-proton": "Proton",
+    "streamline-proton": "Proton",
+    "axiom-proton-soft": "Proton Soft",
+    "mvp-proton-soft": "Proton Soft",
+    "streamline-proton-soft": "Proton Soft",
+    "gateway-pure-white": "Pure White",
+    "discraft-putter-line": "Putter Line",
+    "discraft-putter-line-hard": "Putter Line Hard",
+    "discraft-putter-line-soft": "Putter Line Soft",
+    "discraft-putter-line-super-soft": "Putter Line Super Soft",
+    "discmania-q-line": "Q-Line",
+    "millennium-quantum": "Quantum",
+    "quest-at-quest-at-basic": "Quest AT Basic",
+    "quest-at-quest-at-gummy": "Quest AT Gummy",
+    "infinite-discs-r-blend": "R-Blend",
+    "infinite-discs-r-blend-soft": "R-Blend Soft",
+    "innova-r-pro": "R-Pro",
+    "axiom-r2-neutron": "R2 Neutron",
+    "mvp-r2-neutron": "R2 Neutron",
+    "doomsday-discs-ration": "Ration",
+    "reptilian-disc-golf-rdg-armor": "RDG Armor",
+    "prodigy-reblend": "ReBlend",
+    "hyzer-bomb-recon": "Recon",
+    "latitude-64-recycled": "Recycled",
+    "discraft-recycled-esp": "Recycled ESP",
+    "doomsday-discs-retina": "Retina",
+    "latitude-64-retro": "Retro",
+    "gateway-rff": "RFF",
+    "latitude-64-royal-clear": "Royal Clear",
+    "mint-discs-royal-firm": "Royal Firm",
+    "latitude-64-royal-grand": "Royal Grand",
+    "mint-discs-royal-medium": "Royal Medium",
+    "latitude-64-royal-sense": "Royal Sense",
+    "mint-discs-royal-soft": "Royal Soft",
+    "discraft-rubber-blend": "Rubber Blend",
+    "infinite-discs-s-blend": "S-Blend",
+    "discmania-s-line": "S-Line",
+    "thought-space-athletics-shimmer-soft-parallel": "Shimmer Soft Parallel",
+    "innova-shimmer-star": "Shimmer Star",
+    "doomsday-discs-shockwave": "Shockwave",
+    "climo-disc-golf-signature-line": "Signature Line",
+    "dga-signature-line": "Signature Line",
+    "millennium-sirius": "Sirius",
+    "yikun-soflex": "Soflex",
+    "gateway-soft": "Soft",
+    "birdie-soft-blend": "Soft Blend",
+    "prodigy-soft-flight": "Soft Flight",
+    "innova-soft-pro": "Soft Pro",
+    "doomsday-discs-soft-ration": "Soft Ration",
+    "thought-space-athletics-soft-vex-breaker": "Soft Vex Breaker",
+    "clash-discs-softy": "Softy",
+    "dga-sp-line": "SP Line",
+    "dga-spark": "Spark",
+    "legacy-sparkle": "Sparkle",
+    "dga-special-blend": "Special Blend",
+    "discraft-special-blend": "Special Blend",
+    "gateway-special-blend": "Special Blend",
+    "prodigy-special-blend": "Special Blend",
+    "discraft-special-blend-z": "Special Blend Z",
+    "gateway-ssss": "SSSS",
+    "millennium-standard": "Standard",
+    "millennium-standard-soft": "Standard Soft",
+    "millennium-standard-supersoft": "Standard SuperSoft",
+    "innova-star": "Star",
+    "infinite-discs-stardust": "Stardust",
+    "divergent-discs-stayput": "StayPut",
+    "clash-discs-steady": "Steady",
+    "birdie-stiff-blend": "Stiff Blend",
+    "discraft-stiff-cryztal": "Stiff CryZtal",
+    "dga-stone-line": "Stone Line",
+    "viking-discs-storm": "Storm",
+    "rpm-discs-strata": "Strata",
+    "ching-strato": "Strato",
+    "stokely-discs-strato": "Strato",
+    "mint-discs-sublime": "Sublime",
+    "clash-discs-sunny": "Sunny",
+    "gateway-super-glow": "Super Glow",
+    "gateway-super-glow-firm": "Super Glow Firm",
+    "gateway-super-glow-ss": "Super Glow SS",
+    "gateway-super-glow-sss": "Super Glow SSS",
+    "gateway-super-glow-ssss": "Super Glow SSSS",
+    "gateway-super-soft": "Super Soft",
+    "discraft-super-soft-blend": "Super Soft Blend",
+    "gateway-super-stupid-soft": "Super Stupid Soft",
+    "loft-discs-supernova-alpha-solid": "Supernova Alpha-Solid",
+    "gateway-sure-grip": "Sure Grip",
+    "quest-at-suregrip-at": "Suregrip AT",
+    "doomsday-discs-survival": "Survival",
+    "infinite-discs-t-blend": "T-Blend",
+    "reptilian-disc-golf-tarpit": "TarPit",
+    "ching-thermo": "Thermo",
+    "stokely-discs-thermo": "Thermo",
+    "yikun-tiger-line": "Tiger Line",
+    "discraft-titanium": "Titanium",
+    "discraft-titanium-flx": "Titanium FLX",
+    "clash-discs-tone": "Tone",
+    "yikun-tortoise-fruit": "Tortoise Fruit",
+    "yikun-tortoise-line": "Tortoise Line",
+    "axiom-total-eclipse-glow-proton": "Total Eclipse Glow Proton",
+    "westside-discs-tournament": "Tournament",
+    "westside-discs-tournament-x": "Tournament-X",
+    "climo-disc-golf-trophy": "Trophy",
+    "climo-disc-golf-trophy-line": "Trophy Line",
+    "climo-disc-golf-trophy-line-soft": "Trophy Line Soft",
+    "prodiscus-ultrium": "Ultrium",
+    "discmania-vapor": "Vapor",
+    "thought-space-athletics-vex": "Vex",
+    "thought-space-athletics-vex-breaker": "Vex Breaker",
+    "lone-star-discs-victor-1": "Victor 1",
+    "lone-star-discs-victor-2": "Victor 2",
+    "climo-disc-golf-victory-line": "Victory Line",
+    "westside-discs-vip": "VIP",
+    "westside-discs-vip-air": "VIP Air",
+    "westside-discs-vip-ice": "VIP Ice",
+    "westside-discs-vip-x": "VIP-X",
+    "viking-discs-warpaint": "Warpaint",
+    "doomsday-discs-weapons-grade": "Weapons Grade",
+    "above-ground-level-woodland": "Woodland",
+    "above-ground-level-woodland-firm": "Woodland Firm",
+    "above-ground-level-woodland-hemp": "Woodland Hemp",
+    "above-ground-level-woodland-soft": "Woodland Soft",
+    "discraft-x-line": "X Line",
+    "discraft-x-soft": "X Soft",
+    "infinite-discs-x-blend": "X-Blend",
+    "discmania-x-line": "X-Line",
+    "innova-xt": "XT",
+    "innova-xt-mix": "XT Mix",
+    "discraft-z-flx": "Z FLX",
+    "discraft-z-line": "Z Line",
+    "discraft-z-lite": "Z Lite",
+    "discraft-z-super-flx": "Z Super FLX",
+    "latitude-64-zero-gravity": "Zero Gravity",
+    "latitude-64-zero-hard": "Zero Hard",
+    "latitude-64-zero-medium": "Zero Medium",
+    "latitude-64-zero-megasoft": "Zero Megasoft",
+    "latitude-64-zero-pro": "Zero Pro",
+    "latitude-64-zero-soft": "Zero Soft",
+    "latitude-64-zero-supersoft": "Zero SuperSoft"
+  },
+  "molds": {
+    "prodigy-a1": {
+      "maker": "prodigy",
+      "name": "A1",
+      "popularity": "B",
+      "plastics": [
+        "prodigy-300",
+        "prodigy-350",
+        "prodigy-400",
+        "prodigy-400g",
+        "prodigy-500",
+        "prodigy-750"
+      ]
+    },
+    "prodigy-a2": {
+      "maker": "prodigy",
+      "name": "A2",
+      "popularity": "A",
+      "plastics": [
+        "prodigy-200",
+        "prodigy-300",
+        "prodigy-300-firm",
+        "prodigy-300-soft",
+        "prodigy-350",
+        "prodigy-350g",
+        "prodigy-400",
+        "prodigy-400-ultra-soft",
+        "prodigy-450",
+        "prodigy-500",
+        "prodigy-750",
+        "prodigy-reblend",
+        "prodigy-special-blend"
+      ]
+    },
+    "prodigy-a3": {
+      "maker": "prodigy",
+      "name": "A3",
+      "popularity": "B",
+      "plastics": [
+        "prodigy-200",
+        "prodigy-300",
+        "prodigy-350",
+        "prodigy-350g",
+        "prodigy-400",
+        "prodigy-400-ultra-soft",
+        "prodigy-400g",
+        "prodigy-500",
+        "prodigy-750",
+        "prodigy-prodigy-glow",
+        "prodigy-reblend"
+      ]
+    },
+    "prodigy-a4": {
+      "maker": "prodigy",
+      "name": "A4",
+      "popularity": "B",
+      "plastics": [
+        "prodigy-200",
+        "prodigy-300",
+        "prodigy-350",
+        "prodigy-350g",
+        "prodigy-400",
+        "prodigy-400g",
+        "prodigy-500",
+        "prodigy-750"
+      ]
+    },
+    "prodigy-a5": {
+      "maker": "prodigy",
+      "name": "A5",
+      "popularity": "B",
+      "plastics": [
+        "prodigy-200",
+        "prodigy-300",
+        "prodigy-300-firm",
+        "prodigy-300-soft",
+        "prodigy-300-ultra-soft",
+        "prodigy-400",
+        "prodigy-400-ultra-soft",
+        "prodigy-500",
+        "prodigy-750",
+        "prodigy-astral",
+        "prodigy-reblend",
+        "prodigy-special-blend"
+      ]
+    },
+    "above-ground-level-acacia": {
+      "maker": "above-ground-level",
+      "name": "Acacia",
+      "popularity": "C",
+      "plastics": [
+        "above-ground-level-alpine",
+        "above-ground-level-woodland",
+        "above-ground-level-woodland-firm",
+        "above-ground-level-woodland-hemp",
+        "above-ground-level-woodland-soft"
+      ]
+    },
+    "innova-aero": {
+      "maker": "innova",
+      "name": "Aero",
+      "popularity": "B",
+      "plastics": [
+        "innova-halo-star"
+      ]
+    },
+    "dynamic-discs-agent": {
+      "maker": "dynamic-discs",
+      "name": "Agent",
+      "popularity": "C",
+      "plastics": [
+        "dynamic-discs-classic",
+        "dynamic-discs-classic-blend",
+        "dynamic-discs-lucid-x",
+        "dynamic-discs-prime"
+      ]
+    },
+    "innova-alien": {
+      "maker": "innova",
+      "name": "Alien",
+      "popularity": "B",
+      "plastics": [
+        "innova-dx",
+        "innova-nexus",
+        "innova-star"
+      ]
+    },
+    "infinite-discs-alpaca": {
+      "maker": "infinite-discs",
+      "name": "Alpaca",
+      "popularity": "A",
+      "plastics": [
+        "infinite-discs-c-blend",
+        "infinite-discs-d-blend",
+        "infinite-discs-g-blend",
+        "infinite-discs-gummy-c-blend",
+        "infinite-discs-halo-n-blend",
+        "infinite-discs-halo-s-blend",
+        "infinite-discs-i-blend",
+        "infinite-discs-n-blend",
+        "infinite-discs-p-blend",
+        "infinite-discs-r-blend",
+        "infinite-discs-r-blend-soft",
+        "infinite-discs-s-blend",
+        "infinite-discs-x-blend"
+      ]
+    },
+    "divergent-discs-alpas": {
+      "maker": "divergent-discs",
+      "name": "Alpas",
+      "popularity": "B",
+      "plastics": [
+        "divergent-discs-stayput"
+      ]
+    },
+    "thought-space-athletics-alter": {
+      "maker": "thought-space-athletics",
+      "name": "Alter",
+      "popularity": "C",
+      "plastics": [
+        "thought-space-athletics-nerve",
+        "thought-space-athletics-nerve-firm"
+      ]
+    },
+    "innova-animal": {
+      "maker": "innova",
+      "name": "Animal",
+      "popularity": "B",
+      "plastics": [
+        "innova-kc-pro",
+        "innova-pro",
+        "innova-star",
+        "innova-xt"
+      ]
+    },
+    "mvp-anode": {
+      "maker": "mvp",
+      "name": "Anode",
+      "popularity": "A",
+      "plastics": [
+        "mvp-eclipse-1-0",
+        "mvp-eclipse-soft",
+        "mvp-electron",
+        "mvp-electron-firm",
+        "mvp-electron-soft",
+        "mvp-neutron",
+        "mvp-plasma",
+        "mvp-proton",
+        "mvp-proton-soft",
+        "mvp-r2-neutron"
+      ]
+    },
+    "discraft-apx": {
+      "maker": "discraft",
+      "name": "APX",
+      "popularity": "B",
+      "plastics": [
+        "discraft-esp",
+        "discraft-jawbreaker",
+        "discraft-x-soft",
+        "discraft-z-line"
+      ]
+    },
+    "doomsday-discs-area-51": {
+      "maker": "doomsday-discs",
+      "name": "Area 51",
+      "popularity": "C",
+      "plastics": [
+        "doomsday-discs-bologna",
+        "doomsday-discs-clandestine",
+        "doomsday-discs-isolation",
+        "doomsday-discs-ration",
+        "doomsday-discs-soft-ration",
+        "doomsday-discs-survival"
+      ]
+    },
+    "lone-star-discs-armadillo": {
+      "maker": "lone-star-discs",
+      "name": "Armadillo",
+      "popularity": "B",
+      "plastics": [
+        "lone-star-discs-alpha",
+        "lone-star-discs-bravo",
+        "lone-star-discs-founder-s",
+        "lone-star-discs-lima",
+        "lone-star-discs-victor-1",
+        "lone-star-discs-victor-2"
+      ]
+    },
+    "elevation-disc-golf-arowana": {
+      "maker": "elevation-disc-golf",
+      "name": "Arowana",
+      "popularity": "C",
+      "plastics": [
+        "elevation-disc-golf-ecofirm",
+        "elevation-disc-golf-ecoflex",
+        "elevation-disc-golf-og"
+      ]
+    },
+    "infinite-discs-artifact": {
+      "maker": "infinite-discs",
+      "name": "Artifact",
+      "popularity": "C",
+      "plastics": [
+        "infinite-discs-c-blend",
+        "infinite-discs-d-blend"
+      ]
+    },
+    "mvp-atom": {
+      "maker": "mvp",
+      "name": "Atom",
+      "popularity": "A",
+      "plastics": [
+        "mvp-eclipse-2-0-glow-proton",
+        "mvp-electron",
+        "mvp-electron-firm",
+        "mvp-electron-soft",
+        "mvp-neutron",
+        "mvp-proton"
+      ]
+    },
+    "streamline-autopilot": {
+      "maker": "streamline",
+      "name": "Autopilot",
+      "popularity": "C",
+      "plastics": [
+        "streamline-electron",
+        "streamline-electron-firm",
+        "streamline-electron-soft"
+      ]
+    },
+    "innova-aviar": {
+      "maker": "innova",
+      "name": "Aviar",
+      "popularity": "A",
+      "plastics": [
+        "innova-champion",
+        "innova-dark-star",
+        "innova-dx",
+        "innova-gstar",
+        "innova-halo-nexus",
+        "innova-halo-star",
+        "innova-kc-pro",
+        "innova-nexus",
+        "innova-r-pro",
+        "innova-star",
+        "innova-xt"
+      ]
+    },
+    "innova-aviar-driver": {
+      "maker": "innova",
+      "name": "Aviar Driver",
+      "popularity": "B",
+      "plastics": [
+        "innova-dx",
+        "innova-gstar",
+        "innova-halo-nexus",
+        "innova-jc-pro",
+        "innova-kc-pro",
+        "innova-nexus",
+        "innova-star",
+        "innova-xt"
+      ]
+    },
+    "innova-aviar3": {
+      "maker": "innova",
+      "name": "Aviar3",
+      "popularity": "A",
+      "plastics": [
+        "innova-champion",
+        "innova-dx",
+        "innova-halo-star",
+        "innova-kc-pro",
+        "innova-pro",
+        "innova-star",
+        "innova-xt"
+      ]
+    },
+    "innova-aviarx3": {
+      "maker": "innova",
+      "name": "AviarX3",
+      "popularity": "A",
+      "plastics": [
+        "innova-champion",
+        "innova-dx",
+        "innova-halo-star",
+        "innova-star",
+        "innova-xt"
+      ]
+    },
+    "discraft-banger-gt": {
+      "maker": "discraft",
+      "name": "Banger GT",
+      "popularity": "A",
+      "plastics": [
+        "discraft-big-z",
+        "discraft-big-z-flx",
+        "discraft-cryztal-flx",
+        "discraft-esp",
+        "discraft-jawbreaker",
+        "discraft-pro-d",
+        "discraft-putter-line",
+        "discraft-putter-line-soft",
+        "discraft-rubber-blend",
+        "discraft-titanium",
+        "discraft-x-soft",
+        "discraft-z-line"
+      ]
+    },
+    "above-ground-level-baobab": {
+      "maker": "above-ground-level",
+      "name": "Baobab",
+      "popularity": "B",
+      "plastics": [
+        "above-ground-level-alpine",
+        "above-ground-level-woodland",
+        "above-ground-level-woodland-hemp"
+      ]
+    },
+    "lone-star-discs-bash": {
+      "maker": "lone-star-discs",
+      "name": "Bash",
+      "popularity": "C",
+      "plastics": [
+        "lone-star-discs-alpha",
+        "lone-star-discs-bravo",
+        "lone-star-discs-delta-1",
+        "lone-star-discs-delta-2",
+        "lone-star-discs-lima"
+      ]
+    },
+    "latitude-64-beetle": {
+      "maker": "latitude-64",
+      "name": "Beetle",
+      "popularity": "C",
+      "plastics": [
+        "latitude-64-biogold",
+        "latitude-64-opto"
+      ]
+    },
+    "lone-star-discs-benny": {
+      "maker": "lone-star-discs",
+      "name": "Benny",
+      "popularity": "C",
+      "plastics": [
+        "lone-star-discs-alpha",
+        "lone-star-discs-bravo",
+        "lone-star-discs-delta-1",
+        "lone-star-discs-delta-2",
+        "lone-star-discs-founder-s",
+        "lone-star-discs-lima"
+      ]
+    },
+    "kastaplast-berg": {
+      "maker": "kastaplast",
+      "name": "Berg",
+      "popularity": "A",
+      "plastics": [
+        "kastaplast-k1",
+        "kastaplast-k1-grind",
+        "kastaplast-k1-hard",
+        "kastaplast-k1-soft",
+        "kastaplast-k2",
+        "kastaplast-k3",
+        "kastaplast-k3-hard"
+      ]
+    },
+    "kastaplast-berg-x": {
+      "maker": "kastaplast",
+      "name": "Berg X",
+      "popularity": "B",
+      "plastics": [
+        "kastaplast-k1",
+        "kastaplast-k1-grind",
+        "kastaplast-k1-hard",
+        "kastaplast-k1-soft",
+        "kastaplast-k3"
+      ]
+    },
+    "innova-birdie": {
+      "maker": "innova",
+      "name": "Birdie",
+      "popularity": "A",
+      "plastics": [
+        "innova-dx"
+      ]
+    },
+    "dga-blast": {
+      "maker": "dga",
+      "name": "Blast",
+      "popularity": "C",
+      "plastics": [
+        "dga-atmos",
+        "dga-d-line",
+        "dga-proline",
+        "dga-spark",
+        "dga-special-blend"
+      ]
+    },
+    "doomsday-discs-bleak": {
+      "maker": "doomsday-discs",
+      "name": "Bleak",
+      "popularity": "C",
+      "plastics": [
+        "doomsday-discs-isolation",
+        "doomsday-discs-ration",
+        "doomsday-discs-retina",
+        "doomsday-discs-soft-ration",
+        "doomsday-discs-survival"
+      ]
+    },
+    "doomsday-discs-blight": {
+      "maker": "doomsday-discs",
+      "name": "Blight",
+      "popularity": "C",
+      "plastics": [
+        "doomsday-discs-collapse",
+        "doomsday-discs-ration"
+      ]
+    },
+    "dga-blowfly-i": {
+      "maker": "dga",
+      "name": "Blowfly I",
+      "popularity": "B",
+      "plastics": [
+        "dga-signature-line"
+      ]
+    },
+    "dga-blowfly-ii": {
+      "maker": "dga",
+      "name": "Blowfly II",
+      "popularity": "B",
+      "plastics": [
+        "dga-signature-line"
+      ]
+    },
+    "lone-star-discs-bluebonnet": {
+      "maker": "lone-star-discs",
+      "name": "Bluebonnet",
+      "popularity": "C",
+      "plastics": [
+        "lone-star-discs-victor-1",
+        "lone-star-discs-victor-2"
+      ]
+    },
+    "dga-blunt-gumbputt": {
+      "maker": "dga",
+      "name": "Blunt Gumbputt",
+      "popularity": "B",
+      "plastics": [
+        "dga-proline",
+        "dga-signature-line"
+      ]
+    },
+    "dga-breaker": {
+      "maker": "dga",
+      "name": "Breaker",
+      "popularity": "B",
+      "plastics": [
+        "dga-atmos",
+        "dga-d-line",
+        "dga-midnight-glow",
+        "dga-proline",
+        "dga-proline-flex",
+        "dga-sp-line",
+        "dga-spark",
+        "dga-special-blend"
+      ]
+    },
+    "lone-star-discs-bull-snake": {
+      "maker": "lone-star-discs",
+      "name": "Bull Snake",
+      "popularity": "C",
+      "plastics": [
+        "lone-star-discs-victor-1",
+        "lone-star-discs-victor-2"
+      ]
+    },
+    "mint-discs-bullet": {
+      "maker": "mint-discs",
+      "name": "Bullet",
+      "popularity": "B",
+      "plastics": [
+        "mint-discs-apex",
+        "mint-discs-eternal",
+        "mint-discs-eternal-flex",
+        "mint-discs-nocturnal",
+        "mint-discs-royal-firm",
+        "mint-discs-royal-medium",
+        "mint-discs-royal-soft",
+        "mint-discs-sublime"
+      ]
+    },
+    "innova-bullfrog": {
+      "maker": "innova",
+      "name": "Bullfrog",
+      "popularity": "B",
+      "plastics": [
+        "innova-xt"
+      ]
+    },
+    "clash-discs-butter": {
+      "maker": "clash-discs",
+      "name": "Butter",
+      "popularity": "C",
+      "plastics": [
+        "clash-discs-hardy",
+        "clash-discs-softy",
+        "clash-discs-steady"
+      ]
+    },
+    "latitude-64-caltrop": {
+      "maker": "latitude-64",
+      "name": "Caltrop",
+      "popularity": "B",
+      "plastics": [
+        "latitude-64-opto",
+        "latitude-64-zero-hard",
+        "latitude-64-zero-medium",
+        "latitude-64-zero-megasoft",
+        "latitude-64-zero-soft"
+      ]
+    },
+    "clash-discs-candy": {
+      "maker": "clash-discs",
+      "name": "Candy",
+      "popularity": "C",
+      "plastics": [
+        "clash-discs-hardy",
+        "clash-discs-planty",
+        "clash-discs-softy",
+        "clash-discs-steady"
+      ]
+    },
+    "doomsday-discs-cardiac-arrest": {
+      "maker": "doomsday-discs",
+      "name": "Cardiac Arrest",
+      "popularity": "C",
+      "plastics": [
+        "doomsday-discs-ration"
+      ]
+    },
+    "discraft-challenger": {
+      "maker": "discraft",
+      "name": "Challenger",
+      "popularity": "A",
+      "plastics": [
+        "discraft-crazy-tuff",
+        "discraft-cryztal",
+        "discraft-cryztal-flx",
+        "discraft-ct-jawbreaker",
+        "discraft-esp",
+        "discraft-esp-flx",
+        "discraft-jawbreaker",
+        "discraft-jawbreaker-lite",
+        "discraft-pro-d",
+        "discraft-putter-line",
+        "discraft-putter-line-soft",
+        "discraft-recycled-esp",
+        "discraft-rubber-blend",
+        "discraft-titanium",
+        "discraft-titanium-flx",
+        "discraft-x-line",
+        "discraft-x-soft",
+        "discraft-z-flx",
+        "discraft-z-line"
+      ]
+    },
+    "discraft-challenger-os": {
+      "maker": "discraft",
+      "name": "Challenger OS",
+      "popularity": "B",
+      "plastics": [
+        "discraft-big-z",
+        "discraft-crazy-tuff",
+        "discraft-ct-jawbreaker",
+        "discraft-esp",
+        "discraft-jawbreaker",
+        "discraft-pro-d",
+        "discraft-putter-line",
+        "discraft-rubber-blend",
+        "discraft-z-line"
+      ]
+    },
+    "discraft-challenger-ss": {
+      "maker": "discraft",
+      "name": "Challenger SS",
+      "popularity": "B",
+      "plastics": [
+        "discraft-crazy-tuff",
+        "discraft-ct-jawbreaker",
+        "discraft-esp",
+        "discraft-jawbreaker",
+        "discraft-pro-d",
+        "discraft-putter-line",
+        "discraft-rubber-blend",
+        "discraft-titanium",
+        "discraft-z-line"
+      ]
+    },
+    "climo-disc-golf-champ": {
+      "maker": "climo-disc-golf",
+      "name": "Champ",
+      "popularity": "C",
+      "plastics": [
+        "climo-disc-golf-trophy-line",
+        "climo-disc-golf-trophy-line-soft",
+        "climo-disc-golf-victory-line"
+      ]
+    },
+    "gateway-charm": {
+      "maker": "gateway",
+      "name": "Charm",
+      "popularity": "C",
+      "plastics": [
+        "gateway-money",
+        "gateway-nxt-g"
+      ]
+    },
+    "gateway-chief": {
+      "maker": "gateway",
+      "name": "Chief",
+      "popularity": "B",
+      "plastics": [
+        "gateway-diamond",
+        "gateway-diamond-hemp",
+        "gateway-evolution",
+        "gateway-hyper-diamond",
+        "gateway-lunar",
+        "gateway-lunar-sss",
+        "gateway-organic",
+        "gateway-platinum",
+        "gateway-pure-white",
+        "gateway-soft",
+        "gateway-super-glow-firm",
+        "gateway-super-glow-ss",
+        "gateway-super-soft",
+        "gateway-sure-grip"
+      ]
+    },
+    "gateway-chief-os": {
+      "maker": "gateway",
+      "name": "Chief OS",
+      "popularity": "B",
+      "plastics": [
+        "gateway-diamond",
+        "gateway-diamond-hemp",
+        "gateway-evolution",
+        "gateway-hyper-diamond",
+        "gateway-pure-white",
+        "gateway-super-glow-ss",
+        "gateway-super-glow-sss",
+        "gateway-super-glow-ssss",
+        "gateway-sure-grip"
+      ]
+    },
+    "innova-classic-aviar": {
+      "maker": "innova",
+      "name": "Classic Aviar",
+      "popularity": "B",
+      "plastics": [
+        "innova-dx",
+        "innova-xt"
+      ]
+    },
+    "innova-classic-roc": {
+      "maker": "innova",
+      "name": "Classic Roc",
+      "popularity": "B",
+      "plastics": [
+        "innova-dx",
+        "innova-kc-pro",
+        "innova-star"
+      ]
+    },
+    "yikun-claws": {
+      "maker": "yikun",
+      "name": "Claws",
+      "popularity": "C",
+      "plastics": [
+        "yikun-tiger-line"
+      ]
+    },
+    "climo-disc-golf-cliff": {
+      "maker": "climo-disc-golf",
+      "name": "Cliff",
+      "popularity": "C",
+      "plastics": [
+        "climo-disc-golf-5x-victory-line",
+        "climo-disc-golf-signature-line",
+        "climo-disc-golf-trophy",
+        "climo-disc-golf-trophy-line",
+        "climo-disc-golf-trophy-line-soft"
+      ]
+    },
+    "legacy-clozer": {
+      "maker": "legacy",
+      "name": "Clozer",
+      "popularity": "B",
+      "plastics": [
+        "legacy-excel",
+        "legacy-gravity",
+        "legacy-icon",
+        "legacy-legend",
+        "legacy-protege"
+      ]
+    },
+    "legacy-clutch": {
+      "maker": "legacy",
+      "name": "Clutch",
+      "popularity": "B",
+      "plastics": [
+        "legacy-excel",
+        "legacy-gravity",
+        "legacy-icon",
+        "legacy-pinnacle",
+        "legacy-protege"
+      ]
+    },
+    "infinite-discs-cohort": {
+      "maker": "infinite-discs",
+      "name": "Cohort",
+      "popularity": "B",
+      "plastics": [
+        "infinite-discs-d-blend",
+        "infinite-discs-g-blend",
+        "infinite-discs-halo-s-blend",
+        "infinite-discs-i-blend",
+        "infinite-discs-n-blend",
+        "infinite-discs-p-blend",
+        "infinite-discs-r-blend"
+      ]
+    },
+    "innova-colt": {
+      "maker": "innova",
+      "name": "Colt",
+      "popularity": "A",
+      "plastics": [
+        "innova-dx",
+        "innova-gstar",
+        "innova-kc-pro",
+        "innova-pro",
+        "innova-star",
+        "innova-xt"
+      ]
+    },
+    "lone-star-discs-copperhead": {
+      "maker": "lone-star-discs",
+      "name": "Copperhead",
+      "popularity": "B",
+      "plastics": [
+        "lone-star-discs-alpha",
+        "lone-star-discs-bravo",
+        "lone-star-discs-lima",
+        "lone-star-discs-victor-1",
+        "lone-star-discs-victor-2"
+      ]
+    },
+    "storm-disc-golf-crater": {
+      "maker": "storm-disc-golf",
+      "name": "Crater",
+      "popularity": "C",
+      "plastics": [
+        "storm-disc-golf-category-1-medium"
+      ]
+    },
+    "crosslap-credo": {
+      "maker": "crosslap",
+      "name": "Credo",
+      "popularity": "C",
+      "plastics": [
+        "crosslap-advanced",
+        "crosslap-advanced-soft"
+      ]
+    },
+    "westside-discs-crown": {
+      "maker": "westside-discs",
+      "name": "Crown",
+      "popularity": "B",
+      "plastics": [
+        "westside-discs-bt-hard",
+        "westside-discs-bt-medium",
+        "westside-discs-bt-soft",
+        "westside-discs-origio",
+        "westside-discs-vip"
+      ]
+    },
+    "dynamic-discs-culprit": {
+      "maker": "dynamic-discs",
+      "name": "Culprit",
+      "popularity": "B",
+      "plastics": [
+        "dynamic-discs-fuzion",
+        "dynamic-discs-hybrid",
+        "dynamic-discs-lucid",
+        "dynamic-discs-lucid-ice",
+        "dynamic-discs-lucid-x",
+        "dynamic-discs-prime"
+      ]
+    },
+    "latitude-64-dagger": {
+      "maker": "latitude-64",
+      "name": "Dagger",
+      "popularity": "B",
+      "plastics": [
+        "latitude-64-gold-line",
+        "latitude-64-retro",
+        "latitude-64-royal-sense",
+        "latitude-64-zero-hard",
+        "latitude-64-zero-medium",
+        "latitude-64-zero-pro",
+        "latitude-64-zero-soft"
+      ]
+    },
+    "innova-dart": {
+      "maker": "innova",
+      "name": "Dart",
+      "popularity": "A",
+      "plastics": [
+        "innova-champion",
+        "innova-dx",
+        "innova-echo-star",
+        "innova-gstar",
+        "innova-r-pro",
+        "innova-star",
+        "innova-xt"
+      ]
+    },
+    "doomsday-discs-depth-charge": {
+      "maker": "doomsday-discs",
+      "name": "Depth Charge",
+      "popularity": "C",
+      "plastics": [
+        "doomsday-discs-clandestine",
+        "doomsday-discs-collapse",
+        "doomsday-discs-isolation"
+      ]
+    },
+    "dynamic-discs-deputy": {
+      "maker": "dynamic-discs",
+      "name": "Deputy",
+      "popularity": "A",
+      "plastics": [
+        "dynamic-discs-classic",
+        "dynamic-discs-classic-blend",
+        "dynamic-discs-classic-hybrid",
+        "dynamic-discs-classic-pro",
+        "dynamic-discs-classic-soft",
+        "dynamic-discs-fuzion",
+        "dynamic-discs-lucid",
+        "dynamic-discs-prime"
+      ]
+    },
+    "gateway-devil-hawk": {
+      "maker": "gateway",
+      "name": "Devil Hawk",
+      "popularity": "B",
+      "plastics": [
+        "gateway-eraser",
+        "gateway-hemp-blend",
+        "gateway-hyper-diamond",
+        "gateway-nxt",
+        "gateway-nylon-blend",
+        "gateway-nylon-rubber-alloy",
+        "gateway-nylon-superglow",
+        "gateway-platinum",
+        "gateway-soft",
+        "gateway-super-glow-firm",
+        "gateway-super-soft",
+        "gateway-sure-grip"
+      ]
+    },
+    "prodigy-distortion": {
+      "maker": "prodigy",
+      "name": "Distortion",
+      "popularity": "C",
+      "plastics": [
+        "prodigy-400",
+        "prodigy-500"
+      ]
+    },
+    "above-ground-level-douglas-fir": {
+      "maker": "above-ground-level",
+      "name": "Douglas Fir",
+      "popularity": "C",
+      "plastics": [
+        "above-ground-level-alpine",
+        "above-ground-level-woodland",
+        "above-ground-level-woodland-hemp"
+      ]
+    },
+    "doomsday-discs-dread": {
+      "maker": "doomsday-discs",
+      "name": "Dread",
+      "popularity": "C",
+      "plastics": [
+        "doomsday-discs-abduction",
+        "doomsday-discs-ration"
+      ]
+    },
+    "discmania-drop": {
+      "maker": "discmania",
+      "name": "Drop",
+      "popularity": "C",
+      "plastics": [
+        "discmania-c-line",
+        "discmania-s-line"
+      ]
+    },
+    "dynamic-discs-emac-judge": {
+      "maker": "dynamic-discs",
+      "name": "EMac Judge",
+      "popularity": "B",
+      "plastics": [
+        "dynamic-discs-classic",
+        "dynamic-discs-classic-blend",
+        "dynamic-discs-classic-pro",
+        "dynamic-discs-classic-soft",
+        "dynamic-discs-classic-supreme",
+        "dynamic-discs-drift",
+        "dynamic-discs-eco-classic",
+        "dynamic-discs-fuzion",
+        "dynamic-discs-lucid",
+        "dynamic-discs-prime"
+      ]
+    },
+    "mvp-entropy": {
+      "maker": "mvp",
+      "name": "Entropy",
+      "popularity": "B",
+      "plastics": [
+        "mvp-electron",
+        "mvp-electron-firm",
+        "mvp-electron-soft",
+        "mvp-neutron",
+        "mvp-plasma"
+      ]
+    },
+    "axiom-envy": {
+      "maker": "axiom",
+      "name": "Envy",
+      "popularity": "A",
+      "plastics": [
+        "axiom-eclipse-1-0",
+        "axiom-eclipse-2-0-glow-proton",
+        "axiom-electron",
+        "axiom-electron-firm",
+        "axiom-electron-soft",
+        "axiom-fission",
+        "axiom-neutron",
+        "axiom-neutron-soft",
+        "axiom-plasma",
+        "axiom-proton",
+        "axiom-proton-soft",
+        "axiom-total-eclipse-glow-proton"
+      ]
+    },
+    "latitude-64-faith": {
+      "maker": "latitude-64",
+      "name": "Faith",
+      "popularity": "B",
+      "plastics": [
+        "latitude-64-royal-sense",
+        "latitude-64-zero-medium"
+      ]
+    },
+    "discraft-fierce": {
+      "maker": "discraft",
+      "name": "Fierce",
+      "popularity": "B",
+      "plastics": [
+        "discraft-big-z",
+        "discraft-cryztal",
+        "discraft-esp",
+        "discraft-jawbreaker",
+        "discraft-jawbreaker-z",
+        "discraft-putter-line",
+        "discraft-putter-line-hard",
+        "discraft-putter-line-soft",
+        "discraft-putter-line-super-soft",
+        "discraft-rubber-blend",
+        "discraft-super-soft-blend",
+        "discraft-titanium",
+        "discraft-x-line",
+        "discraft-z-line"
+      ]
+    },
+    "stokely-discs-finch": {
+      "maker": "stokely-discs",
+      "name": "Finch",
+      "popularity": "C",
+      "plastics": [
+        "stokely-discs-meso",
+        "stokely-discs-meso-soft",
+        "stokely-discs-strato",
+        "stokely-discs-thermo"
+      ]
+    },
+    "innova-firefly": {
+      "maker": "innova",
+      "name": "Firefly",
+      "popularity": "B",
+      "plastics": [
+        "innova-dx",
+        "innova-kc-pro",
+        "innova-nexus",
+        "innova-soft-pro"
+      ]
+    },
+    "discraft-focus": {
+      "maker": "discraft",
+      "name": "Focus",
+      "popularity": "B",
+      "plastics": [
+        "discraft-crazy-tuff",
+        "discraft-cryztal",
+        "discraft-cryztal-flx",
+        "discraft-jawbreaker",
+        "discraft-pro-d",
+        "discraft-putter-line",
+        "discraft-putter-line-soft",
+        "discraft-titanium",
+        "discraft-x-line",
+        "discraft-x-soft",
+        "discraft-z-line"
+      ]
+    },
+    "discraft-fossil": {
+      "maker": "discraft",
+      "name": "Fossil",
+      "popularity": "C",
+      "plastics": [
+        "discraft-crazy-tuff",
+        "discraft-jawbreaker-z-flx",
+        "discraft-z-line"
+      ]
+    },
+    "clash-discs-fudge": {
+      "maker": "clash-discs",
+      "name": "Fudge",
+      "popularity": "C",
+      "plastics": [
+        "clash-discs-hardy",
+        "clash-discs-softy",
+        "clash-discs-steady"
+      ]
+    },
+    "latitude-64-gauntlet": {
+      "maker": "latitude-64",
+      "name": "Gauntlet",
+      "popularity": "B",
+      "plastics": [
+        "latitude-64-gold-line",
+        "latitude-64-hybrid",
+        "latitude-64-zero-hard",
+        "latitude-64-zero-medium",
+        "latitude-64-zero-megasoft",
+        "latitude-64-zero-soft"
+      ]
+    },
+    "gateway-ghoul": {
+      "maker": "gateway",
+      "name": "Ghoul",
+      "popularity": "C",
+      "plastics": [
+        "gateway-lunar",
+        "gateway-sure-grip"
+      ]
+    },
+    "mvp-glitch": {
+      "maker": "mvp",
+      "name": "Glitch",
+      "popularity": "A",
+      "plastics": [
+        "mvp-eclipse-2-0-glow-proton",
+        "mvp-fission",
+        "mvp-neutron",
+        "mvp-neutron-soft",
+        "mvp-plasma-soft",
+        "mvp-proton-soft",
+        "mvp-r2-neutron"
+      ]
+    },
+    "infinite-discs-glyph": {
+      "maker": "infinite-discs",
+      "name": "Glyph",
+      "popularity": "C",
+      "plastics": [
+        "infinite-discs-c-blend",
+        "infinite-discs-r-blend"
+      ]
+    },
+    "sacred-discs-gnome": {
+      "maker": "sacred-discs",
+      "name": "Gnome",
+      "popularity": "C",
+      "plastics": [
+        "sacred-discs-alchemy",
+        "sacred-discs-aroma"
+      ]
+    },
+    "divergent-discs-golem": {
+      "maker": "divergent-discs",
+      "name": "Golem",
+      "popularity": "B",
+      "plastics": [
+        "divergent-discs-stayput"
+      ]
+    },
+    "prodigy-good-boy": {
+      "maker": "prodigy",
+      "name": "Good Boy",
+      "popularity": "C",
+      "plastics": [
+        "prodigy-300",
+        "prodigy-300-firm",
+        "prodigy-400"
+      ]
+    },
+    "dynamic-discs-guard": {
+      "maker": "dynamic-discs",
+      "name": "Guard",
+      "popularity": "B",
+      "plastics": [
+        "dynamic-discs-classic",
+        "dynamic-discs-classic-blend",
+        "dynamic-discs-classic-hybrid",
+        "dynamic-discs-classic-soft",
+        "dynamic-discs-lucid",
+        "dynamic-discs-prime"
+      ]
+    },
+    "yikun-gui": {
+      "maker": "yikun",
+      "name": "Gui",
+      "popularity": "B",
+      "plastics": [
+        "yikun-dragon-line",
+        "yikun-glaze-x",
+        "yikun-inner-colour",
+        "yikun-phoenix-line",
+        "yikun-soflex",
+        "yikun-tiger-line"
+      ]
+    },
+    "yikun-hammer-chui": {
+      "maker": "yikun",
+      "name": "Hammer (Chui)",
+      "popularity": "B",
+      "plastics": [
+        "yikun-crystal-color",
+        "yikun-crystal-line",
+        "yikun-crystal-scent",
+        "yikun-inner-colour",
+        "yikun-tiger-line"
+      ]
+    },
+    "westside-discs-harp": {
+      "maker": "westside-discs",
+      "name": "Harp",
+      "popularity": "A",
+      "plastics": [
+        "westside-discs-bt-hard",
+        "westside-discs-bt-medium",
+        "westside-discs-bt-megasoft",
+        "westside-discs-bt-soft",
+        "westside-discs-elasto",
+        "westside-discs-hybrid",
+        "westside-discs-origio",
+        "westside-discs-tournament",
+        "westside-discs-tournament-x",
+        "westside-discs-vip",
+        "westside-discs-vip-air",
+        "westside-discs-vip-ice"
+      ]
+    },
+    "innova-hawg": {
+      "maker": "innova",
+      "name": "Hawg",
+      "popularity": "B",
+      "plastics": [
+        "innova-blizzard",
+        "innova-champion",
+        "innova-star",
+        "innova-xt"
+      ]
+    },
+    "latitude-64-hope": {
+      "maker": "latitude-64",
+      "name": "Hope",
+      "popularity": "C",
+      "plastics": [
+        "latitude-64-royal-grand",
+        "latitude-64-royal-sense",
+        "latitude-64-zero-medium",
+        "latitude-64-zero-pro"
+      ]
+    },
+    "lone-star-discs-horny-toad": {
+      "maker": "lone-star-discs",
+      "name": "Horny Toad",
+      "popularity": "C",
+      "plastics": [
+        "lone-star-discs-alpha",
+        "lone-star-discs-bravo",
+        "lone-star-discs-delta-1",
+        "lone-star-discs-delta-2",
+        "lone-star-discs-founder-s",
+        "lone-star-discs-lima"
+      ]
+    },
+    "gateway-houdini": {
+      "maker": "gateway",
+      "name": "Houdini",
+      "popularity": "C",
+      "plastics": [
+        "gateway-eraser",
+        "gateway-nxt",
+        "gateway-super-glow",
+        "gateway-sure-grip"
+      ]
+    },
+    "legacy-hunter": {
+      "maker": "legacy",
+      "name": "Hunter",
+      "popularity": "B",
+      "plastics": [
+        "legacy-gravity",
+        "legacy-icon",
+        "legacy-legend",
+        "legacy-protege"
+      ]
+    },
+    "innova-hydra": {
+      "maker": "innova",
+      "name": "Hydra",
+      "popularity": "B",
+      "plastics": [
+        "innova-dx",
+        "innova-gstar",
+        "innova-r-pro"
+      ]
+    },
+    "loft-discs-hydrogen": {
+      "maker": "loft-discs",
+      "name": "Hydrogen",
+      "popularity": "B",
+      "plastics": [
+        "loft-discs-alpha-solid",
+        "loft-discs-beta-solid",
+        "loft-discs-gamma-solid",
+        "loft-discs-supernova-alpha-solid"
+      ]
+    },
+    "trash-panda-inner-core": {
+      "maker": "trash-panda",
+      "name": "Inner Core",
+      "popularity": "B",
+      "plastics": [
+        "trash-panda-baseline",
+        "trash-panda-candy-catch",
+        "trash-panda-lightweight-catch",
+        "trash-panda-phone-case",
+        "trash-panda-premium"
+      ]
+    },
+    "innova-invader": {
+      "maker": "innova",
+      "name": "Invader",
+      "popularity": "B",
+      "plastics": [
+        "innova-champion",
+        "innova-dx",
+        "innova-halo-star",
+        "innova-nexus",
+        "innova-star",
+        "innova-xt"
+      ]
+    },
+    "mvp-ion": {
+      "maker": "mvp",
+      "name": "Ion",
+      "popularity": "A",
+      "plastics": [
+        "mvp-eclipse-1-0",
+        "mvp-eclipse-soft",
+        "mvp-electron",
+        "mvp-electron-firm",
+        "mvp-electron-soft",
+        "mvp-neutron",
+        "mvp-plasma",
+        "mvp-proton",
+        "mvp-proton-soft",
+        "mvp-r2-neutron"
+      ]
+    },
+    "lone-star-discs-jack-rabbit": {
+      "maker": "lone-star-discs",
+      "name": "Jack Rabbit",
+      "popularity": "B",
+      "plastics": [
+        "lone-star-discs-victor-1",
+        "lone-star-discs-victor-2"
+      ]
+    },
+    "innova-jk-pro-aviar-x": {
+      "maker": "innova",
+      "name": "JK Pro Aviar-X",
+      "popularity": "B",
+      "plastics": [
+        "innova-jk-pro",
+        "innova-pro"
+      ]
+    },
+    "prodiscus-jokeri": {
+      "maker": "prodiscus",
+      "name": "Jokeri",
+      "popularity": "A",
+      "plastics": [
+        "prodiscus-basic",
+        "prodiscus-basic-hard",
+        "prodiscus-premium",
+        "prodiscus-ultrium"
+      ]
+    },
+    "prodiscus-jokerix": {
+      "maker": "prodiscus",
+      "name": "JokeriX",
+      "popularity": "C",
+      "plastics": [
+        "prodiscus-premium",
+        "prodiscus-ultrium"
+      ]
+    },
+    "dynamic-discs-judge": {
+      "maker": "dynamic-discs",
+      "name": "Judge",
+      "popularity": "A",
+      "plastics": [
+        "dynamic-discs-classic",
+        "dynamic-discs-classic-blend",
+        "dynamic-discs-classic-hybrid",
+        "dynamic-discs-classic-pro",
+        "dynamic-discs-classic-soft",
+        "dynamic-discs-classic-supreme",
+        "dynamic-discs-fluid",
+        "dynamic-discs-fuzion",
+        "dynamic-discs-lucid",
+        "dynamic-discs-lucid-ice",
+        "dynamic-discs-lucid-x",
+        "dynamic-discs-prime"
+      ]
+    },
+    "ching-juju": {
+      "maker": "ching",
+      "name": "Juju",
+      "popularity": "C",
+      "plastics": [
+        "ching-meso",
+        "ching-meso-soft",
+        "ching-strato",
+        "ching-thermo"
+      ]
+    },
+    "dynamic-discs-jury": {
+      "maker": "dynamic-discs",
+      "name": "Jury",
+      "popularity": "C",
+      "plastics": [
+        "dynamic-discs-classic",
+        "dynamic-discs-classic-blend",
+        "dynamic-discs-classic-soft",
+        "dynamic-discs-lucid",
+        "dynamic-discs-prime"
+      ]
+    },
+    "innova-kc-pro-aviar": {
+      "maker": "innova",
+      "name": "KC Pro Aviar",
+      "popularity": "B",
+      "plastics": [
+        "innova-kc-pro"
+      ]
+    },
+    "latitude-64-keystone": {
+      "maker": "latitude-64",
+      "name": "Keystone",
+      "popularity": "B",
+      "plastics": [
+        "latitude-64-eco-zero",
+        "latitude-64-opto",
+        "latitude-64-retro",
+        "latitude-64-zero-hard",
+        "latitude-64-zero-medium",
+        "latitude-64-zero-pro",
+        "latitude-64-zero-soft"
+      ]
+    },
+    "innova-khan": {
+      "maker": "innova",
+      "name": "Khan",
+      "popularity": "C",
+      "plastics": [
+        "innova-star"
+      ]
+    },
+    "viking-discs-knife": {
+      "maker": "viking-discs",
+      "name": "Knife",
+      "popularity": "B",
+      "plastics": [
+        "viking-discs-armor",
+        "viking-discs-ground",
+        "viking-discs-storm"
+      ]
+    },
+    "elevation-disc-golf-koi": {
+      "maker": "elevation-disc-golf",
+      "name": "Koi",
+      "popularity": "B",
+      "plastics": [
+        "elevation-disc-golf-bendy",
+        "elevation-disc-golf-ecofirm",
+        "elevation-disc-golf-ecoflex",
+        "elevation-disc-golf-ecoflop",
+        "elevation-disc-golf-og"
+      ]
+    },
+    "discraft-kratos": {
+      "maker": "discraft",
+      "name": "Kratos",
+      "popularity": "C",
+      "plastics": [
+        "discraft-big-z",
+        "discraft-crazy-tuff",
+        "discraft-esp",
+        "discraft-jawbreaker",
+        "discraft-jawbreaker-z-flx",
+        "discraft-putter-line",
+        "discraft-putter-line-hard",
+        "discraft-putter-line-soft",
+        "discraft-rubber-blend",
+        "discraft-special-blend",
+        "discraft-z-line"
+      ]
+    },
+    "doomsday-discs-land-mine": {
+      "maker": "doomsday-discs",
+      "name": "Land Mine",
+      "popularity": "B",
+      "plastics": [
+        "doomsday-discs-firm-ration",
+        "doomsday-discs-weapons-grade"
+      ]
+    },
+    "mint-discs-lasso": {
+      "maker": "mint-discs",
+      "name": "Lasso",
+      "popularity": "B",
+      "plastics": [
+        "mint-discs-apex",
+        "mint-discs-eternal",
+        "mint-discs-eternal-flex",
+        "mint-discs-nocturnal",
+        "mint-discs-royal-soft",
+        "mint-discs-sublime"
+      ]
+    },
+    "yikun-ling": {
+      "maker": "yikun",
+      "name": "Ling",
+      "popularity": "C",
+      "plastics": [
+        "yikun-tiger-line"
+      ]
+    },
+    "discmania-link": {
+      "maker": "discmania",
+      "name": "Link",
+      "popularity": "A",
+      "plastics": [
+        "discmania-exo-hard",
+        "discmania-exo-hard-vapor",
+        "discmania-exo-soft",
+        "discmania-lux",
+        "discmania-lux-vapor",
+        "discmania-neo",
+        "discmania-vapor"
+      ]
+    },
+    "discmania-logic": {
+      "maker": "discmania",
+      "name": "Logic",
+      "popularity": "B",
+      "plastics": [
+        "discmania-c-line",
+        "discmania-exo-extra-soft",
+        "discmania-exo-hard",
+        "discmania-exo-soft",
+        "discmania-lux-vapor",
+        "discmania-neo"
+      ]
+    },
+    "discraft-luna": {
+      "maker": "discraft",
+      "name": "Luna",
+      "popularity": "A",
+      "plastics": [
+        "discraft-big-z",
+        "discraft-big-z-jawbreaker",
+        "discraft-crazy-tuff",
+        "discraft-cryztal",
+        "discraft-esp",
+        "discraft-jawbreaker",
+        "discraft-jawbreaker-z-flx",
+        "discraft-putter-line",
+        "discraft-putter-line-hard",
+        "discraft-putter-line-soft",
+        "discraft-putter-line-super-soft",
+        "discraft-rubber-blend",
+        "discraft-special-blend",
+        "discraft-special-blend-z",
+        "discraft-stiff-cryztal",
+        "discraft-super-soft-blend",
+        "discraft-titanium",
+        "discraft-titanium-flx",
+        "discraft-x-line",
+        "discraft-z-flx",
+        "discraft-z-line",
+        "discraft-z-super-flx"
+      ]
+    },
+    "latitude-64-macana": {
+      "maker": "latitude-64",
+      "name": "Macana",
+      "popularity": "B",
+      "plastics": [
+        "latitude-64-retro",
+        "latitude-64-zero-hard",
+        "latitude-64-zero-medium",
+        "latitude-64-zero-soft"
+      ]
+    },
+    "above-ground-level-madrone": {
+      "maker": "above-ground-level",
+      "name": "Madrone",
+      "popularity": "C",
+      "plastics": [
+        "above-ground-level-alpine",
+        "above-ground-level-alpine-hemp",
+        "above-ground-level-woodland",
+        "above-ground-level-woodland-hemp"
+      ]
+    },
+    "gateway-magic": {
+      "maker": "gateway",
+      "name": "Magic",
+      "popularity": "A",
+      "plastics": [
+        "gateway-7s",
+        "gateway-diamond",
+        "gateway-eraser",
+        "gateway-evolution",
+        "gateway-firm",
+        "gateway-hemp-blend",
+        "gateway-hemp-super-soft",
+        "gateway-hemp-super-stupid-soft",
+        "gateway-lightweight",
+        "gateway-lunar",
+        "gateway-lunar-sss",
+        "gateway-money",
+        "gateway-organic",
+        "gateway-organic-ss",
+        "gateway-pure-white",
+        "gateway-soft",
+        "gateway-ssss",
+        "gateway-super-glow-ss",
+        "gateway-super-glow-sss",
+        "gateway-super-soft",
+        "gateway-super-stupid-soft",
+        "gateway-sure-grip"
+      ]
+    },
+    "discraft-magnet": {
+      "maker": "discraft",
+      "name": "Magnet",
+      "popularity": "B",
+      "plastics": [
+        "discraft-big-z",
+        "discraft-crazy-tuff",
+        "discraft-jawbreaker",
+        "discraft-pro-d",
+        "discraft-putter-line",
+        "discraft-putter-line-soft",
+        "discraft-rubber-blend"
+      ]
+    },
+    "westside-discs-maiden": {
+      "maker": "westside-discs",
+      "name": "Maiden",
+      "popularity": "A",
+      "plastics": [
+        "westside-discs-bt-hard",
+        "westside-discs-bt-medium",
+        "westside-discs-bt-soft",
+        "westside-discs-elasto",
+        "westside-discs-origio",
+        "westside-discs-tournament",
+        "westside-discs-tournament-x",
+        "westside-discs-vip",
+        "westside-discs-vip-air",
+        "westside-discs-vip-ice",
+        "westside-discs-vip-x"
+      ]
+    },
+    "above-ground-level-manzanita": {
+      "maker": "above-ground-level",
+      "name": "Manzanita",
+      "popularity": "C",
+      "plastics": [
+        "above-ground-level-alpine",
+        "above-ground-level-alpine-hemp",
+        "above-ground-level-woodland",
+        "above-ground-level-woodland-hemp"
+      ]
+    },
+    "dynamic-discs-marshal": {
+      "maker": "dynamic-discs",
+      "name": "Marshal",
+      "popularity": "B",
+      "plastics": [
+        "dynamic-discs-classic",
+        "dynamic-discs-classic-blend",
+        "dynamic-discs-classic-soft",
+        "dynamic-discs-classic-super-soft",
+        "dynamic-discs-lucid",
+        "dynamic-discs-prime"
+      ]
+    },
+    "birdie-marvel": {
+      "maker": "birdie",
+      "name": "Marvel",
+      "popularity": "B",
+      "plastics": [
+        "birdie-base-blend",
+        "birdie-bodanza-blend",
+        "birdie-infinity",
+        "birdie-premium",
+        "birdie-soft-blend",
+        "birdie-stiff-blend"
+      ]
+    },
+    "latitude-64-mercy": {
+      "maker": "latitude-64",
+      "name": "Mercy",
+      "popularity": "B",
+      "plastics": [
+        "latitude-64-gold-line",
+        "latitude-64-opto",
+        "latitude-64-recycled",
+        "latitude-64-retro",
+        "latitude-64-zero-hard",
+        "latitude-64-zero-medium",
+        "latitude-64-zero-pro",
+        "latitude-64-zero-soft"
+      ]
+    },
+    "yikun-meteor-hammer": {
+      "maker": "yikun",
+      "name": "Meteor Hammer",
+      "popularity": "C",
+      "plastics": [
+        "yikun-tortoise-fruit",
+        "yikun-tortoise-line"
+      ]
+    },
+    "clash-discs-mint": {
+      "maker": "clash-discs",
+      "name": "Mint",
+      "popularity": "B",
+      "plastics": [
+        "clash-discs-hardy",
+        "clash-discs-softy",
+        "clash-discs-steady",
+        "clash-discs-sunny"
+      ]
+    },
+    "innova-mirage": {
+      "maker": "innova",
+      "name": "Mirage",
+      "popularity": "B",
+      "plastics": [
+        "innova-dx",
+        "innova-star"
+      ]
+    },
+    "ev-7-mobius": {
+      "maker": "ev-7",
+      "name": "Mobius",
+      "popularity": "B",
+      "plastics": [
+        "ev-7-og",
+        "ev-7-og-base",
+        "ev-7-og-eco",
+        "ev-7-og-firm",
+        "ev-7-og-medium",
+        "ev-7-og-premium",
+        "ev-7-og-soft"
+      ]
+    },
+    "abc-discs-money-putter": {
+      "maker": "abc-discs",
+      "name": "Money Putter",
+      "popularity": "C",
+      "plastics": [
+        "abc-discs-bronze",
+        "abc-discs-gold"
+      ]
+    },
+    "thought-space-athletics-muse": {
+      "maker": "thought-space-athletics",
+      "name": "Muse",
+      "popularity": "B",
+      "plastics": [
+        "thought-space-athletics-nerve",
+        "thought-space-athletics-nerve-firm"
+      ]
+    },
+    "infinite-discs-myth": {
+      "maker": "infinite-discs",
+      "name": "Myth",
+      "popularity": "A",
+      "plastics": [
+        "infinite-discs-c-blend",
+        "infinite-discs-d-blend",
+        "infinite-discs-n-blend",
+        "infinite-discs-p-blend",
+        "infinite-discs-x-blend"
+      ]
+    },
+    "divergent-discs-narwhal": {
+      "maker": "divergent-discs",
+      "name": "Narwhal",
+      "popularity": "B",
+      "plastics": [
+        "divergent-discs-max-grip",
+        "divergent-discs-maxlife",
+        "divergent-discs-maxvalue"
+      ]
+    },
+    "prodigy-nerf-putter": {
+      "maker": "prodigy",
+      "name": "NERF Putter",
+      "popularity": "C",
+      "plastics": [
+        "prodigy-soft-flight"
+      ]
+    },
+    "mvp-nomad": {
+      "maker": "mvp",
+      "name": "Nomad",
+      "popularity": "B",
+      "plastics": [
+        "mvp-electron",
+        "mvp-electron-firm",
+        "mvp-electron-soft",
+        "mvp-plasma",
+        "mvp-r2-neutron"
+      ]
+    },
+    "discmania-notion": {
+      "maker": "discmania",
+      "name": "Notion",
+      "popularity": "C",
+      "plastics": [
+        "discmania-c-line",
+        "discmania-exo-hard",
+        "discmania-exo-soft"
+      ]
+    },
+    "innova-nova": {
+      "maker": "innova",
+      "name": "Nova",
+      "popularity": "A",
+      "plastics": [
+        "innova-xt",
+        "innova-xt-mix"
+      ]
+    },
+    "divergent-discs-nuno": {
+      "maker": "divergent-discs",
+      "name": "Nuno",
+      "popularity": "B",
+      "plastics": [
+        "divergent-discs-max-grip",
+        "divergent-discs-maxvalue"
+      ]
+    },
+    "mvp-ohm": {
+      "maker": "mvp",
+      "name": "Ohm",
+      "popularity": "B",
+      "plastics": [
+        "mvp-neutron",
+        "mvp-proton-soft"
+      ]
+    },
+    "millennium-omega": {
+      "maker": "millennium",
+      "name": "Omega",
+      "popularity": "B",
+      "plastics": [
+        "millennium-delta-t",
+        "millennium-et",
+        "millennium-quantum",
+        "millennium-sirius",
+        "millennium-standard",
+        "millennium-standard-supersoft"
+      ]
+    },
+    "millennium-omega-big-bead": {
+      "maker": "millennium",
+      "name": "Omega Big Bead",
+      "popularity": "C",
+      "plastics": [
+        "millennium-et",
+        "millennium-sirius",
+        "millennium-standard-supersoft"
+      ]
+    },
+    "millennium-omega4": {
+      "maker": "millennium",
+      "name": "Omega4",
+      "popularity": "B",
+      "plastics": [
+        "millennium-delta-t",
+        "millennium-et",
+        "millennium-quantum",
+        "millennium-standard-soft"
+      ]
+    },
+    "prodiscus-origo": {
+      "maker": "prodiscus",
+      "name": "Origo",
+      "popularity": "C",
+      "plastics": [
+        "prodiscus-basic",
+        "prodiscus-premium",
+        "prodiscus-ultrium"
+      ]
+    },
+    "trash-panda-outer-core": {
+      "maker": "trash-panda",
+      "name": "Outer Core",
+      "popularity": "C",
+      "plastics": [
+        "trash-panda-baseline",
+        "trash-panda-premium"
+      ]
+    },
+    "prodigy-p-model-os": {
+      "maker": "prodigy",
+      "name": "P Model OS",
+      "popularity": "C",
+      "plastics": [
+        "prodigy-proflex"
+      ]
+    },
+    "prodigy-p-model-s": {
+      "maker": "prodigy",
+      "name": "P Model S",
+      "popularity": "B",
+      "plastics": [
+        "prodigy-300",
+        "prodigy-300-ultra-soft",
+        "prodigy-basegrip",
+        "prodigy-duraflex",
+        "prodigy-proflex"
+      ]
+    },
+    "prodigy-p-model-us-rook": {
+      "maker": "prodigy",
+      "name": "P Model US (Rook)",
+      "popularity": "B",
+      "plastics": [
+        "prodigy-300-soft",
+        "prodigy-basegrip",
+        "prodigy-duraflex",
+        "prodigy-proflex"
+      ]
+    },
+    "discmania-p1": {
+      "maker": "discmania",
+      "name": "P1",
+      "popularity": "B",
+      "plastics": [
+        "discmania-c-line",
+        "discmania-d-line-flex-1",
+        "discmania-d-line-flex-2",
+        "discmania-d-line-flex-3",
+        "discmania-p-line-flex-1",
+        "discmania-p-line-flex-2",
+        "discmania-p-line-flex-3",
+        "discmania-p-line-soft",
+        "discmania-s-line"
+      ]
+    },
+    "discmania-p1x": {
+      "maker": "discmania",
+      "name": "P1x",
+      "popularity": "B",
+      "plastics": [
+        "discmania-d-line-flex-2",
+        "discmania-g-line",
+        "discmania-p-line-flex-2",
+        "discmania-p-line-flex-3",
+        "discmania-p-line-stiff",
+        "discmania-s-line",
+        "discmania-x-line"
+      ]
+    },
+    "discmania-p2": {
+      "maker": "discmania",
+      "name": "P2",
+      "popularity": "A",
+      "plastics": [
+        "discmania-c-line",
+        "discmania-d-line",
+        "discmania-d-line-flex-1",
+        "discmania-d-line-flex-2",
+        "discmania-d-line-flex-3",
+        "discmania-g-line",
+        "discmania-p-line",
+        "discmania-p-line-flex-1",
+        "discmania-p-line-flex-2",
+        "discmania-p-line-flex-3",
+        "discmania-p-line-soft",
+        "discmania-p-line-stiff",
+        "discmania-s-line",
+        "discmania-x-line"
+      ]
+    },
+    "discmania-p2x": {
+      "maker": "discmania",
+      "name": "P2x",
+      "popularity": "C",
+      "plastics": [
+        "discmania-c-line",
+        "discmania-d-line-flex-2",
+        "discmania-d-line-flex-3",
+        "discmania-p-line-flex-3",
+        "discmania-q-line"
+      ]
+    },
+    "discmania-p3x": {
+      "maker": "discmania",
+      "name": "P3x",
+      "popularity": "B",
+      "plastics": [
+        "discmania-c-line",
+        "discmania-d-line-flex-2",
+        "discmania-p-line-flex-1",
+        "discmania-s-line"
+      ]
+    },
+    "prodigy-pa-1": {
+      "maker": "prodigy",
+      "name": "PA-1",
+      "popularity": "B",
+      "plastics": [
+        "prodigy-200",
+        "prodigy-300",
+        "prodigy-300-soft",
+        "prodigy-300-ultra-soft",
+        "prodigy-350",
+        "prodigy-350g",
+        "prodigy-400",
+        "prodigy-400g",
+        "prodigy-500",
+        "prodigy-500-ultra-soft",
+        "prodigy-750",
+        "prodigy-750g"
+      ]
+    },
+    "prodigy-pa-2": {
+      "maker": "prodigy",
+      "name": "PA-2",
+      "popularity": "B",
+      "plastics": [
+        "prodigy-200",
+        "prodigy-300",
+        "prodigy-300-firm",
+        "prodigy-300-soft",
+        "prodigy-350",
+        "prodigy-350g",
+        "prodigy-400",
+        "prodigy-400g",
+        "prodigy-500",
+        "prodigy-750",
+        "prodigy-prodigy-glow"
+      ]
+    },
+    "prodigy-pa-3": {
+      "maker": "prodigy",
+      "name": "PA-3",
+      "popularity": "A",
+      "plastics": [
+        "prodigy-200",
+        "prodigy-300",
+        "prodigy-300-firm",
+        "prodigy-300-soft",
+        "prodigy-300-ultra-soft",
+        "prodigy-350",
+        "prodigy-350g",
+        "prodigy-400",
+        "prodigy-400g",
+        "prodigy-500",
+        "prodigy-750",
+        "prodigy-astral",
+        "prodigy-prodigy-glow",
+        "prodigy-reblend"
+      ]
+    },
+    "prodigy-pa-4": {
+      "maker": "prodigy",
+      "name": "PA-4",
+      "popularity": "B",
+      "plastics": [
+        "prodigy-200",
+        "prodigy-300",
+        "prodigy-300-soft",
+        "prodigy-350",
+        "prodigy-350g",
+        "prodigy-400",
+        "prodigy-400-ultra-soft",
+        "prodigy-400g",
+        "prodigy-500",
+        "prodigy-750"
+      ]
+    },
+    "prodigy-pa-5": {
+      "maker": "prodigy",
+      "name": "PA-5",
+      "popularity": "B",
+      "plastics": [
+        "prodigy-100",
+        "prodigy-200",
+        "prodigy-300",
+        "prodigy-300-firm",
+        "prodigy-300-soft",
+        "prodigy-300-ultra-soft",
+        "prodigy-350g",
+        "prodigy-400",
+        "prodigy-400-ultra-soft",
+        "prodigy-500",
+        "prodigy-750",
+        "prodigy-astral",
+        "prodigy-reblend"
+      ]
+    },
+    "finish-line-discs-pace": {
+      "maker": "finish-line-discs",
+      "name": "Pace",
+      "popularity": "C",
+      "plastics": [
+        "finish-line-discs-forged"
+      ]
+    },
+    "streamline-parachute": {
+      "maker": "streamline",
+      "name": "Parachute",
+      "popularity": "C",
+      "plastics": [
+        "streamline-eclipse-2-0-glow-proton",
+        "streamline-neutron",
+        "streamline-neutron-soft",
+        "streamline-proton",
+        "streamline-proton-soft"
+      ]
+    },
+    "mvp-particle": {
+      "maker": "mvp",
+      "name": "Particle",
+      "popularity": "B",
+      "plastics": [
+        "mvp-electron-soft",
+        "mvp-neutron",
+        "mvp-neutron-soft"
+      ]
+    },
+    "latitude-64-peak": {
+      "maker": "latitude-64",
+      "name": "Peak",
+      "popularity": "C",
+      "plastics": [
+        "latitude-64-project-chaingrip",
+        "latitude-64-royal-clear",
+        "latitude-64-royal-grand",
+        "latitude-64-royal-sense",
+        "latitude-64-zero-medium",
+        "latitude-64-zero-pro",
+        "latitude-64-zero-soft",
+        "latitude-64-zero-supersoft"
+      ]
+    },
+    "lone-star-discs-penny-putter": {
+      "maker": "lone-star-discs",
+      "name": "Penny Putter",
+      "popularity": "B",
+      "plastics": [
+        "lone-star-discs-alpha",
+        "lone-star-discs-bravo",
+        "lone-star-discs-delta-1",
+        "lone-star-discs-delta-2",
+        "lone-star-discs-founder-s",
+        "lone-star-discs-lima",
+        "lone-star-discs-victor-1",
+        "lone-star-discs-victor-2"
+      ]
+    },
+    "ev-7-penrose": {
+      "maker": "ev-7",
+      "name": "Penrose",
+      "popularity": "B",
+      "plastics": [
+        "ev-7-og",
+        "ev-7-og-base",
+        "ev-7-og-eco",
+        "ev-7-og-firm",
+        "ev-7-og-medium",
+        "ev-7-og-premium",
+        "ev-7-og-soft"
+      ]
+    },
+    "ev-7-phi": {
+      "maker": "ev-7",
+      "name": "Phi",
+      "popularity": "C",
+      "plastics": [
+        "ev-7-og",
+        "ev-7-og-base",
+        "ev-7-og-eco",
+        "ev-7-og-firm",
+        "ev-7-og-medium",
+        "ev-7-og-premium",
+        "ev-7-og-soft"
+      ]
+    },
+    "mint-discs-pickle": {
+      "maker": "mint-discs",
+      "name": "Pickle",
+      "popularity": "C",
+      "plastics": [
+        "mint-discs-apex",
+        "mint-discs-elixir",
+        "mint-discs-eternal-mega-soft",
+        "mint-discs-nocturnal",
+        "mint-discs-royal-firm",
+        "mint-discs-royal-medium",
+        "mint-discs-royal-soft"
+      ]
+    },
+    "innova-pig": {
+      "maker": "innova",
+      "name": "Pig",
+      "popularity": "A",
+      "plastics": [
+        "innova-blizzard",
+        "innova-champion",
+        "innova-champion-gummy",
+        "innova-halo-nexus",
+        "innova-kc-pro",
+        "innova-pro",
+        "innova-r-pro",
+        "innova-soft-pro",
+        "innova-star",
+        "innova-xt"
+      ]
+    },
+    "goliath-discs-pillar": {
+      "maker": "goliath-discs",
+      "name": "Pillar",
+      "popularity": "B",
+      "plastics": [
+        "goliath-discs-diamond",
+        "goliath-discs-gloasis",
+        "goliath-discs-nxt",
+        "goliath-discs-oasis",
+        "goliath-discs-ot"
+      ]
+    },
+    "streamline-pilot": {
+      "maker": "streamline",
+      "name": "Pilot",
+      "popularity": "A",
+      "plastics": [
+        "streamline-eclipse-1-0",
+        "streamline-electron",
+        "streamline-electron-firm",
+        "streamline-electron-soft",
+        "streamline-neutron",
+        "streamline-plasma",
+        "streamline-proton"
+      ]
+    },
+    "axiom-pitch": {
+      "maker": "axiom",
+      "name": "Pitch",
+      "popularity": "C",
+      "plastics": [
+        "axiom-neutron",
+        "axiom-neutron-soft",
+        "axiom-plasma-soft",
+        "axiom-proton-soft",
+        "axiom-r2-neutron",
+        "axiom-total-eclipse-glow-proton"
+      ]
+    },
+    "prodigy-pivot": {
+      "maker": "prodigy",
+      "name": "Pivot",
+      "popularity": "C",
+      "plastics": [
+        "prodigy-400",
+        "prodigy-basegrip"
+      ]
+    },
+    "axiom-pixel": {
+      "maker": "axiom",
+      "name": "Pixel",
+      "popularity": "B",
+      "plastics": [
+        "axiom-eclipse-1-0",
+        "axiom-electron",
+        "axiom-electron-firm",
+        "axiom-electron-soft"
+      ]
+    },
+    "thought-space-athletics-pneuma": {
+      "maker": "thought-space-athletics",
+      "name": "Pneuma",
+      "popularity": "C",
+      "plastics": [
+        "thought-space-athletics-nerve",
+        "thought-space-athletics-nerve-firm"
+      ]
+    },
+    "daredevil-discs-polar-bear": {
+      "maker": "daredevil-discs",
+      "name": "Polar Bear",
+      "popularity": "C",
+      "plastics": [
+        "daredevil-discs-grip-performance"
+      ]
+    },
+    "innova-polecat": {
+      "maker": "innova",
+      "name": "Polecat",
+      "popularity": "B",
+      "plastics": [
+        "innova-champion",
+        "innova-dx",
+        "innova-gstar",
+        "innova-halo-star",
+        "innova-r-pro",
+        "innova-soft-pro",
+        "innova-star",
+        "innova-xt"
+      ]
+    },
+    "above-ground-level-ponderosa": {
+      "maker": "above-ground-level",
+      "name": "Ponderosa",
+      "popularity": "C",
+      "plastics": [
+        "above-ground-level-woodland",
+        "above-ground-level-woodland-hemp",
+        "above-ground-level-woodland-soft"
+      ]
+    },
+    "clash-discs-popcorn": {
+      "maker": "clash-discs",
+      "name": "Popcorn",
+      "popularity": "B",
+      "plastics": [
+        "clash-discs-hardy",
+        "clash-discs-softy",
+        "clash-discs-steady",
+        "clash-discs-sunny",
+        "clash-discs-tone"
+      ]
+    },
+    "thought-space-athletics-praxis": {
+      "maker": "thought-space-athletics",
+      "name": "Praxis",
+      "popularity": "B",
+      "plastics": [
+        "thought-space-athletics-aura",
+        "thought-space-athletics-aura-soft",
+        "thought-space-athletics-ethereal",
+        "thought-space-athletics-ethos",
+        "thought-space-athletics-ethos-soft",
+        "thought-space-athletics-glow",
+        "thought-space-athletics-nerve"
+      ]
+    },
+    "lone-star-discs-prickly-pear": {
+      "maker": "lone-star-discs",
+      "name": "Prickly Pear",
+      "popularity": "C",
+      "plastics": [
+        "lone-star-discs-alpha",
+        "lone-star-discs-bravo",
+        "lone-star-discs-lima"
+      ]
+    },
+    "mint-discs-profit": {
+      "maker": "mint-discs",
+      "name": "Profit",
+      "popularity": "B",
+      "plastics": [
+        "mint-discs-nocturnal",
+        "mint-discs-royal-medium",
+        "mint-discs-royal-soft",
+        "mint-discs-sublime"
+      ]
+    },
+    "legacy-prowler": {
+      "maker": "legacy",
+      "name": "Prowler",
+      "popularity": "B",
+      "plastics": [
+        "legacy-gravity",
+        "legacy-icon",
+        "legacy-legend",
+        "legacy-protege",
+        "legacy-sparkle"
+      ]
+    },
+    "doomsday-discs-proximity-mine": {
+      "maker": "doomsday-discs",
+      "name": "Proximity Mine",
+      "popularity": "C",
+      "plastics": [
+        "doomsday-discs-clandestine",
+        "doomsday-discs-survival"
+      ]
+    },
+    "axiom-proxy": {
+      "maker": "axiom",
+      "name": "Proxy",
+      "popularity": "A",
+      "plastics": [
+        "axiom-eclipse-2-0-glow-proton",
+        "axiom-eclipse-2-0-soft",
+        "axiom-electron",
+        "axiom-electron-firm",
+        "axiom-electron-soft",
+        "axiom-fission",
+        "axiom-neutron",
+        "axiom-neutron-soft",
+        "axiom-plasma",
+        "axiom-plasma-soft",
+        "axiom-proton",
+        "axiom-proton-soft",
+        "axiom-total-eclipse-glow-proton"
+      ]
+    },
+    "latitude-64-pure": {
+      "maker": "latitude-64",
+      "name": "Pure",
+      "popularity": "A",
+      "plastics": [
+        "latitude-64-eco-zero",
+        "latitude-64-gold-line",
+        "latitude-64-gold-x",
+        "latitude-64-grip-line",
+        "latitude-64-hybrid",
+        "latitude-64-opto",
+        "latitude-64-opto-air",
+        "latitude-64-opto-ice",
+        "latitude-64-opto-x",
+        "latitude-64-project-chaingrip",
+        "latitude-64-project-grip",
+        "latitude-64-recycled",
+        "latitude-64-retro",
+        "latitude-64-zero-gravity",
+        "latitude-64-zero-hard",
+        "latitude-64-zero-medium",
+        "latitude-64-zero-megasoft",
+        "latitude-64-zero-pro",
+        "latitude-64-zero-soft",
+        "latitude-64-zero-supersoft"
+      ]
+    },
+    "discraft-putt-r": {
+      "maker": "discraft",
+      "name": "Putt'r",
+      "popularity": "C",
+      "plastics": [
+        "discraft-rubber-blend",
+        "discraft-x-soft",
+        "discraft-z-flx"
+      ]
+    },
+    "prodigy-px-3": {
+      "maker": "prodigy",
+      "name": "PX-3",
+      "popularity": "C",
+      "plastics": [
+        "prodigy-300",
+        "prodigy-300-firm",
+        "prodigy-300-soft",
+        "prodigy-350g",
+        "prodigy-400",
+        "prodigy-500",
+        "prodigy-750"
+      ]
+    },
+    "storm-disc-golf-radar": {
+      "maker": "storm-disc-golf",
+      "name": "Radar",
+      "popularity": "C",
+      "plastics": [
+        "storm-disc-golf-category-1",
+        "storm-disc-golf-category-1-firm",
+        "storm-disc-golf-category-1-hemp",
+        "storm-disc-golf-category-1-medium",
+        "storm-disc-golf-category-1-soft",
+        "storm-disc-golf-category-2",
+        "storm-disc-golf-category-3",
+        "storm-disc-golf-category-3-hemp"
+      ]
+    },
+    "discmania-rainmaker": {
+      "maker": "discmania",
+      "name": "Rainmaker",
+      "popularity": "B",
+      "plastics": [
+        "discmania-d-line-flex-1",
+        "discmania-d-line-flex-3",
+        "discmania-p-line-flex-2"
+      ]
+    },
+    "streamline-range": {
+      "maker": "streamline",
+      "name": "Range",
+      "popularity": "B",
+      "plastics": [
+        "streamline-eclipse-1-0",
+        "streamline-neutron",
+        "streamline-neutron-soft",
+        "streamline-proton-soft"
+      ]
+    },
+    "discraft-rattler": {
+      "maker": "discraft",
+      "name": "Rattler",
+      "popularity": "B",
+      "plastics": [
+        "discraft-cryztal",
+        "discraft-esp",
+        "discraft-jawbreaker",
+        "discraft-pro-d"
+      ]
+    },
+    "infinite-discs-raze": {
+      "maker": "infinite-discs",
+      "name": "Raze",
+      "popularity": "B",
+      "plastics": [
+        "infinite-discs-c-blend",
+        "infinite-discs-i-blend",
+        "infinite-discs-r-blend"
+      ]
+    },
+    "legacy-rebel": {
+      "maker": "legacy",
+      "name": "Rebel",
+      "popularity": "C",
+      "plastics": [
+        "legacy-icon",
+        "legacy-protege"
+      ]
+    },
+    "dga-reef": {
+      "maker": "dga",
+      "name": "Reef",
+      "popularity": "C",
+      "plastics": [
+        "dga-d-line",
+        "dga-sp-line"
+      ]
+    },
+    "kastaplast-reko": {
+      "maker": "kastaplast",
+      "name": "Reko",
+      "popularity": "A",
+      "plastics": [
+        "kastaplast-k1",
+        "kastaplast-k1-grind",
+        "kastaplast-k1-hard",
+        "kastaplast-k1-soft",
+        "kastaplast-k3",
+        "kastaplast-k3-hard"
+      ]
+    },
+    "kastaplast-reko-x": {
+      "maker": "kastaplast",
+      "name": "Reko X",
+      "popularity": "B",
+      "plastics": [
+        "kastaplast-k1",
+        "kastaplast-k1-hard",
+        "kastaplast-k3",
+        "kastaplast-k3-hard"
+      ]
+    },
+    "innova-rhyno": {
+      "maker": "innova",
+      "name": "Rhyno",
+      "popularity": "A",
+      "plastics": [
+        "innova-champion",
+        "innova-champion-gummy",
+        "innova-dx",
+        "innova-gstar",
+        "innova-halo-star",
+        "innova-pro",
+        "innova-r-pro",
+        "innova-shimmer-star",
+        "innova-soft-pro",
+        "innova-star",
+        "innova-xt"
+      ]
+    },
+    "innova-rhynox": {
+      "maker": "innova",
+      "name": "RhynoX",
+      "popularity": "B",
+      "plastics": [
+        "innova-dx",
+        "innova-r-pro",
+        "innova-xt"
+      ]
+    },
+    "discraft-ringer": {
+      "maker": "discraft",
+      "name": "Ringer",
+      "popularity": "B",
+      "plastics": [
+        "discraft-big-z",
+        "discraft-cryztal",
+        "discraft-cryztal-flx",
+        "discraft-esp",
+        "discraft-pro-d",
+        "discraft-putter-line",
+        "discraft-putter-line-soft",
+        "discraft-x-soft",
+        "discraft-z-line"
+      ]
+    },
+    "discraft-ringer-gt": {
+      "maker": "discraft",
+      "name": "Ringer GT",
+      "popularity": "B",
+      "plastics": [
+        "discraft-esp",
+        "discraft-jawbreaker",
+        "discraft-putter-line-soft",
+        "discraft-rubber-blend",
+        "discraft-x-soft",
+        "discraft-z-flx",
+        "discraft-z-line"
+      ]
+    },
+    "discraft-roach": {
+      "maker": "discraft",
+      "name": "Roach",
+      "popularity": "A",
+      "plastics": [
+        "discraft-big-z",
+        "discraft-cryztal",
+        "discraft-cryztal-flx",
+        "discraft-esp",
+        "discraft-jawbreaker",
+        "discraft-pro-d",
+        "discraft-putter-line",
+        "discraft-putter-line-soft",
+        "discraft-rubber-blend",
+        "discraft-special-blend",
+        "discraft-special-blend-z",
+        "discraft-titanium",
+        "discraft-x-soft",
+        "discraft-z-flx",
+        "discraft-z-line"
+      ]
+    },
+    "discraft-roost": {
+      "maker": "discraft",
+      "name": "Roost",
+      "popularity": "C",
+      "plastics": [
+        "discraft-crazy-tuff",
+        "discraft-putter-line",
+        "discraft-putter-line-soft"
+      ]
+    },
+    "doomsday-discs-rot": {
+      "maker": "doomsday-discs",
+      "name": "Rot",
+      "popularity": "C",
+      "plastics": [
+        "doomsday-discs-isolation",
+        "doomsday-discs-ration",
+        "doomsday-discs-shockwave",
+        "doomsday-discs-soft-ration",
+        "doomsday-discs-survival"
+      ]
+    },
+    "latitude-64-ruby": {
+      "maker": "latitude-64",
+      "name": "Ruby",
+      "popularity": "B",
+      "plastics": [
+        "latitude-64-opto",
+        "latitude-64-retro",
+        "latitude-64-zero-medium",
+        "latitude-64-zero-soft"
+      ]
+    },
+    "infinite-discs-ruin": {
+      "maker": "infinite-discs",
+      "name": "Ruin",
+      "popularity": "A",
+      "plastics": [
+        "infinite-discs-c-blend",
+        "infinite-discs-i-blend"
+      ]
+    },
+    "viking-discs-rune": {
+      "maker": "viking-discs",
+      "name": "Rune",
+      "popularity": "A",
+      "plastics": [
+        "viking-discs-armor",
+        "viking-discs-fire",
+        "viking-discs-ground",
+        "viking-discs-storm",
+        "viking-discs-warpaint"
+      ]
+    },
+    "rpm-discs-ruru": {
+      "maker": "rpm-discs",
+      "name": "Ruru",
+      "popularity": "B",
+      "plastics": [
+        "rpm-discs-atomic",
+        "rpm-discs-cosmic",
+        "rpm-discs-glow",
+        "rpm-discs-magma",
+        "rpm-discs-magma-hard",
+        "rpm-discs-magma-soft",
+        "rpm-discs-platinum-series",
+        "rpm-discs-strata"
+      ]
+    },
+    "latitude-64-sarek": {
+      "maker": "latitude-64",
+      "name": "Sarek",
+      "popularity": "B",
+      "plastics": [
+        "latitude-64-opto",
+        "latitude-64-opto-g"
+      ]
+    },
+    "latitude-64-savior": {
+      "maker": "latitude-64",
+      "name": "Savior",
+      "popularity": "B",
+      "plastics": [
+        "latitude-64-royal-clear",
+        "latitude-64-royal-grand",
+        "latitude-64-royal-sense"
+      ]
+    },
+    "reptilian-disc-golf-scale": {
+      "maker": "reptilian-disc-golf",
+      "name": "Scale",
+      "popularity": "B",
+      "plastics": [
+        "reptilian-disc-golf-chalkpit",
+        "reptilian-disc-golf-fossil",
+        "reptilian-disc-golf-fossil-fuel",
+        "reptilian-disc-golf-organic-blend",
+        "reptilian-disc-golf-rdg-armor",
+        "reptilian-disc-golf-tarpit"
+      ]
+    },
+    "infinite-discs-scarab": {
+      "maker": "infinite-discs",
+      "name": "Scarab",
+      "popularity": "B",
+      "plastics": [
+        "infinite-discs-d-blend",
+        "infinite-discs-i-blend",
+        "infinite-discs-x-blend"
+      ]
+    },
+    "wild-discs-sea-otter": {
+      "maker": "wild-discs",
+      "name": "Sea Otter",
+      "popularity": "C",
+      "plastics": [
+        "wild-discs-landslide",
+        "wild-discs-lava"
+      ]
+    },
+    "discmania-sensei": {
+      "maker": "discmania",
+      "name": "Sensei",
+      "popularity": "B",
+      "plastics": [
+        "discmania-active-baseline",
+        "discmania-active-baseline-soft",
+        "discmania-active-premium"
+      ]
+    },
+    "reptilian-disc-golf-serpent": {
+      "maker": "reptilian-disc-golf",
+      "name": "Serpent",
+      "popularity": "B",
+      "plastics": [
+        "reptilian-disc-golf-chalkpit",
+        "reptilian-disc-golf-fossil",
+        "reptilian-disc-golf-fossil-fuel",
+        "reptilian-disc-golf-rdg-armor",
+        "reptilian-disc-golf-tarpit"
+      ]
+    },
+    "crosslap-shadowplay": {
+      "maker": "crosslap",
+      "name": "Shadowplay",
+      "popularity": "C",
+      "plastics": [
+        "crosslap-advanced",
+        "crosslap-maximum",
+        "crosslap-platinum"
+      ]
+    },
+    "gateway-shaman": {
+      "maker": "gateway",
+      "name": "Shaman",
+      "popularity": "B",
+      "plastics": [
+        "gateway-diamond",
+        "gateway-diamond-hemp",
+        "gateway-hyper-diamond",
+        "gateway-nxt",
+        "gateway-nxt-g",
+        "gateway-organic",
+        "gateway-platinum",
+        "gateway-soft",
+        "gateway-ssss",
+        "gateway-super-glow-firm",
+        "gateway-super-glow-ss",
+        "gateway-super-soft",
+        "gateway-super-stupid-soft",
+        "gateway-sure-grip"
+      ]
+    },
+    "westside-discs-shield": {
+      "maker": "westside-discs",
+      "name": "Shield",
+      "popularity": "A",
+      "plastics": [
+        "westside-discs-bt-hard",
+        "westside-discs-bt-medium",
+        "westside-discs-bt-megasoft",
+        "westside-discs-bt-soft",
+        "westside-discs-tournament",
+        "westside-discs-vip"
+      ]
+    },
+    "discmania-shogun": {
+      "maker": "discmania",
+      "name": "Shogun",
+      "popularity": "C",
+      "plastics": [
+        "discmania-active-baseline",
+        "discmania-active-premium"
+      ]
+    },
+    "latitude-64-sinus": {
+      "maker": "latitude-64",
+      "name": "Sinus",
+      "popularity": "B",
+      "plastics": [
+        "latitude-64-opto",
+        "latitude-64-zero-hard",
+        "latitude-64-zero-medium",
+        "latitude-64-zero-soft",
+        "latitude-64-zero-supersoft"
+      ]
+    },
+    "dynamic-discs-slammer": {
+      "maker": "dynamic-discs",
+      "name": "Slammer",
+      "popularity": "B",
+      "plastics": [
+        "dynamic-discs-classic",
+        "dynamic-discs-classic-blend",
+        "dynamic-discs-classic-soft",
+        "dynamic-discs-classic-super-soft",
+        "dynamic-discs-classic-supreme",
+        "dynamic-discs-fuzion",
+        "dynamic-discs-lucid",
+        "dynamic-discs-lucid-ice",
+        "dynamic-discs-lucid-x",
+        "dynamic-discs-prime"
+      ]
+    },
+    "discraft-sled": {
+      "maker": "discraft",
+      "name": "Sled",
+      "popularity": "C",
+      "plastics": [
+        "discraft-big-z",
+        "discraft-cryztal-flx",
+        "discraft-ct-jawbreaker",
+        "discraft-esp",
+        "discraft-esp-super-flx",
+        "discraft-special-blend",
+        "discraft-z-line"
+      ]
+    },
+    "dynamic-discs-sockibomb-slammer": {
+      "maker": "dynamic-discs",
+      "name": "Sockibomb Slammer",
+      "popularity": "B",
+      "plastics": [
+        "dynamic-discs-classic-blend",
+        "dynamic-discs-classic-supreme",
+        "dynamic-discs-fuzion-ice",
+        "dynamic-discs-lucid-ice",
+        "dynamic-discs-lucid-x"
+      ]
+    },
+    "dga-sonar": {
+      "maker": "dga",
+      "name": "Sonar",
+      "popularity": "C",
+      "plastics": [
+        "dga-atmos",
+        "dga-d-line",
+        "dga-d-line-stone"
+      ]
+    },
+    "innova-sonic": {
+      "maker": "innova",
+      "name": "Sonic",
+      "popularity": "B",
+      "plastics": [
+        "innova-dx",
+        "innova-halo-star",
+        "innova-star",
+        "innova-xt"
+      ]
+    },
+    "disctroyer-sparrow": {
+      "maker": "disctroyer",
+      "name": "Sparrow",
+      "popularity": "C",
+      "plastics": [
+        "disctroyer-a-medium",
+        "disctroyer-a-soft",
+        "disctroyer-b-soft"
+      ]
+    },
+    "prodiscus-sparta": {
+      "maker": "prodiscus",
+      "name": "Sparta",
+      "popularity": "B",
+      "plastics": [
+        "prodiscus-basic",
+        "prodiscus-basic-hard",
+        "prodiscus-premium",
+        "prodiscus-ultrium"
+      ]
+    },
+    "latitude-64-spike": {
+      "maker": "latitude-64",
+      "name": "Spike",
+      "popularity": "B",
+      "plastics": [
+        "latitude-64-recycled",
+        "latitude-64-zero-hard",
+        "latitude-64-zero-medium",
+        "latitude-64-zero-soft"
+      ]
+    },
+    "mvp-spin": {
+      "maker": "mvp",
+      "name": "Spin",
+      "popularity": "B",
+      "plastics": [
+        "mvp-electron",
+        "mvp-neutron",
+        "mvp-proton",
+        "mvp-r2-neutron"
+      ]
+    },
+    "discmania-spore": {
+      "maker": "discmania",
+      "name": "Spore",
+      "popularity": "C",
+      "plastics": [
+        "discmania-c-line",
+        "discmania-neo",
+        "discmania-neo-soft"
+      ]
+    },
+    "streamline-stabilizer": {
+      "maker": "streamline",
+      "name": "Stabilizer",
+      "popularity": "B",
+      "plastics": [
+        "streamline-eclipse-1-0",
+        "streamline-electron",
+        "streamline-electron-firm",
+        "streamline-electron-soft",
+        "streamline-neutron"
+      ]
+    },
+    "mvp-stasis": {
+      "maker": "mvp",
+      "name": "Stasis",
+      "popularity": "C",
+      "plastics": [
+        "mvp-neutron"
+      ]
+    },
+    "dga-steady": {
+      "maker": "dga",
+      "name": "Steady",
+      "popularity": "B",
+      "plastics": [
+        "dga-d-line",
+        "dga-d-line-stone",
+        "dga-midnight-glow",
+        "dga-proline-flex",
+        "dga-proseries",
+        "dga-stone-line"
+      ]
+    },
+    "dga-steady-bl": {
+      "maker": "dga",
+      "name": "Steady BL",
+      "popularity": "C",
+      "plastics": [
+        "dga-d-line",
+        "dga-d-line-stone",
+        "dga-proline-flex"
+      ]
+    },
+    "kastaplast-sten": {
+      "maker": "kastaplast",
+      "name": "Sten",
+      "popularity": "C",
+      "plastics": [
+        "kastaplast-k1",
+        "kastaplast-k1-soft",
+        "kastaplast-k4"
+      ]
+    },
+    "innova-stud": {
+      "maker": "innova",
+      "name": "Stud",
+      "popularity": "B",
+      "plastics": [
+        "innova-champion",
+        "innova-dx",
+        "innova-star",
+        "innova-xt"
+      ]
+    },
+    "legacy-sumo": {
+      "maker": "legacy",
+      "name": "Sumo",
+      "popularity": "C",
+      "plastics": [
+        "legacy-gravity",
+        "legacy-icon",
+        "legacy-pinnacle",
+        "legacy-protege"
+      ]
+    },
+    "dga-surf": {
+      "maker": "dga",
+      "name": "Surf",
+      "popularity": "C",
+      "plastics": [
+        "dga-atmos",
+        "dga-d-line",
+        "dga-d-line-stone",
+        "dga-special-blend"
+      ]
+    },
+    "westside-discs-swan-1-reborn": {
+      "maker": "westside-discs",
+      "name": "Swan 1 Reborn",
+      "popularity": "B",
+      "plastics": [
+        "westside-discs-bt-hard",
+        "westside-discs-bt-medium",
+        "westside-discs-bt-megasoft",
+        "westside-discs-bt-soft",
+        "westside-discs-origio",
+        "westside-discs-vip"
+      ]
+    },
+    "westside-discs-swan-2": {
+      "maker": "westside-discs",
+      "name": "Swan 2",
+      "popularity": "B",
+      "plastics": [
+        "westside-discs-bt-hard",
+        "westside-discs-bt-light",
+        "westside-discs-bt-medium",
+        "westside-discs-bt-megasoft",
+        "westside-discs-bt-soft",
+        "westside-discs-origio",
+        "westside-discs-vip"
+      ]
+    },
+    "innova-sync": {
+      "maker": "innova",
+      "name": "Sync",
+      "popularity": "C",
+      "plastics": [
+        "innova-dx",
+        "innova-r-pro",
+        "innova-star"
+      ]
+    },
+    "discmania-tactic": {
+      "maker": "discmania",
+      "name": "Tactic",
+      "popularity": "A",
+      "plastics": [
+        "discmania-exo-extra-soft-vapor",
+        "discmania-exo-hard",
+        "discmania-exo-soft",
+        "discmania-meta",
+        "discmania-neo",
+        "discmania-vapor"
+      ]
+    },
+    "rpm-discs-takapu": {
+      "maker": "rpm-discs",
+      "name": "Takapu",
+      "popularity": "B",
+      "plastics": [
+        "rpm-discs-atomic",
+        "rpm-discs-cosmic",
+        "rpm-discs-glow",
+        "rpm-discs-magma",
+        "rpm-discs-magma-hard",
+        "rpm-discs-magma-soft",
+        "rpm-discs-strata"
+      ]
+    },
+    "hyzer-bomb-tank": {
+      "maker": "hyzer-bomb",
+      "name": "Tank",
+      "popularity": "B",
+      "plastics": [
+        "hyzer-bomb-base",
+        "hyzer-bomb-base-hard",
+        "hyzer-bomb-base-soft",
+        "hyzer-bomb-recon"
+      ]
+    },
+    "ev-7-telos": {
+      "maker": "ev-7",
+      "name": "Telos",
+      "popularity": "C",
+      "plastics": [
+        "ev-7-og",
+        "ev-7-og-base",
+        "ev-7-og-eco",
+        "ev-7-og-firm",
+        "ev-7-og-medium",
+        "ev-7-og-premium",
+        "ev-7-og-soft"
+      ]
+    },
+    "thought-space-athletics-temple": {
+      "maker": "thought-space-athletics",
+      "name": "Temple",
+      "popularity": "B",
+      "plastics": [
+        "thought-space-athletics-nerve",
+        "thought-space-athletics-nerve-pro"
+      ]
+    },
+    "axiom-tempo": {
+      "maker": "axiom",
+      "name": "Tempo",
+      "popularity": "B",
+      "plastics": [
+        "axiom-eclipse-2-0-glow-proton",
+        "axiom-electron",
+        "axiom-electron-firm",
+        "axiom-electron-soft",
+        "axiom-neutron",
+        "axiom-neutron-soft",
+        "axiom-proton",
+        "axiom-proton-soft"
+      ]
+    },
+    "infinite-discs-tomb": {
+      "maker": "infinite-discs",
+      "name": "Tomb",
+      "popularity": "A",
+      "plastics": [
+        "infinite-discs-c-blend",
+        "infinite-discs-concrete",
+        "infinite-discs-d-blend",
+        "infinite-discs-g-blend",
+        "infinite-discs-gummy-c-blend",
+        "infinite-discs-halo-c-blend",
+        "infinite-discs-halo-s-blend",
+        "infinite-discs-i-blend",
+        "infinite-discs-n-blend",
+        "infinite-discs-r-blend",
+        "infinite-discs-r-blend-soft",
+        "infinite-discs-s-blend",
+        "infinite-discs-stardust",
+        "infinite-discs-t-blend"
+      ]
+    },
+    "kastaplast-tuff": {
+      "maker": "kastaplast",
+      "name": "Tuff",
+      "popularity": "C",
+      "plastics": [
+        "kastaplast-k1",
+        "kastaplast-k3",
+        "kastaplast-k3-hard"
+      ]
+    },
+    "rpm-discs-tui": {
+      "maker": "rpm-discs",
+      "name": "Tui",
+      "popularity": "B",
+      "plastics": [
+        "rpm-discs-atomic",
+        "rpm-discs-cosmic",
+        "rpm-discs-glow",
+        "rpm-discs-magma",
+        "rpm-discs-magma-hard",
+        "rpm-discs-magma-soft",
+        "rpm-discs-platinum-series",
+        "rpm-discs-strata"
+      ]
+    },
+    "quest-at-turbo-putt": {
+      "maker": "quest-at",
+      "name": "Turbo Putt",
+      "popularity": "C",
+      "plastics": [
+        "quest-at-quest-at-basic",
+        "quest-at-quest-at-gummy",
+        "quest-at-suregrip-at"
+      ]
+    },
+    "mint-discs-ufo": {
+      "maker": "mint-discs",
+      "name": "UFO",
+      "popularity": "C",
+      "plastics": [
+        "mint-discs-nocturnal",
+        "mint-discs-royal-firm",
+        "mint-discs-royal-medium",
+        "mint-discs-royal-soft"
+      ]
+    },
+    "discraft-ultraluna": {
+      "maker": "discraft",
+      "name": "UltraLuna",
+      "popularity": "C",
+      "plastics": [
+        "discraft-esp",
+        "discraft-putter-line",
+        "discraft-putter-line-hard",
+        "discraft-putter-line-soft",
+        "discraft-z-line"
+      ]
+    },
+    "thought-space-athletics-vessel": {
+      "maker": "thought-space-athletics",
+      "name": "Vessel",
+      "popularity": "C",
+      "plastics": [
+        "thought-space-athletics-aura",
+        "thought-space-athletics-glow",
+        "thought-space-athletics-hollow-sparkle",
+        "thought-space-athletics-parallel",
+        "thought-space-athletics-shimmer-soft-parallel",
+        "thought-space-athletics-soft-vex-breaker",
+        "thought-space-athletics-vex",
+        "thought-space-athletics-vex-breaker"
+      ]
+    },
+    "gateway-voodoo": {
+      "maker": "gateway",
+      "name": "Voodoo",
+      "popularity": "A",
+      "plastics": [
+        "gateway-7s",
+        "gateway-coffee-blend",
+        "gateway-diamond",
+        "gateway-diamond-hemp",
+        "gateway-eraser",
+        "gateway-evolution",
+        "gateway-firm",
+        "gateway-hemp-super-soft",
+        "gateway-hemp-super-stupid-soft",
+        "gateway-lunar",
+        "gateway-lunar-ssss",
+        "gateway-money",
+        "gateway-organic",
+        "gateway-organic-ss",
+        "gateway-platinum",
+        "gateway-pure-white",
+        "gateway-rff",
+        "gateway-soft",
+        "gateway-ssss",
+        "gateway-super-glow-firm",
+        "gateway-super-glow-ss",
+        "gateway-super-soft",
+        "gateway-super-stupid-soft",
+        "gateway-sure-grip"
+      ]
+    },
+    "gateway-wand": {
+      "maker": "gateway",
+      "name": "Wand",
+      "popularity": "C",
+      "plastics": [
+        "gateway-money",
+        "gateway-sure-grip"
+      ]
+    },
+    "gateway-war-spear": {
+      "maker": "gateway",
+      "name": "War Spear",
+      "popularity": "C",
+      "plastics": [
+        "gateway-lunar-sss",
+        "gateway-nxt",
+        "gateway-nylon-rubber-alloy",
+        "gateway-sure-grip"
+      ]
+    },
+    "dynamic-discs-warden": {
+      "maker": "dynamic-discs",
+      "name": "Warden",
+      "popularity": "A",
+      "plastics": [
+        "dynamic-discs-classic",
+        "dynamic-discs-classic-blend",
+        "dynamic-discs-classic-hybrid",
+        "dynamic-discs-classic-pro",
+        "dynamic-discs-classic-soft",
+        "dynamic-discs-classic-super-soft",
+        "dynamic-discs-fluid",
+        "dynamic-discs-fuzion",
+        "dynamic-discs-hybrid",
+        "dynamic-discs-lucid",
+        "dynamic-discs-lucid-ice",
+        "dynamic-discs-lucid-x",
+        "dynamic-discs-prime"
+      ]
+    },
+    "innova-warhog": {
+      "maker": "innova",
+      "name": "Warhog",
+      "popularity": "C",
+      "plastics": [
+        "innova-xt"
+      ]
+    },
+    "gateway-warlock": {
+      "maker": "gateway",
+      "name": "Warlock",
+      "popularity": "B",
+      "plastics": [
+        "gateway-7s",
+        "gateway-coffee-blend",
+        "gateway-diamond",
+        "gateway-eraser",
+        "gateway-eraser-ssss",
+        "gateway-evolution",
+        "gateway-firm",
+        "gateway-hemp-blend",
+        "gateway-hemp-super-soft",
+        "gateway-hemp-super-stupid-soft",
+        "gateway-lunar",
+        "gateway-lunar-sss",
+        "gateway-lunar-ssss",
+        "gateway-money",
+        "gateway-nylon-blend",
+        "gateway-nylon-rubber-alloy",
+        "gateway-organic",
+        "gateway-pure-white",
+        "gateway-soft",
+        "gateway-special-blend",
+        "gateway-ssss",
+        "gateway-super-glow-ss",
+        "gateway-super-glow-sss",
+        "gateway-super-soft",
+        "gateway-super-stupid-soft",
+        "gateway-sure-grip"
+      ]
+    },
+    "mvp-watt": {
+      "maker": "mvp",
+      "name": "Watt",
+      "popularity": "B",
+      "plastics": [
+        "mvp-eclipse-2-0-glow-proton",
+        "mvp-electron",
+        "mvp-electron-firm",
+        "mvp-electron-soft",
+        "mvp-fission",
+        "mvp-neutron",
+        "mvp-neutron-soft",
+        "mvp-plasma",
+        "mvp-plasma-soft",
+        "mvp-proton"
+      ]
+    },
+    "innova-wedge": {
+      "maker": "innova",
+      "name": "Wedge",
+      "popularity": "B",
+      "plastics": [
+        "innova-dx",
+        "innova-gstar",
+        "innova-star"
+      ]
+    },
+    "innova-whale": {
+      "maker": "innova",
+      "name": "Whale",
+      "popularity": "B",
+      "plastics": [
+        "innova-champion",
+        "innova-dx",
+        "innova-gstar",
+        "innova-kc-pro",
+        "innova-pro",
+        "innova-xt"
+      ]
+    },
+    "gateway-witch-doctor": {
+      "maker": "gateway",
+      "name": "Witch Doctor",
+      "popularity": "C",
+      "plastics": [
+        "gateway-diamond",
+        "gateway-diamond-hemp",
+        "gateway-sure-grip"
+      ]
+    },
+    "gateway-wizard": {
+      "maker": "gateway",
+      "name": "Wizard",
+      "popularity": "A",
+      "plastics": [
+        "gateway-7s",
+        "gateway-chalk",
+        "gateway-coffee-blend",
+        "gateway-diamond",
+        "gateway-eraser",
+        "gateway-evolution",
+        "gateway-firm",
+        "gateway-hemp-blend",
+        "gateway-hemp-ssss",
+        "gateway-hemp-super-soft",
+        "gateway-hemp-super-stupid-soft",
+        "gateway-hyper-diamond",
+        "gateway-lightweight",
+        "gateway-lunar",
+        "gateway-lunar-sss",
+        "gateway-lunar-ssss",
+        "gateway-money",
+        "gateway-nylon-blend",
+        "gateway-organic",
+        "gateway-organic-money",
+        "gateway-platinum",
+        "gateway-pure-white",
+        "gateway-rff",
+        "gateway-soft",
+        "gateway-special-blend",
+        "gateway-ssss",
+        "gateway-super-glow-firm",
+        "gateway-super-glow-ss",
+        "gateway-super-glow-sss",
+        "gateway-super-soft",
+        "gateway-super-stupid-soft",
+        "gateway-sure-grip"
+      ]
+    },
+    "daredevil-discs-woodchuck": {
+      "maker": "daredevil-discs",
+      "name": "Woodchuck",
+      "popularity": "B",
+      "plastics": [
+        "daredevil-discs-elastic-performance",
+        "daredevil-discs-extra-grip-performance"
+      ]
+    },
+    "stokely-discs-wren": {
+      "maker": "stokely-discs",
+      "name": "Wren",
+      "popularity": "C",
+      "plastics": [
+        "stokely-discs-strato",
+        "stokely-discs-thermo"
+      ]
+    },
+    "innova-xd": {
+      "maker": "innova",
+      "name": "XD",
+      "popularity": "C",
+      "plastics": [
+        "innova-champion",
+        "innova-dark-star",
+        "innova-dx",
+        "innova-halo-nexus",
+        "innova-star"
+      ]
+    },
+    "innova-xero": {
+      "maker": "innova",
+      "name": "Xero",
+      "popularity": "C",
+      "plastics": [
+        "innova-dx",
+        "innova-r-pro",
+        "innova-xt"
+      ]
+    },
+    "yikun-xing": {
+      "maker": "yikun",
+      "name": "Xing",
+      "popularity": "B",
+      "plastics": [
+        "yikun-dragon-line",
+        "yikun-inner-colour",
+        "yikun-phoenix-line",
+        "yikun-soflex",
+        "yikun-tiger-line"
+      ]
+    },
+    "lone-star-discs-yellow-rose": {
+      "maker": "lone-star-discs",
+      "name": "Yellow Rose",
+      "popularity": "C",
+      "plastics": [
+        "lone-star-discs-alpha",
+        "lone-star-discs-bravo",
+        "lone-star-discs-delta-1",
+        "lone-star-discs-delta-2",
+        "lone-star-discs-founder-s",
+        "lone-star-discs-lima"
+      ]
+    },
+    "innova-yeti-pro-aviar": {
+      "maker": "innova",
+      "name": "Yeti Pro Aviar",
+      "popularity": "A",
+      "plastics": [
+        "innova-dx",
+        "innova-pro"
+      ]
+    },
+    "yikun-yi": {
+      "maker": "yikun",
+      "name": "Yi",
+      "popularity": "C",
+      "plastics": [
+        "yikun-glaze-x",
+        "yikun-inner-colour",
+        "yikun-nature-line",
+        "yikun-tiger-line"
+      ]
+    },
+    "uplay-disc-golf-zeal": {
+      "maker": "uplay-disc-golf",
+      "name": "Zeal",
+      "popularity": "C",
+      "plastics": [
+        "uplay-disc-golf-inspire-firm",
+        "uplay-disc-golf-inspire-soft"
+      ]
+    },
+    "discraft-zeppelin": {
+      "maker": "discraft",
+      "name": "Zeppelin",
+      "popularity": "C",
+      "plastics": [
+        "discraft-x-line"
+      ]
+    },
+    "discraft-zone": {
+      "maker": "discraft",
+      "name": "Zone",
+      "popularity": "A",
+      "plastics": [
+        "discraft-big-z",
+        "discraft-big-z-flx",
+        "discraft-crazy-tuff",
+        "discraft-cryztal",
+        "discraft-cryztal-flx",
+        "discraft-esp",
+        "discraft-esp-flx",
+        "discraft-jawbreaker",
+        "discraft-jawbreaker-z",
+        "discraft-jawbreaker-z-flx",
+        "discraft-pro-d",
+        "discraft-putter-line",
+        "discraft-putter-line-soft",
+        "discraft-putter-line-super-soft",
+        "discraft-recycled-esp",
+        "discraft-rubber-blend",
+        "discraft-special-blend",
+        "discraft-titanium",
+        "discraft-titanium-flx",
+        "discraft-x-line",
+        "discraft-x-soft",
+        "discraft-z-flx",
+        "discraft-z-line",
+        "discraft-z-super-flx"
+      ]
+    },
+    "discraft-zone-gt": {
+      "maker": "discraft",
+      "name": "Zone GT",
+      "popularity": "C",
+      "plastics": [
+        "discraft-big-z",
+        "discraft-cryztal",
+        "discraft-cryztal-flx",
+        "discraft-esp",
+        "discraft-jawbreaker",
+        "discraft-jawbreaker-z-flx",
+        "discraft-rubber-blend",
+        "discraft-titanium",
+        "discraft-z-line"
+      ]
+    },
+    "discraft-zone-os": {
+      "maker": "discraft",
+      "name": "Zone OS",
+      "popularity": "B",
+      "plastics": [
+        "discraft-cryztal-flx",
+        "discraft-esp",
+        "discraft-jawbreaker",
+        "discraft-jawbreaker-z-flx",
+        "discraft-putter-line",
+        "discraft-putter-line-soft",
+        "discraft-x-line",
+        "discraft-z-flx",
+        "discraft-z-line"
+      ]
+    },
+    "discraft-zone-ss": {
+      "maker": "discraft",
+      "name": "Zone SS",
+      "popularity": "B",
+      "plastics": [
+        "discraft-big-z-jawbreaker",
+        "discraft-cryztal",
+        "discraft-cryztal-flx",
+        "discraft-esp",
+        "discraft-esp-flx",
+        "discraft-jawbreaker",
+        "discraft-jawbreaker-z-lite",
+        "discraft-special-blend",
+        "discraft-super-soft-blend",
+        "discraft-titanium",
+        "discraft-z-line",
+        "discraft-z-lite"
+      ]
+    }
+  }
+}
