@@ -116,7 +116,11 @@ class RecapService {
     final putts = _int(node['putts']);
     if (!_qualifies(period, putts, _int(node['rounds']))) return null;
 
-    final previous = _node(totalUserData, period, period.before(start));
+    // A day is only measured against its month, by hit rate: how many putts the
+    // day before happened to have says nothing about this one.
+    final previous = period == RecapPeriod.day
+        ? null
+        : _node(totalUserData, period, period.before(start));
     final previousPutts = _int(previous?['putts']);
     final activity = _activity(period, node);
     final previousActivity = previous == null ? 0 : _activity(period, previous);
@@ -137,8 +141,21 @@ class RecapService {
           : null,
       rows: _rows(
         node,
-        _baselineNodes(totalUserData, period, start),
         dst,
+        baselineHits: _baseline(
+          totalUserData,
+          period,
+          start,
+          node,
+          'hitsPerDst',
+        ),
+        baselinePutts: _baseline(
+          totalUserData,
+          period,
+          start,
+          node,
+          'puttsPerDst',
+        ),
         minPutts: period == RecapPeriod.day
             ? minPuttsPerDistanceInDay
             : minPuttsPerDistance,
@@ -163,20 +180,39 @@ class RecapService {
     RecapPeriod.year => yearNode(totalUserData, start),
   };
 
-  /// The nodes hit rates are measured against. For a month and a year these are
-  /// the ones the progress charts compare with - the preceding months, the year
-  /// before - so a distance the recap calls improved is improved by the chart's
-  /// reckoning too. A day borrows the month's: the current month, which the day
-  /// chart uses, holds little but the day itself early on.
-  Iterable<Map<Object?, Object?>> _baselineNodes(
+  /// [type] summed over what the hit rates are measured against. The same as
+  /// the progress charts compare with, so a distance the recap calls improved
+  /// is improved by the chart's reckoning too: the month so far for a day, the
+  /// preceding months for a month, the year before for a year.
+  List<int> _baseline(
     Map<String, dynamic> totalUserData,
     RecapPeriod period,
     DateTime start,
+    Map<Object?, Object?> node,
+    String type,
   ) => switch (period) {
-    RecapPeriod.day ||
-    RecapPeriod.month => previousMonthNodes(totalUserData, start),
-    RecapPeriod.year => [?yearNode(totalUserData, period.before(start))],
+    RecapPeriod.day => _monthWithDay(totalUserData, start, node, type),
+    RecapPeriod.month => _sum(previousMonthNodes(totalUserData, start), type),
+    RecapPeriod.year => _sum([
+      ?yearNode(totalUserData, period.before(start)),
+    ], type),
   };
+
+  /// The month of [day] up to and including it. The stored month may lag behind
+  /// the rounds in [node], so its own idea of the day is swapped for that.
+  List<int> _monthWithDay(
+    Map<String, dynamic> totalUserData,
+    DateTime day,
+    Map<Object?, Object?> node,
+    String type,
+  ) {
+    final month = _sum([?monthNode(totalUserData, day), node], type);
+    final storedDay = statsArray(dayNode(totalUserData, day)?[type]);
+    return [
+      for (final (i, value) in month.indexed)
+        value - (i < storedDay.length ? storedDay[i] : 0),
+    ];
+  }
 
   /// See [Recap.activity].
   int _activity(RecapPeriod period, Map<Object?, Object?> node) =>
@@ -196,14 +232,13 @@ class RecapService {
   /// the table reads.
   List<RecapRow> _rows(
     Map<Object?, Object?> node,
-    Iterable<Map<Object?, Object?>> baseline,
     List<String> dst, {
+    required List<int> baselineHits,
+    required List<int> baselinePutts,
     required int minPutts,
   }) {
     final hits = statsArray(node['hitsPerDst']);
     final putts = statsArray(node['puttsPerDst']);
-    final baselineHits = _sum(baseline, 'hitsPerDst');
-    final baselinePutts = _sum(baseline, 'puttsPerDst');
 
     final indices = _selectionOrder(
       dst.length < putts.length ? dst.length : putts.length,
@@ -256,7 +291,7 @@ class RecapService {
   static const int _coreStart = 1;
   static const int _coreEnd = 6;
 
-  /// Percentage points gained on the rolling baseline hit rate, when the gain
+  /// Percentage points gained on the baseline hit rate, when the gain
   /// clears [improvementThreshold].
   double? _hitPctGain(
     double hitPct,

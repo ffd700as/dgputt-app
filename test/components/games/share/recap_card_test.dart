@@ -116,11 +116,13 @@ void main() {
         period: RecapPeriod.day,
         start: DateTime(2026, 12, 23),
         activity: 5,
+        puttsDelta: null,
+        activityDelta: null,
       ),
     );
     expect(find.text('23 December recap'), findsOneWidget);
     expect(find.text('PUTTS ON 23 DECEMBER'), findsOneWidget);
-    expect(find.text('62 vs 22 December'), findsOneWidget);
+    expect(find.textContaining(' vs '), findsNothing);
     expect(find.text('5 rounds played'), findsOneWidget);
     expect(find.text('23 Dec 2026'), findsOneWidget);
   });
