@@ -13,8 +13,18 @@ class PuttsHitsComparisonGraph extends StatefulWidget {
   final Color primaryColor;
   final String lineSeriesName;
   final String? compareLineSeriesName;
+
+  /// Heads the compare column in the table, where space is short.
+  final String? compareColumnName;
   final int? minCategoryIndex;
   final int? maxCategoryIndex;
+
+  /// Standard distance the first entry of [data] is from; 0 is 4 m.
+  final int firstDistance;
+
+  /// Only shows the table when there are putts from one or two distances,
+  /// too few for a graph to show anything.
+  final bool tableForFewDistances;
 
   const PuttsHitsComparisonGraph({
     super.key,
@@ -23,8 +33,11 @@ class PuttsHitsComparisonGraph extends StatefulWidget {
     required this.primaryColor,
     required this.lineSeriesName,
     this.compareLineSeriesName,
+    this.compareColumnName,
     this.minCategoryIndex,
     this.maxCategoryIndex,
+    this.firstDistance = 0,
+    this.tableForFewDistances = false,
   });
 
   @override
@@ -34,13 +47,24 @@ class PuttsHitsComparisonGraph extends StatefulWidget {
 
 class PuttsHitsComparisonGraphState extends State<PuttsHitsComparisonGraph> {
   int _circleOption = 0; // 0 = C1, 1 = C2, 2 = All
-  bool _isGraphView = true;
+
+  /// What the user picked; null until they do.
+  bool? _pickedGraphView;
+
+  bool get _fewDistances =>
+      widget.tableForFewDistances &&
+      widget.data.where((d) => d.putts > 0).length <= 2;
+
+  bool get _isGraphView => !_fewDistances && (_pickedGraphView ?? true);
+
   bool _isMounted = true;
   bool _tearingDown = false;
 
+  /// Entries of [list] from standard distance [start] up to [end].
   List<T> safeSublist<T>(List<T> list, int start, int end) {
-    final int safeStart = start.clamp(0, list.length);
-    final int safeEnd = end.clamp(safeStart, list.length);
+    final int first = widget.firstDistance;
+    final int safeStart = (start - first).clamp(0, list.length);
+    final int safeEnd = (end - first).clamp(safeStart, list.length);
     if (safeStart >= safeEnd) return <T>[];
     return list.sublist(safeStart, safeEnd);
   }
@@ -140,33 +164,34 @@ class PuttsHitsComparisonGraphState extends State<PuttsHitsComparisonGraph> {
     }
     return Column(
       children: [
-        ToggleButtons(
-          isSelected: [_isGraphView, !_isGraphView],
-          onPressed: (int index) {
-            if (!_isMounted || !mounted) return;
-            setState(() {
-              _isGraphView = index == 0;
-            });
-          },
-          children: const [
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.bar_chart, size: 18),
-                SizedBox(width: 6),
-                Text('Graph'),
-              ],
-            ),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.table_chart, size: 18),
-                SizedBox(width: 6),
-                Text('Table'),
-              ],
-            ),
-          ],
-        ),
+        if (!_fewDistances)
+          ToggleButtons(
+            isSelected: [_isGraphView, !_isGraphView],
+            onPressed: (int index) {
+              if (!_isMounted || !mounted) return;
+              setState(() {
+                _pickedGraphView = index == 0;
+              });
+            },
+            children: const [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.bar_chart, size: 18),
+                  SizedBox(width: 6),
+                  Text('Graph'),
+                ],
+              ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.table_chart, size: 18),
+                  SizedBox(width: 6),
+                  Text('Table'),
+                ],
+              ),
+            ],
+          ),
         const HorizontalGap.medium(),
         // C1/C2/All toggle
         if (showCircleToggle)
@@ -186,186 +211,218 @@ class PuttsHitsComparisonGraphState extends State<PuttsHitsComparisonGraph> {
           ),
         const VerticalGap.medium(),
         // Graph or table view
-        IndexedStack(
-          index: _isGraphView ? 0 : 1,
-          children: [
-            TickerMode(
-              enabled: false, // disable animations to avoid mutating disposed render objects
-              child: SfCartesianChart(
-                key: const ValueKey<String>('ph-chart'),
-                enableAxisAnimation: false,
-                tooltipBehavior: TooltipBehavior(
-                  enable: true,
-                  canShowMarker: true,
-                  activationMode: ActivationMode.singleTap,
-                  duration: 2500,
-                  builder:
-                      (
-                        dynamic data,
-                        dynamic point,
-                        dynamic series,
-                        int pointIndex,
-                        int seriesIndex,
-                      ) {
-                        final HitPuttData datum = data as HitPuttData;
-                        final String seriesName = (series.name ?? '')
-                            .toString();
-                        final bool isPuttsSeries =
-                            seriesName.toLowerCase() == 'putts';
-                        final String valueLabel = isPuttsSeries
-                            ? datum.putts.toString()
-                            : datum.hitPercentage != null
-                            ? '${datum.hitPercentage!.toStringAsFixed(1)}%'
-                            : '-';
-                        final String valueTitle = isPuttsSeries
-                            ? 'Putts'
-                            : seriesName;
-                        return Container(
-                          padding: const EdgeInsets.symmetric(
-                            vertical: 6,
-                            horizontal: 8,
+        Offstage(
+          // Kept alive but takes no room, so a short table stays short.
+          offstage: !_isGraphView,
+          child: TickerMode(
+            enabled: false, // disable animations to avoid mutating disposed render objects
+            child: SfCartesianChart(
+              key: const ValueKey<String>('ph-chart'),
+              enableAxisAnimation: false,
+              tooltipBehavior: TooltipBehavior(
+                enable: true,
+                canShowMarker: true,
+                activationMode: ActivationMode.singleTap,
+                duration: 2500,
+                builder:
+                    (
+                      dynamic data,
+                      dynamic point,
+                      dynamic series,
+                      int pointIndex,
+                      int seriesIndex,
+                    ) {
+                      final HitPuttData datum = data as HitPuttData;
+                      final String seriesName = (series.name ?? '').toString();
+                      final bool isPuttsSeries =
+                          seriesName.toLowerCase() == 'putts';
+                      final String valueLabel = isPuttsSeries
+                          ? datum.putts.toString()
+                          : datum.hitPercentage != null
+                          ? '${datum.hitPercentage!.toStringAsFixed(1)}%'
+                          : '-';
+                      final String valueTitle = isPuttsSeries
+                          ? 'Putts'
+                          : seriesName;
+                      return Container(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 6,
+                          horizontal: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: context.appColors.surface,
+                          borderRadius: BorderRadius.circular(
+                            context.appDimensions.radiusSmall,
                           ),
-                          decoration: BoxDecoration(
-                            color: context.appColors.surface,
-                            borderRadius: BorderRadius.circular(
-                              context.appDimensions.radiusSmall,
+                          boxShadow: const [
+                            BoxShadow(
+                              blurRadius: 8,
+                              offset: Offset(0, 2),
+                              color: Color(0x1F000000),
                             ),
-                            boxShadow: const [
-                              BoxShadow(
-                                blurRadius: 8,
-                                offset: Offset(0, 2),
-                                color: Color(0x1F000000),
+                          ],
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              datum.dst,
+                              style: context.appText.bodySmall.copyWith(
+                                color: context.appColors.textMuted,
                               ),
-                            ],
-                          ),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                datum.dst,
-                                style: context.appText.bodySmall.copyWith(
-                                  color: context.appColors.textMuted,
-                                ),
-                              ),
-                              const VerticalGap.tiny(),
-                              Text(
-                                '$valueTitle: $valueLabel',
-                                style: context.appText.bodySmall,
-                              ),
-                            ],
-                          ),
-                        );
-                      },
+                            ),
+                            const VerticalGap.tiny(),
+                            Text(
+                              '$valueTitle: $valueLabel',
+                              style: context.appText.bodySmall,
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+              ),
+              legend: const Legend(
+                isVisible: true,
+                position: LegendPosition.bottom,
+                toggleSeriesVisibility: false,
+              ),
+              primaryXAxis: CategoryAxis(
+                minimum: widget.minCategoryIndex?.toDouble(),
+                maximum: widget.maxCategoryIndex?.toDouble(),
+              ),
+              primaryYAxis: NumericAxis(
+                title: AxisTitle(
+                  text: 'putts',
+                  textStyle: context.appText.bodySmall,
                 ),
-                legend: const Legend(
-                  isVisible: true,
-                  position: LegendPosition.bottom,
-                  toggleSeriesVisibility: false,
-                ),
-                primaryXAxis: CategoryAxis(
-                  minimum: widget.minCategoryIndex?.toDouble(),
-                  maximum: widget.maxCategoryIndex?.toDouble(),
-                ),
-                primaryYAxis: NumericAxis(
+              ),
+              axes: <ChartAxis>[
+                NumericAxis(
+                  name: 'yAxis',
                   title: AxisTitle(
-                    text: 'putts',
+                    text: '% hits',
                     textStyle: context.appText.bodySmall,
                   ),
+                  opposedPosition: true,
+                  minimum: 0,
+                  maximum: 100,
+                  interval: 25,
                 ),
-                axes: <ChartAxis>[
-                  NumericAxis(
-                    name: 'yAxis',
-                    title: AxisTitle(
-                      text: '% hits',
-                      textStyle: context.appText.bodySmall,
-                    ),
-                    opposedPosition: true,
-                    minimum: 0,
-                    maximum: 100,
-                    interval: 25,
+              ],
+              series: <CartesianSeries>[
+                ColumnSeries<HitPuttData, String>(
+                  dataSource: filtered.toList(),
+                  xValueMapper: (d, _) => d.dst,
+                  yValueMapper: (d, _) => d.putts,
+                  color: widget.primaryColor,
+                  name: 'Putts',
+                  enableTooltip: true,
+                  width: 0.6,
+                  animationDuration: 0,
+                  borderRadius: const BorderRadius.only(
+                    topLeft: Radius.circular(4),
+                    topRight: Radius.circular(4),
                   ),
-                ],
-                series: <CartesianSeries>[
-                  ColumnSeries<HitPuttData, String>(
-                    dataSource: filtered.toList(),
-                    xValueMapper: (d, _) => d.dst,
-                    yValueMapper: (d, _) => d.putts,
-                    color: widget.primaryColor,
-                    name: 'Putts',
-                    enableTooltip: true,
-                    width: 0.6,
-                    animationDuration: 0,
-                    borderRadius: const BorderRadius.only(
-                      topLeft: Radius.circular(4),
-                      topRight: Radius.circular(4),
-                    ),
+                ),
+                LineSeries<HitPuttData, String>(
+                  dataSource: filtered
+                      .where((d) => d.hitPercentage != null)
+                      .toList(),
+                  name: widget.lineSeriesName,
+                  yAxisName: 'yAxis',
+                  xValueMapper: (d, _) => d.dst,
+                  yValueMapper: (d, _) => d.hitPercentage,
+                  animationDuration: 0,
+                  markerSettings: const MarkerSettings(
+                    isVisible: true,
+                    shape: DataMarkerType.circle,
+                    width: 5,
+                    height: 5,
                   ),
-                  LineSeries<HitPuttData, String>(
-                    dataSource: filtered
-                        .where((d) => d.hitPercentage != null)
-                        .toList(),
-                    name: widget.lineSeriesName,
-                    yAxisName: 'yAxis',
-                    xValueMapper: (d, _) => d.dst,
-                    yValueMapper: (d, _) => d.hitPercentage,
-                    animationDuration: 0,
-                    markerSettings: const MarkerSettings(
-                      isVisible: true,
-                      shape: DataMarkerType.circle,
-                      width: 5,
-                      height: 5,
-                    ),
-                    color: context.appColors.gameRunsjo,
-                    enableTooltip: true,
+                  color: context.appColors.gameRunsjo,
+                  enableTooltip: true,
+                ),
+                LineSeries<HitPuttData, String>(
+                  dataSource: filteredCompare
+                      .where((d) => d.hitPercentage != null)
+                      .toList(),
+                  name: widget.compareLineSeriesName ?? 'Compare',
+                  yAxisName: 'yAxis',
+                  xValueMapper: (d, _) => d.dst,
+                  yValueMapper: (d, _) => d.hitPercentage,
+                  animationDuration: 0,
+                  markerSettings: const MarkerSettings(
+                    isVisible: true,
+                    shape: DataMarkerType.circle,
+                    width: 5,
+                    height: 5,
                   ),
-                  LineSeries<HitPuttData, String>(
-                    dataSource: filteredCompare
-                        .where((d) => d.hitPercentage != null)
-                        .toList(),
-                    name: widget.compareLineSeriesName ?? 'Compare',
-                    yAxisName: 'yAxis',
-                    xValueMapper: (d, _) => d.dst,
-                    yValueMapper: (d, _) => d.hitPercentage,
-                    animationDuration: 0,
-                    markerSettings: const MarkerSettings(
-                      isVisible: true,
-                      shape: DataMarkerType.circle,
-                      width: 5,
-                      height: 5,
-                    ),
-                    color: context.appColors.textMuted,
-                    enableTooltip: true,
-                  ),
-                ],
+                  color: context.appColors.textMuted,
+                  enableTooltip: true,
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (!_isGraphView) _table(filtered, filteredCompare),
+      ],
+    );
+  }
+
+  Widget _table(List<HitPuttData> data, List<HitPuttData> compare) {
+    String percent(HitPuttData? d) => d?.hitPercentage == null
+        ? '-'
+        : '${d!.hitPercentage!.toStringAsFixed(1)}%';
+    final Map<String, HitPuttData> compareByDst = {
+      for (final HitPuttData d in compare) d.dst: d,
+    };
+    final DataTable table = DataTable(
+      // A fourth column does not fit a phone with the usual spacing.
+      columnSpacing: compare.isEmpty ? null : 16,
+      horizontalMargin: compare.isEmpty ? null : 12,
+      columns: [
+        const DataColumn(label: Text('Dst')),
+        const DataColumn(label: Text('putts')),
+        const DataColumn(label: Text('% hits')),
+        if (compare.isNotEmpty)
+          DataColumn(
+            label: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 96),
+              child: Text(
+                widget.compareColumnName ??
+                    widget.compareLineSeriesName ??
+                    'Compare',
+                overflow: TextOverflow.ellipsis,
               ),
             ),
-            DataTable(
-              columns: const [
-                DataColumn(label: Text('Dst')),
-                DataColumn(label: Text('putts')),
-                DataColumn(label: Text('% hits')),
-              ],
-              rows: List<DataRow>.generate(filtered.length, (i) {
-                final d = filtered[i];
-                return DataRow(
-                  cells: [
-                    DataCell(Text(d.dst)),
-                    DataCell(Text(d.putts.toString())),
-                    DataCell(
-                      Text(
-                        d.hitPercentage != null
-                            ? '${d.hitPercentage!.toStringAsFixed(1)}%'
-                            : '-',
-                      ),
-                    ),
-                  ],
-                );
-              }),
-            ),
-          ],
-        ),
+          ),
       ],
+      rows: [
+        for (final HitPuttData d in data)
+          if (!_fewDistances ||
+              d.putts > 0 ||
+              (compareByDst[d.dst]?.putts ?? 0) > 0)
+            DataRow(
+              cells: [
+                DataCell(Text(d.dst)),
+                DataCell(Text('${d.putts}')),
+                DataCell(Text(percent(d))),
+                if (compare.isNotEmpty)
+                  DataCell(Text(percent(compareByDst[d.dst]))),
+              ],
+            ),
+      ],
+    );
+    // Shrinks instead of being cut off, with large text or on a small phone.
+    return LayoutBuilder(
+      builder: (context, box) => FittedBox(
+        fit: BoxFit.scaleDown,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minWidth: box.maxWidth),
+          child: table,
+        ),
+      ),
     );
   }
 
