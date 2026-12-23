@@ -118,6 +118,10 @@ class _SetupForm extends StatelessWidget {
                       selectedIndex: setup.distanceIndex,
                       onSelected: setup.setDistance,
                     ),
+                    if (setup.recommendedDistance case final int best) ...[
+                      const VerticalGap.tiny(),
+                      _DistanceAdvice(setup: setup, best: best),
+                    ],
                     const VerticalGap.small(),
                     _Rounds(setup: setup),
                     // The card's own color would hide the tile's ink.
@@ -221,6 +225,37 @@ class _PutterChoices extends StatelessWidget {
             ),
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// Which distance shows the difference between putters best, and why.
+class _DistanceAdvice extends StatelessWidget {
+  const _DistanceAdvice({required this.setup, required this.best});
+
+  final PutterBattleSetupProvider setup;
+  final int best;
+
+  @override
+  Widget build(BuildContext context) {
+    final String distance = context.watch<SettingsProvider>().dst[best];
+    final double? rate = setup.usualRate(best);
+    final String reason = rate != null
+        ? 'You hit ${(100 * rate).round()}% there, so a better putter shows '
+              'quickest.'
+        : setup.knowsPlayer
+        ? 'Judging by your other putts, a better putter shows quickest there.'
+        : 'For most players a better putter shows quickest there.';
+    final Color color = setup.distanceIndex == best
+        ? context.appColors.success
+        : context.appColors.textMuted;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(Icons.my_location, size: 16, color: color),
+        const HorizontalGap.small(),
+        Expanded(child: AppText.bodySmall('Recommended: $distance. $reason')),
       ],
     );
   }

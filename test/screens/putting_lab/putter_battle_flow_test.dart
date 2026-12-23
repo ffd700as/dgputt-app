@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -137,6 +138,11 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
   }
 
+  Map<String, Object?> record(Map<int, (int, int)> hitsAndPutts) => {
+    'hitsPerDst': [for (int i = 0; i < 12; i++) hitsAndPutts[i]?.$1 ?? 0],
+    'puttsPerDst': [for (int i = 0; i < 12; i++) hitsAndPutts[i]?.$2 ?? 0],
+  };
+
   Finder row(String mold) =>
       find.ancestor(of: find.text(mold), matching: find.byType(BattleRow));
 
@@ -258,10 +264,77 @@ void main() {
         'puttsPerDst': {'4': 100},
       },
     );
+    // Closer is recommended, but the player wants 8 m.
+    setup.setDistance(4);
+    await tester.pumpAndSettle();
     await tap(tester, 'Start the battle');
     expect(find.text('Save, all missed'), findsOneWidget);
     await tap(tester, 'Luna');
     expect(find.text('Save, 1 in'), findsOneWidget);
+  });
+
+  testWidgets('recommends and picks the distance nearest 65%', (tester) async {
+    own(3);
+    await open(
+      tester,
+      stats: record({
+        2: (190, 200),
+        4: (170, 200),
+        6: (132, 200),
+        8: (60, 200),
+      }),
+    );
+    expect(setup.distanceIndex, 6);
+    expect(
+      find.textContaining('Recommended: 10m. You hit 66%'),
+      findsOneWidget,
+    );
+
+    await tap(tester, 'Start the battle');
+    await tap(tester, 'Luna');
+    await tester.tap(find.textContaining('Save, '));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 100));
+    await tap(tester, 'Finish now');
+    await tap(tester, 'Finish');
+  });
+
+  testWidgets('a lucky handful from far away is not recommended', (
+    tester,
+  ) async {
+    own(3);
+    await open(tester, stats: record({4: (126, 200), 11: (5, 8)}));
+    expect(setup.recommendedDistance, 4);
+  });
+
+  testWidgets('without earlier putts it says what suits most players', (
+    tester,
+  ) async {
+    own(3);
+    await open(tester);
+    expect(
+      find.textContaining('Recommended: 8m. For most players'),
+      findsOneWidget,
+    );
+    await tap(tester, 'Start the battle');
+    await tap(tester, 'Save, all in');
+    await tap(tester, 'Finish now');
+    await tap(tester, 'Finish');
+  });
+
+  test('a distance the player chose stays when the advice arrives', () async {
+    final Completer<Object?> stats = Completer<Object?>();
+    final PutterBattleSetupProvider late = PutterBattleSetupProvider(
+      service: PuttingLabService(uid: 'me', root: database.ref),
+      fetchStats: () => stats.future,
+    );
+    final Future<void> loading = late.load();
+    late.setDistance(2);
+    stats.complete(record({6: (132, 200)}));
+    await loading;
+    expect(late.distanceIndex, 2);
+    expect(late.recommendedDistance, 6);
+    late.dispose();
   });
 
   testWidgets('a battle can stay out of Progress', (tester) async {

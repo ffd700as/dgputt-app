@@ -13,6 +13,7 @@ class PutterBattle {
     required this.distanceIndex,
     required this.plannedRounds,
     required this.expectedRate,
+    this.usualRate,
     this.countInProgress = true,
   }) : assert(putterIds.length >= minPutters),
        assert(putterIds.length <= maxPutters),
@@ -42,6 +43,10 @@ class PutterBattle {
   /// The player's hit rate from this distance before the battle, 0 to 1.
   final double expectedRate;
 
+  /// What the player usually makes from this distance, 0 to 1. Null when they
+  /// have too few putts from it to say.
+  final double? usualRate;
+
   /// Whether the putts also count in the player's statistics.
   final bool countInProgress;
 
@@ -63,6 +68,10 @@ class PutterBattle {
   /// How many putters missed in the round being scored.
   int get missedCount => _missed.length;
   int get putterCount => _order.length;
+
+  /// Every putt of the battle, whichever putter.
+  int get totalPutts => rounds * putterCount;
+  int get totalHits => _hits.values.fold(0, (int a, int b) => a + b);
 
   bool missed(String putterId) => _missed.contains(putterId);
 

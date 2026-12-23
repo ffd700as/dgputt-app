@@ -218,6 +218,31 @@ class PlayerDistanceCurve {
     return _shift(population[index], skillOffset);
   }
 
+  /// How many of the player's own putts there are from rung [index].
+  int puttsAt(int index) => _own(index).$2;
+
+  /// The player's own rate over those putts, null without any.
+  double? ownRateAt(int index) {
+    final (int hits, int putts) = _own(index);
+    return putts == 0 ? null : hits / putts;
+  }
+
+  /// Like [rateAt], for choosing between rungs. A few putts from a rung say
+  /// little, so they only pull the rate the player's level predicts there
+  /// towards their own; many putts take over.
+  double steadyRateAt(int index) {
+    final (int hits, int putts) = _own(index);
+    final double predicted = _shift(population[index], skillOffset);
+    return (hits + _priorPutts * predicted) / (putts + _priorPutts);
+  }
+
+  static const int _priorPutts = 30;
+
+  /// Hits and putts from the recent window, or all-time when that is thin.
+  (int, int) _own(int index) => _windowPutts[index] >= _priorPutts
+      ? (_windowHits[index], _windowPutts[index])
+      : (_lifetimeHits[index], _lifetimePutts[index]);
+
   double? _measured(int index) {
     if (index < 0 || index >= rungs) return null;
     for (final (hits, putts) in [

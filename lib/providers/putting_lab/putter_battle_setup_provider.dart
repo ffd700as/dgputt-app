@@ -27,13 +27,25 @@ class PutterBattleSetupProvider extends ChangeNotifier {
   PutterCatalog _catalog = const PutterCatalog(molds: {}, plastics: {});
   List<Putter> _putters = const [];
   PlayerDistanceCurve? _curve;
+  bool _distanceChosen = false;
   final Set<String> _selected = {};
   bool _disposed = false;
 
   bool loading = true;
   bool failed = false;
 
-  /// 8 m.
+  /// Putters differ most in hits when the player makes about this share: from
+  /// closer nearly everything goes in, from further away nearly nothing.
+  static const double _bestRate = 0.65;
+
+  /// From this many putts a hit rate is worth telling the player.
+  static const int _enoughPutts = 20;
+
+  /// Where a battle separates putters best. Null while the player's
+  /// statistics are being read.
+  int? recommendedDistance;
+
+  /// 8 m, until there is a recommendation.
   int distanceIndex = 4;
   int rounds = 20;
   bool countInProgress = true;
@@ -59,6 +71,7 @@ class PutterBattleSetupProvider extends ChangeNotifier {
     loading = true;
     failed = false;
     _notify();
+    final Future<void> curve = _loadCurve();
     try {
       final PutterCatalog catalog = await service.fetchCatalog().timeout(
         timeout,
@@ -75,11 +88,11 @@ class PutterBattleSetupProvider extends ChangeNotifier {
     }
     loading = false;
     _notify();
-    if (!failed) await _loadCurve();
+    await curve;
   }
 
-  /// Only decides what is tapped in the first round, so nothing waits for it
-  /// and a failure is no problem.
+  /// Only recommends a distance and what to tap in the first round, so nothing
+  /// waits for it and a failure is no problem.
   Future<void> _loadCurve() async {
     try {
       final Object? stats = await _fetchStats().timeout(timeout);
@@ -90,6 +103,33 @@ class PutterBattleSetupProvider extends ChangeNotifier {
     } catch (e) {
       debugPrint('No earlier putts for the battle: $e');
     }
+    final int best = _recommend();
+    recommendedDistance = best;
+    if (!_distanceChosen) distanceIndex = best;
+    _notify();
+  }
+
+  int _recommend() {
+    double off(int index) =>
+        ((_curve?.steadyRateAt(index) ??
+                    PlayerDistanceCurve.population[index]) -
+                _bestRate)
+            .abs();
+    int best = 0;
+    for (int i = 1; i < PlayerDistanceCurve.rungs; i++) {
+      if (off(i) < off(best)) best = i;
+    }
+    return best;
+  }
+
+  /// Whether the player has any putts to base the recommendation on.
+  bool get knowsPlayer => _curve?.hasHistory ?? false;
+
+  /// The player's own hit rate from a distance, null with too few putts.
+  double? usualRate(int index) {
+    final PlayerDistanceCurve? curve = _curve;
+    if (curve == null || curve.puttsAt(index) < _enoughPutts) return null;
+    return curve.ownRateAt(index);
   }
 
   void toggle(String id) {
@@ -98,6 +138,7 @@ class PutterBattleSetupProvider extends ChangeNotifier {
   }
 
   void setDistance(int index) {
+    _distanceChosen = true;
     distanceIndex = index;
     _notify();
   }
@@ -146,6 +187,7 @@ class PutterBattleSetupProvider extends ChangeNotifier {
     expectedRate:
         _curve?.rateAt(distanceIndex) ??
         PlayerDistanceCurve.population[distanceIndex],
+    usualRate: usualRate(distanceIndex),
     countInProgress: countInProgress,
   );
 

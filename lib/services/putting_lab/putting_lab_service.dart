@@ -89,8 +89,8 @@ class PuttingLabService {
   /// The battle as a round for the statistics. Others can read rounds, so it
   /// has nothing about the putters.
   Map<String, Object?> _progressRound(PutterBattle battle) {
-    final int putts = battle.rounds * battle.putterCount;
-    final int hits = battle.hits.values.fold(0, (int a, int b) => a + b);
+    final int putts = battle.totalPutts;
+    final int hits = battle.totalHits;
     List<int> atDistance(int count) => [
       for (int i = 0; i < 12; i++) i == battle.distanceIndex ? count : 0,
     ];
