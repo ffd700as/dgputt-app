@@ -163,6 +163,7 @@ Realtime Database (main database):
 | `_competeMatches/`, `_matchChallenges/` | Head-to-head matches, ratings (ratings: functions) |
 | `_putterCatalog`                        | Putter molds and plastics (Putting Lab)            |
 | `_putters/{uid}`                        | Putters a player owns - only the user              |
+| `_puttLab/{uid}/experiments`, `.../sessions/{experimentId}` | Experiments with two options, and the hits of every set - only the user |
 | `_puttLab/{uid}/battles`                | Finished putter battles - only the user (those that count in Progress are also `puttinglab` rounds in `_dgputt2`) |
 | `_appConfig`                            | Minimum app version and store links                |
 

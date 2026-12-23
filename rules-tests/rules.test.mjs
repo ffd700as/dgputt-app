@@ -398,6 +398,16 @@ describe("RTDB Putting Lab", () => {
     await assertSucceeds(db("alice").ref().update(save));
     await assertFails(db("alice").ref().update(save));
   });
+  it("a player shows a favourite putter that others can read", async () => {
+    const path = "_users/alice/favouritePutter";
+    const favourite = { id: "p1", name: "Luna Jawbreaker" };
+    await assertSucceeds(db("alice").ref(path).set(favourite));
+    await assertSucceeds(db("bob").ref(path).get());
+    await assertFails(db("bob").ref(path).set(favourite));
+    await assertFails(db("alice").ref(path).set({ id: "p1", name: "" }));
+    await assertFails(db("alice").ref(path).set({ ...favourite, extra: 1 }));
+    await assertSucceeds(db("alice").ref(path).remove());
+  });
   it("a putter can have a nickname", async () => {
     await assertSucceeds(db("alice").ref("_putters/alice/p1").set({ ...putter, nickname: "Old faithful" }));
     await assertFails(db("alice").ref("_putters/alice/p1/nickname").set("x".repeat(41)));

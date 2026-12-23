@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dgputt/models/experiment.dart';
+import 'package:dgputt/models/profile_data.dart';
+import 'package:dgputt/screens/profile/views/favourite_putter_screen.dart';
 import 'package:dgputt/screens/putting_lab/putters_screen.dart';
 import 'package:dgputt/screens/putting_lab/putting_lab_screen.dart';
 import 'package:dgputt/screens/putting_lab/widgets/race_chart.dart';
@@ -320,6 +322,30 @@ void main() {
     expect(find.textContaining('Pick the putter you like'), findsOneWidget);
     expect(find.text('By distance'), findsOneWidget);
     expect(find.text('10m'), findsOneWidget);
+  });
+
+  testWidgets('a favourite putter can be picked, changed and removed', (
+    tester,
+  ) async {
+    FavouritePutter? picked;
+    bool offline = false;
+    Future<void> pick(FavouritePutter? putter) async {
+      if (offline) throw StateError('offline');
+      picked = putter;
+    }
+
+    await open(
+      tester,
+      home: FavouritePutterScreen(selectedId: null, onPick: pick),
+    );
+    await tap(tester, 'Luna Jawbreaker');
+    expect((picked?.id, picked?.name), ('p1', 'Luna Jawbreaker'));
+    offline = true;
+    await tap(tester, 'Aviar DX');
+    expect(picked?.id, 'p1');
+    offline = false;
+    await tap(tester, 'None');
+    expect(picked, isNull);
   });
 
   group('putters', () {

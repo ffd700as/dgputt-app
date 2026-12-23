@@ -22,6 +22,18 @@
         "isAdmin": {
           ".validate": "newData.val() === data.val() || (!data.exists() && newData.val() === false) || root.child('_users').child(auth.uid).child('isAdmin').val() === true"
         },
+        "favouritePutter": {
+          ".validate": "newData.hasChildren(['id', 'name'])",
+          "id": {
+            ".validate": "newData.isString() && newData.val().length <= 100"
+          },
+          "name": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 200"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
         "isTester": {
           ".validate": "newData.val() === data.val() || (!data.exists() && newData.val() === false) || root.child('_users').child(auth.uid).child('isAdmin').val() === true"
         }

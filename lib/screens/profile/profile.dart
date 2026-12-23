@@ -1,5 +1,6 @@
 import 'package:dgputt/components/center_loading.dart';
 import 'package:dgputt/design_system/app_button.dart';
+import 'package:dgputt/models/profile_data.dart';
 import 'package:dgputt/providers/pdga_provider.dart';
 import 'package:dgputt/providers/profile_provider.dart';
 import 'package:dgputt/screens/profile/components/putting_routine.dart';
@@ -194,6 +195,26 @@ class Profile extends StatelessWidget {
                 const HorizontalGap.small(),
                 AppText.bodySmall(value.country!, fontWeight: FontWeight.bold),
               ],
+            ),
+          ),
+        if (value.favouritePutter case final FavouritePutter putter)
+          Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: context.appDimensions.paddingPage.left,
+            ),
+            child: Text.rich(
+              TextSpan(
+                text: 'Favourite putter: ',
+                children: [
+                  TextSpan(
+                    text: putter.name,
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                ],
+              ),
+              style: context.appText.bodySmall,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
         value.jylyRating != 0
