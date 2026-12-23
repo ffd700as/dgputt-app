@@ -95,6 +95,9 @@ class YourRoundsProvider with ChangeNotifier {
   bool _needsRefresh = false;
   bool _hasLoadedOnce = false;
 
+  /// The load under way, or null when the numbers are up to date.
+  Future<void>? _loading;
+
   // Data Fields
   List<Map<String, dynamic>> yourRounds = [];
 
@@ -206,14 +209,31 @@ class YourRoundsProvider with ChangeNotifier {
     return {'hits': _sumList(hitsSeq), 'putts': _sumList(puttsSeq)};
   }
 
-  void _updateRounds() async {
+  void _updateRounds() {
     if (_disposed) return;
     if (_suspended) {
       _needsRefresh = true;
       return;
     }
-    final int run = ++_runId;
-    if (_shouldAbort(run)) return;
+    final Future<void> load = _load(++_runId);
+    _loading = load;
+    load.whenComplete(() {
+      if (identical(_loading, load)) _loading = null;
+    });
+  }
+
+  /// Done when no load is under way, also when one was cancelled or failed.
+  Future<void> loaded() async {
+    while (_loading != null) {
+      try {
+        await _loading;
+      } catch (_) {
+        // Reported where the load was started.
+      }
+    }
+  }
+
+  Future<void> _load(int run) async {
     if (activeLeagueProvider.activeLeague == null) {
       yourRounds = [];
       _resetStatistics();
@@ -636,6 +656,12 @@ class YourRoundsProvider with ChangeNotifier {
   }
 
   void suspend() {
+    // A load cut short would leave the numbers half filled in, so it runs
+    // again on return.
+    if (_loading != null) {
+      _needsRefresh = true;
+      _loading = null;
+    }
     _suspended = true;
     _runId++; // cancel in-flight work
   }

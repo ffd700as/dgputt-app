@@ -398,7 +398,22 @@ class _YourRoundsContentState extends State<YourRoundsContent>
     );
   }
 
+  bool _openingCompare = false;
+
   Future<void> _openCompare(YourRoundsProvider provider) async {
+    if (_openingCompare) return;
+    _openingCompare = true;
+    try {
+      // The sheet shows the players as they are when it opens, and covering
+      // this page stops the loading.
+      await provider.loaded().timeout(
+        const Duration(seconds: 5),
+        onTimeout: () {},
+      );
+    } finally {
+      _openingCompare = false;
+    }
+    if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? true)) return;
     final CompareChoice? choice = await showModalBottomSheet<CompareChoice>(
       context: context,
       isScrollControlled: true,
