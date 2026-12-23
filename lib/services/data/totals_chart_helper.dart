@@ -25,6 +25,16 @@ Map<Object?, Object?>? monthNode(
   return node is Map ? node : null;
 }
 
+/// The stored node for [day] in the aggregated `_totalStats` tree, or null when
+/// that day has nothing in it.
+Map<Object?, Object?>? dayNode(
+  Map<String, dynamic>? totalUserData,
+  DateTime day,
+) {
+  final node = monthNode(totalUserData, day)?['${day.day}'];
+  return node is Map ? node : null;
+}
+
 /// The [monthlyCompareWindow] month nodes preceding [month] that exist.
 ///
 /// `DateTime` does the year rollover, so December of the previous year needs no

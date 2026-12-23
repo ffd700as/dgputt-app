@@ -17,12 +17,20 @@ class RecapService {
   static const int minMonthPutts = 100;
   static const int minMonthRounds = 2;
 
+  /// A day has to go above this many putts to be recapped.
+  static const int dayPuttsToBeat = 200;
+
   /// A year has to go above this many putts to be recapped.
   static const int yearPuttsToBeat = 500;
 
   /// A distance needs this many putts in the period before its hit rate is
   /// stable enough to show.
   static const int minPuttsPerDistance = 20;
+
+  /// The same for a day, where [minPuttsPerDistance] could leave the table
+  /// empty: 200 putts spread over every distance is 17 at each. A distance
+  /// this thin is listed but never called improved.
+  static const int minPuttsPerDistanceInDay = 10;
 
   /// The card fits six distance rows.
   static const int maxRows = 6;
@@ -51,6 +59,60 @@ class RecapService {
     final node = _node(totalUserData, period, start);
     if (node == null) return null;
 
+    return _recap(period, start, node, totalUserData, dst);
+  }
+
+  /// The recap for the day of [date], built from the player's own [rounds]
+  /// (`_dgputt2/{uid}`, or any part of it that covers the day).
+  ///
+  /// Not read from [totalUserData] like the longer periods: that tree is
+  /// updated by a Cloud Function some time after a round is stored, and this
+  /// has to be right the moment a game ends. The tree only supplies what the
+  /// day is measured against, so a day can be recapped without it.
+  Recap? buildForDay({
+    required Object? rounds,
+    required Map<String, dynamic>? totalUserData,
+    required List<String> dst,
+    required DateTime date,
+  }) {
+    final start = RecapPeriod.day.startOf(date);
+    final node = _dayFromRounds(rounds, start);
+    return _recap(RecapPeriod.day, start, node, totalUserData ?? {}, dst);
+  }
+
+  /// The day node the Cloud Function will arrive at for [day] once it has
+  /// caught up with [rounds].
+  Map<Object?, Object?> _dayFromRounds(Object? rounds, DateTime day) {
+    final played = <Map<Object?, Object?>>[
+      if (rounds is Map)
+        for (final round in rounds.values)
+          if (round is Map &&
+              round['isDeleted'] != true &&
+              _int(round['putts']) > 0 &&
+              _isOn(round['dateTime'], day))
+            round,
+    ];
+    return {
+      'putts': played.fold<int>(0, (sum, r) => sum + _int(r['putts'])),
+      'rounds': played.length,
+      'hitsPerDst': _sum(played, 'hitsPerDst'),
+      'puttsPerDst': _sum(played, 'puttsPerDst'),
+    };
+  }
+
+  /// Whether a round's stored local [dateTime] falls on [day].
+  bool _isOn(Object? dateTime, DateTime day) {
+    final date = dateTime is String ? DateTime.tryParse(dateTime) : null;
+    return date != null && RecapPeriod.day.startOf(date) == day;
+  }
+
+  Recap? _recap(
+    RecapPeriod period,
+    DateTime start,
+    Map<Object?, Object?> node,
+    Map<String, dynamic> totalUserData,
+    List<String> dst,
+  ) {
     final putts = _int(node['putts']);
     if (!_qualifies(period, putts, _int(node['rounds']))) return null;
 
@@ -73,12 +135,20 @@ class RecapService {
       activityDelta: (previousActivity > 0 && activity > previousActivity)
           ? activity - previousActivity
           : null,
-      rows: _rows(node, _baselineNodes(totalUserData, period, start), dst),
+      rows: _rows(
+        node,
+        _baselineNodes(totalUserData, period, start),
+        dst,
+        minPutts: period == RecapPeriod.day
+            ? minPuttsPerDistanceInDay
+            : minPuttsPerDistance,
+      ),
     );
   }
 
   bool _qualifies(RecapPeriod period, int putts, int rounds) =>
       switch (period) {
+        RecapPeriod.day => putts > dayPuttsToBeat,
         RecapPeriod.month => putts >= minMonthPutts && rounds >= minMonthRounds,
         RecapPeriod.year => putts > yearPuttsToBeat,
       };
@@ -88,19 +158,22 @@ class RecapService {
     RecapPeriod period,
     DateTime start,
   ) => switch (period) {
+    RecapPeriod.day => dayNode(totalUserData, start),
     RecapPeriod.month => monthNode(totalUserData, start),
     RecapPeriod.year => yearNode(totalUserData, start),
   };
 
-  /// The nodes hit rates are measured against - the same ones the progress
-  /// charts compare with, so a distance the recap calls improved is improved by
-  /// the chart's reckoning too: the preceding months for a month, the year
-  /// before for a year.
+  /// The nodes hit rates are measured against. For a month and a year these are
+  /// the ones the progress charts compare with - the preceding months, the year
+  /// before - so a distance the recap calls improved is improved by the chart's
+  /// reckoning too. A day borrows the month's: the current month, which the day
+  /// chart uses, holds little but the day itself early on.
   Iterable<Map<Object?, Object?>> _baselineNodes(
     Map<String, dynamic> totalUserData,
     RecapPeriod period,
     DateTime start,
   ) => switch (period) {
+    RecapPeriod.day ||
     RecapPeriod.month => previousMonthNodes(totalUserData, start),
     RecapPeriod.year => [?yearNode(totalUserData, period.before(start))],
   };
@@ -108,6 +181,7 @@ class RecapService {
   /// See [Recap.activity].
   int _activity(RecapPeriod period, Map<Object?, Object?> node) =>
       switch (period) {
+        RecapPeriod.day => _int(node['rounds']),
         RecapPeriod.month => _puttingDays(node),
         RecapPeriod.year => _numberedNodes(
           node,
@@ -123,19 +197,17 @@ class RecapService {
   List<RecapRow> _rows(
     Map<Object?, Object?> node,
     Iterable<Map<Object?, Object?>> baseline,
-    List<String> dst,
-  ) {
+    List<String> dst, {
+    required int minPutts,
+  }) {
     final hits = statsArray(node['hitsPerDst']);
     final putts = statsArray(node['puttsPerDst']);
     final baselineHits = _sum(baseline, 'hitsPerDst');
     final baselinePutts = _sum(baseline, 'puttsPerDst');
 
-    final indices =
-        _selectionOrder(dst.length < putts.length ? dst.length : putts.length)
-            .where((i) => putts[i] >= minPuttsPerDistance)
-            .take(maxRows)
-            .toList()
-          ..sort();
+    final indices = _selectionOrder(
+      dst.length < putts.length ? dst.length : putts.length,
+    ).where((i) => putts[i] >= minPutts).take(maxRows).toList()..sort();
 
     return [
       for (final i in indices)
@@ -147,6 +219,7 @@ class RecapService {
             hitPct: hitPct,
             hitPctDelta: _hitPctGain(
               hitPct,
+              putts[i],
               i < baselineHits.length ? baselineHits[i] : 0,
               i < baselinePutts.length ? baselinePutts[i] : 0,
             ),
@@ -185,8 +258,15 @@ class RecapService {
 
   /// Percentage points gained on the rolling baseline hit rate, when the gain
   /// clears [improvementThreshold].
-  double? _hitPctGain(double hitPct, int windowHits, int windowPutts) {
-    if (windowPutts < minPuttsPerDistance) return null;
+  double? _hitPctGain(
+    double hitPct,
+    int putts,
+    int windowHits,
+    int windowPutts,
+  ) {
+    if (putts < minPuttsPerDistance || windowPutts < minPuttsPerDistance) {
+      return null;
+    }
     final gain = hitPct - windowHits / windowPutts * 100;
     return gain > improvementThreshold ? gain : null;
   }

@@ -10,7 +10,11 @@ import 'package:material_ui/material_ui.dart';
 
 class Home extends StatefulWidget {
   final int btmNavBarIndex;
-  const Home({super.key, required this.btmNavBarIndex});
+
+  /// Whether a game was just saved, which is when today's recap can be due.
+  final bool gameSaved;
+
+  const Home({super.key, required this.btmNavBarIndex, this.gameSaved = false});
 
   @override
   State<Home> createState() => _HomeState();
@@ -34,6 +38,10 @@ class _HomeState extends State<Home> {
     // year-turn recaps are due. The trigger no-ops once they have been handled.
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
+      if (widget.gameSaved) {
+        await const RecapTrigger().showTodayIfDue(context);
+        if (!mounted) return;
+      }
       await const RecapTrigger().showIfDue(context);
       // Queued behind the recaps rather than raced with them, so two dialogs can
       // never fight over the same frame on the one morning all are due.

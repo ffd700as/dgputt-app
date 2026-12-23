@@ -109,6 +109,22 @@ void main() {
     expect(find.text('31 Dec 2026'), findsOneWidget);
   });
 
+  testWidgets('names the day and counts its rounds', (tester) async {
+    await pumpCard(
+      tester,
+      recap(
+        period: RecapPeriod.day,
+        start: DateTime(2026, 12, 23),
+        activity: 5,
+      ),
+    );
+    expect(find.text('23 December recap'), findsOneWidget);
+    expect(find.text('PUTTS ON 23 DECEMBER'), findsOneWidget);
+    expect(find.text('62 vs 22 December'), findsOneWidget);
+    expect(find.text('5 rounds played'), findsOneWidget);
+    expect(find.text('23 Dec 2026'), findsOneWidget);
+  });
+
   testWidgets('drops the comparisons the month did not earn', (tester) async {
     await pumpCard(tester, recap(puttsDelta: null, activityDelta: null));
     expect(find.textContaining('vs June'), findsNothing);

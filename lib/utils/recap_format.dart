@@ -21,8 +21,10 @@ const List<String> _monthNames = [
   'December',
 ];
 
-/// Name of the [period] starting at [start], e.g. `July` or `2026`.
+/// Name of the [period] starting at [start], e.g. `23 December`, `July` or
+/// `2026`.
 String recapPeriodName(RecapPeriod period, DateTime start) => switch (period) {
+  RecapPeriod.day => '${start.day} ${_monthNames[start.month - 1]}',
   RecapPeriod.month => _monthNames[start.month - 1],
   RecapPeriod.year => '${start.year}',
 };
@@ -40,11 +42,15 @@ extension RecapLabels on Recap {
   String get title => '$periodName recap';
 
   /// What the big number counts, e.g. `PUTTS IN JULY`.
-  String get puttsLabel => 'PUTTS IN ${periodName.toUpperCase()}';
+  String get puttsLabel =>
+      'PUTTS ${_isDay ? 'ON' : 'IN'} ${periodName.toUpperCase()}';
 
-  /// How often the player putted, e.g. `18 days`.
-  String get activityCount => '$activity ${activity == 1 ? 'day' : 'days'}';
+  /// How often the player putted, e.g. `18 days`, or `5 rounds` for a day.
+  String get activityCount =>
+      '$activity ${_isDay ? 'round' : 'day'}${activity == 1 ? '' : 's'}';
 
   /// [activityCount] as a statement, e.g. `18 days putted`.
-  String get activityLabel => '$activityCount putted';
+  String get activityLabel => '$activityCount ${_isDay ? 'played' : 'putted'}';
+
+  bool get _isDay => period == RecapPeriod.day;
 }

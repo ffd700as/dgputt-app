@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dgputt/components/progress/recap_dialog.dart';
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
@@ -12,7 +14,8 @@ import 'package:provider/provider.dart';
 /// Entry points to the recaps from the progress tab - the way back to popups
 /// that only appear on their own once per period.
 ///
-/// Offers the same recaps the popups show (see [RecapTrigger]). Renders nothing
+/// Offers the same recaps the popups show (see [RecapTrigger]): today's, then
+/// last year's through January, then last month's. Renders nothing
 /// for a period with too little putting to recap, so the tab never carries a
 /// link to an empty screen.
 class RecapLinks extends StatefulWidget {
@@ -22,30 +25,75 @@ class RecapLinks extends StatefulWidget {
   State<RecapLinks> createState() => _RecapLinksState();
 }
 
-class _RecapLinksState extends State<RecapLinks> {
-  List<Recap> _recaps = const [];
+class _RecapLinksState extends State<RecapLinks> with WidgetsBindingObserver {
+  Recap? _today;
+  List<Recap> _finished = const [];
 
-  /// The totals tree the current [_recaps] were built from, so a tree that
+  /// The day the recaps were loaded for. They are only good for that day.
+  DateTime _day = RecapPeriod.day.startOf(DateTime.now());
+  Timer? _midnight;
+
+  /// The totals tree the current recaps were built from, so a tree that
   /// arrives later is recognised as something to rebuild against.
   Map<String, dynamic>? _builtFrom;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _midnight?.cancel();
+    super.dispose();
+  }
+
+  /// A timer doesn't run while the app is suspended, so a day that turned in
+  /// the background is caught here.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _loadIfDayTurned();
+  }
+
+  void _loadIfDayTurned() {
+    if (RecapPeriod.day.startOf(DateTime.now()) != _day) _load();
   }
 
   Future<void> _load() async {
     if (!mounted) return;
-    final recaps = await const RecapTrigger().loadCurrent(
-      context,
-      now: DateTime.now(),
+    final now = DateTime.now();
+    final day = RecapPeriod.day.startOf(now);
+    if (day != _day) {
+      // Yesterday's recaps go at once, not when their replacements arrive.
+      setState(() {
+        _day = day;
+        _today = null;
+        _finished = const [];
+      });
+    }
+    _midnight?.cancel();
+    _midnight = Timer(
+      RecapPeriod.day.before(now, back: -1).difference(now),
+      _loadIfDayTurned,
     );
-    if (!mounted) return;
-    setState(() {
-      _recaps = recaps;
-      _builtFrom = context.read<ProgressProvider>().totalUserData;
-    });
+
+    const trigger = RecapTrigger();
+    // Side by side, so a slow read of today's rounds doesn't hold the others.
+    await Future.wait([
+      trigger.loadToday(context, now: now).then((recap) {
+        if (mounted && day == _day) setState(() => _today = recap);
+      }),
+      trigger.loadFinished(context, now: now).then((recaps) {
+        if (!mounted || day != _day) return;
+        setState(() {
+          _finished = recaps;
+          _builtFrom = context.read<ProgressProvider>().totalUserData;
+        });
+      }),
+    ]);
   }
 
   @override
@@ -63,7 +111,9 @@ class _RecapLinksState extends State<RecapLinks> {
 
     return Column(
       mainAxisSize: MainAxisSize.min,
-      children: [for (final recap in _recaps) RecapLink(recap: recap)],
+      children: [
+        for (final recap in [?_today, ..._finished]) RecapLink(recap: recap),
+      ],
     );
   }
 }
@@ -97,7 +147,12 @@ class RecapLink extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      AppText.body(recap.title, fontWeight: FontWeight.bold),
+                      AppText.body(
+                        recap.period == RecapPeriod.day
+                            ? "Today's recap"
+                            : recap.title,
+                        fontWeight: FontWeight.bold,
+                      ),
                       AppText.bodySmall(
                         '${recap.putts} putts over ${recap.activityCount}',
                       ),

@@ -589,4 +589,128 @@ void main() {
       expect(recap.key, '2026');
     });
   });
+
+  group('day', () {
+    final day = DateTime(2026, 12, 23);
+
+    List<int> at7m(int value) => [0, 0, 0, value];
+
+    Map<String, dynamic> round({
+      required int putts,
+      String dateTime = '2026-12-23T18:30:00.000',
+      int hits = 0,
+      bool isDeleted = false,
+    }) => {
+      'putts': putts,
+      'dateTime': dateTime,
+      'puttsPerDst': at7m(putts),
+      'hitsPerDst': at7m(hits),
+      if (isDeleted) 'isDeleted': true,
+    };
+
+    Recap? build(
+      List<Map<String, dynamic>> rounds, {
+      Map<String, dynamic>? totalUserData,
+    }) => service.buildForDay(
+      rounds: {for (final (i, r) in rounds.indexed) 'round$i': r},
+      totalUserData: totalUserData,
+      dst: dst,
+      date: day.add(const Duration(hours: 20)),
+    );
+
+    test('needs more than 200 putts', () {
+      expect(build([round(putts: 100), round(putts: 100)]), isNull);
+      final recap = build([round(putts: 100), round(putts: 101)])!;
+      expect(recap.putts, 201);
+      expect(recap.activity, 2);
+      expect(recap.start, day);
+      expect(recap.endDate, day);
+      expect(recap.key, '2026-12-23');
+    });
+
+    test('counts only that day, and no deleted rounds', () {
+      final recap = build([
+        round(putts: 250),
+        round(putts: 50, dateTime: '2026-12-22T23:59:59.999'),
+        round(putts: 50, isDeleted: true),
+      ])!;
+      expect(recap.putts, 250);
+      expect(recap.activity, 1);
+    });
+
+    test('no rounds, no recap', () {
+      expect(
+        service.buildForDay(
+          rounds: null,
+          totalUserData: null,
+          dst: dst,
+          date: day,
+        ),
+        isNull,
+      );
+    });
+
+    test('sums hits per distance, also from sparse stored arrays', () {
+      final recap = build([
+        round(putts: 150, hits: 90),
+        {
+          'putts': 100,
+          'dateTime': '2026-12-23T19:00:00.000',
+          'puttsPerDst': {'3': 100},
+          'hitsPerDst': {'3': 60},
+        },
+      ])!;
+      expect(recap.rows.single.distance, '7m');
+      expect(recap.rows.single.putts, 250);
+      expect(recap.rows.single.hitPct, 60);
+    });
+
+    test('compares with the day before and the preceding months', () {
+      final recap = build(
+        [round(putts: 150, hits: 90), round(putts: 100, hits: 60)],
+        totalUserData: {
+          '2026': {
+            '11': month(
+              putts: 500,
+              rounds: 5,
+              puttsPerDst: at7m(200),
+              hitsPerDst: at7m(100),
+            ),
+            '12': {
+              '22': {'putts': 210, 'rounds': 1},
+            },
+          },
+        },
+      )!;
+      expect(recap.puttsDelta, 40);
+      expect(recap.activityDelta, 1);
+      expect(recap.rows.single.hitPctDelta, closeTo(10, 0.001));
+    });
+
+    test('lists a thin distance without calling it improved', () {
+      final recap = build(
+        [
+          {
+            'putts': 210,
+            'dateTime': '2026-12-23T19:00:00.000',
+            'puttsPerDst': [9, 10, 0, 191],
+            'hitsPerDst': [9, 10, 0, 100],
+          },
+        ],
+        totalUserData: {
+          '2026': {
+            '11': month(
+              putts: 500,
+              rounds: 5,
+              puttsPerDst: flat(100),
+              hitsPerDst: flat(10),
+            ),
+          },
+        },
+      )!;
+      expect(recap.rows.map((r) => r.distance), ['5m', '7m']);
+      expect(recap.rows.first.hitPctDelta, isNull);
+      expect(recap.rows.last.hitPctDelta, isNotNull);
+    });
+  });
 }

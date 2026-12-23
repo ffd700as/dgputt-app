@@ -1,17 +1,21 @@
 /// The span a [Recap] covers.
 enum RecapPeriod {
+  day,
   month,
   year;
 
   /// First moment of the period containing [date].
   DateTime startOf(DateTime date) => switch (this) {
+    day => DateTime(date.year, date.month, date.day),
     month => DateTime(date.year, date.month),
     year => DateTime(date.year),
   };
 
   /// First moment of the period [back] periods before the one containing
-  /// [date]. `DateTime` does the rollover across months and years.
+  /// [date]. `DateTime` does the rollover across days, months
+  /// and years.
   DateTime before(DateTime date, {int back = 1}) => switch (this) {
+    day => DateTime(date.year, date.month, date.day - back),
     month => DateTime(date.year, date.month - back),
     year => DateTime(date.year - back),
   };
@@ -19,6 +23,7 @@ enum RecapPeriod {
   /// Key identifying the period containing [date], e.g. `2026-7`. Used to
   /// remember which recap has already been shown.
   String keyFor(DateTime date) => switch (this) {
+    day => '${date.year}-${date.month}-${date.day}',
     month => '${date.year}-${date.month}',
     year => '${date.year}',
   };
@@ -73,7 +78,8 @@ class Recap {
   /// Total putts thrown in the period.
   final int putts;
 
-  /// How often the player putted: days with at least one putt.
+  /// How often the player putted: rounds played for a day, days with at least
+  /// one putt for anything longer.
   final int activity;
 
   /// Extra putts versus the previous period, when up on it.
