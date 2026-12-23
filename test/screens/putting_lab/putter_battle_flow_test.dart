@@ -297,6 +297,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     await tap(tester, 'Finish now');
     await tap(tester, 'Finish');
+    expect(find.text('2 of 3, 67%'), findsOneWidget);
+    expect(find.text('66% from 10m'), findsOneWidget);
   });
 
   testWidgets('a lucky handful from far away is not recommended', (
@@ -320,6 +322,8 @@ void main() {
     await tap(tester, 'Save, all in');
     await tap(tester, 'Finish now');
     await tap(tester, 'Finish');
+    expect(find.text('3 of 3, 100%'), findsOneWidget);
+    expect(find.text('You usually hit'), findsNothing);
   });
 
   test('a distance the player chose stays when the advice arrives', () async {

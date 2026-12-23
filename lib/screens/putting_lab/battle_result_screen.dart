@@ -150,6 +150,20 @@ class _BattleResultScreenState extends State<BattleResultScreen> {
                                 standing: s,
                                 rounds: battle.rounds,
                               ),
+                            const Divider(),
+                            _TotalRow(
+                              label: 'All putts',
+                              value:
+                                  '${battle.totalHits} of '
+                                  '${battle.totalPutts}, '
+                                  '${_percent(battle.totalHits / battle.totalPutts)}',
+                              bold: true,
+                            ),
+                            if (battle.usualRate case final double usual)
+                              _TotalRow(
+                                label: 'You usually hit',
+                                value: '${_percent(usual)} from $distance',
+                              ),
                           ],
                         ),
                       ),
@@ -209,6 +223,36 @@ class _BattleResultScreenState extends State<BattleResultScreen> {
   }
 }
 
+String _percent(double rate) => '${(100 * rate).round()}%';
+
+/// A line about the whole battle, under the putters.
+class _TotalRow extends StatelessWidget {
+  const _TotalRow({
+    required this.label,
+    required this.value,
+    this.bold = false,
+  });
+
+  final String label;
+  final String value;
+  final bool bold;
+
+  @override
+  Widget build(BuildContext context) {
+    final FontWeight? weight = bold ? FontWeight.bold : null;
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: context.appSpacing.verticalXs),
+      child: Row(
+        children: [
+          Expanded(child: AppText.bodySmall(label, fontWeight: weight)),
+          const HorizontalGap.small(),
+          AppText.bodySmall(value, fontWeight: weight),
+        ],
+      ),
+    );
+  }
+}
+
 class _ResultRow extends StatelessWidget {
   const _ResultRow({
     required this.putter,
@@ -241,7 +285,7 @@ class _ResultRow extends StatelessWidget {
             ),
           ),
           const HorizontalGap.small(),
-          AppText.bodySmall('${(100 * standing.hits / rounds).round()}%'),
+          AppText.bodySmall(_percent(standing.hits / rounds)),
           const HorizontalGap.medium(),
           AppText.body('${standing.hits}', fontWeight: FontWeight.bold),
         ],
