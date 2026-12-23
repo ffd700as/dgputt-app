@@ -8,13 +8,16 @@ import 'package:dgputt/design_system/horizontal_gap.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/models/experiment.dart';
 import 'package:dgputt/models/putter.dart';
+import 'package:dgputt/providers/putting_lab/putter_battle_setup_provider.dart';
 import 'package:dgputt/providers/putting_lab/putter_picker.dart';
 import 'package:dgputt/providers/putting_lab/putting_lab_provider.dart';
 import 'package:dgputt/providers/setting_provider.dart';
 import 'package:dgputt/screens/compete/matches/widgets/match_setup_widgets.dart';
+import 'package:dgputt/screens/putting_lab/battle_screen.dart';
 import 'package:dgputt/screens/putting_lab/pick_putters_screen.dart';
 import 'package:dgputt/screens/putting_lab/experiment_putt_screen.dart';
 import 'package:dgputt/screens/putting_lab/order_screen.dart';
+import 'package:dgputt/screens/putting_lab/widgets/battle_setup.dart';
 import 'package:dgputt/screens/putting_lab/widgets/distance_advice_row.dart';
 import 'package:dgputt/screens/putting_lab/widgets/lab_option.dart';
 import 'package:dgputt/screens/putting_lab/widgets/lab_widgets.dart';
@@ -23,16 +26,25 @@ import 'package:dgputt/services/putting_lab/distance_advice.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-/// Sets up an experiment: what to compare, from where and in which order.
+/// What the player can set up: a comparison of two, or a putter battle when
+/// there is no parameter.
+typedef _Kind = ({LabParameter? parameter});
+
+/// Sets up an experiment: what to compare, from where and in which order. Or
+/// the kind with more than two putters, a battle.
 class ExperimentSetupScreen extends StatefulWidget {
   const ExperimentSetupScreen({
     super.key,
     this.parameter = LabParameter.putter,
+    this.battle = false,
     this.putterIds = const [],
     this.distanceIndex,
   });
 
   final LabParameter parameter;
+
+  /// Starts as a putter battle.
+  final bool battle;
 
   /// The putters to start with, else the player's first two.
   final List<String> putterIds;
@@ -48,6 +60,8 @@ class _ExperimentSetupScreenState extends State<ExperimentSetupScreen> {
   static const int _longestName = 24;
 
   late LabParameter _parameter = widget.parameter;
+  late bool _isBattle = widget.battle;
+  late final PutterBattleSetupProvider _battle;
   late final List<String?> _putterIds = [
     for (int i = 0; i < 2; i++) widget.putterIds.elementAtOrNull(i),
   ];
@@ -76,6 +90,7 @@ class _ExperimentSetupScreenState extends State<ExperimentSetupScreen> {
   @override
   void initState() {
     super.initState();
+    _battle = PutterBattleSetupProvider(lab: context.read());
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       final PuttingLabProvider lab = context.read<PuttingLabProvider>();
@@ -87,6 +102,7 @@ class _ExperimentSetupScreenState extends State<ExperimentSetupScreen> {
 
   @override
   void dispose() {
+    _battle.dispose();
     for (final TextEditingController c in _typed) {
       c.dispose();
     }
@@ -96,6 +112,7 @@ class _ExperimentSetupScreenState extends State<ExperimentSetupScreen> {
   Future<void> _advise(PuttingLabProvider lab) async {
     final DistanceAdvice advice = await lab.adviseDistance();
     if (!mounted) return;
+    _battle.recommend(advice);
     setState(() {
       _advice = advice;
       if (!_distanceChosen) _distances[0] = advice.best;
@@ -114,7 +131,11 @@ class _ExperimentSetupScreenState extends State<ExperimentSetupScreen> {
     }
   }
 
-  void _setParameter(LabParameter parameter) => setState(() {
+  void _setKind(_Kind kind) => setState(() {
+    final LabParameter? parameter = kind.parameter;
+    _isBattle = parameter == null;
+    // Going to a battle and back leaves the options as they were.
+    if (parameter == null || parameter == _parameter) return;
     _parameter = parameter;
     _choices
       ..clear()
@@ -182,6 +203,21 @@ class _ExperimentSetupScreenState extends State<ExperimentSetupScreen> {
     }
   }
 
+  void _startBattle(PuttingLabProvider lab) {
+    final List<Putter> putters = _battle.selected;
+    // Leaving the battle goes back to Putting Lab, not to its setup.
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => BattleScreen(
+          battle: _battle.newBattle(),
+          putters: {for (final Putter p in putters) p.id: p},
+          service: lab.service,
+        ),
+      ),
+    );
+  }
+
   Future<void> _pickPutters(PuttingLabProvider lab) async {
     final PutterPairPicker picker = PutterPairPicker(
       lab: lab,
@@ -204,28 +240,16 @@ class _ExperimentSetupScreenState extends State<ExperimentSetupScreen> {
   @override
   Widget build(BuildContext context) {
     final PuttingLabProvider lab = context.watch<PuttingLabProvider>();
-    final List<LabOption>? options = lab.loaded ? _options(lab) : null;
     return Scaffold(
-      appBar: const PuttingLabAppBar(title: 'new experiment'),
+      appBar: PuttingLabAppBar(title: 'new experiment', showInfo: _isBattle),
       body: SafeArea(
         child: lab.loaded
-            ? LabPage(
-                buttons: [
-                  AppButton.primary(
-                    label: 'Start putting',
-                    isLoading: _saving,
-                    disabled: options == null,
-                    onPressed: () => _start(lab, options!),
-                  ),
-                ],
-                children: [
-                  _what(lab, options),
-                  const VerticalGap.medium(),
-                  _settings(),
-                  const VerticalGap.medium(),
-                  _switches(),
-                ],
-              )
+            ? _isBattle
+                  ? ListenableBuilder(
+                      listenable: _battle,
+                      builder: (_, _) => _battlePage(lab),
+                    )
+                  : _comparisonPage(lab)
             : lab.failed
             ? LabLoadFailed(what: 'your putters', onRetry: lab.load)
             : const Center(child: CircularProgressIndicator.adaptive()),
@@ -233,18 +257,73 @@ class _ExperimentSetupScreenState extends State<ExperimentSetupScreen> {
     );
   }
 
+  Widget _comparisonPage(PuttingLabProvider lab) {
+    final List<LabOption>? options = _options(lab);
+    return LabPage(
+      buttons: [
+        AppButton.primary(
+          label: 'Start putting',
+          isLoading: _saving,
+          disabled: options == null,
+          onPressed: () => _start(lab, options!),
+        ),
+      ],
+      children: [
+        _what(lab, options),
+        const VerticalGap.medium(),
+        _settings(),
+        const VerticalGap.medium(),
+        _switches(),
+      ],
+    );
+  }
+
+  Widget _battlePage(PuttingLabProvider lab) => LabPage(
+    buttons: [
+      AppButton.primary(
+        label: 'Start the battle',
+        disabled: !_battle.canStart,
+        onPressed: () => _startBattle(lab),
+      ),
+    ],
+    children: [
+      MatchSetupCard(
+        children: [
+          ..._kindPicker(),
+          const VerticalGap.medium(),
+          BattlePutters(setup: _battle),
+        ],
+      ),
+      const VerticalGap.medium(),
+      BattleSettings(setup: _battle),
+    ],
+  );
+
+  List<Widget> _kindPicker() => [
+    const MatchSetupHeading('What are you testing?'),
+    const VerticalGap.small(),
+    LabPulldown<_Kind>(
+      label: 'Type',
+      values: [
+        const (parameter: LabParameter.putter),
+        const (parameter: null),
+        for (final LabParameter p in LabParameter.values)
+          if (p != LabParameter.putter) (parameter: p),
+      ],
+      selected: (parameter: _isBattle ? null : _parameter),
+      labelOf: (_Kind kind) => switch (kind.parameter) {
+        null => 'Putter battle',
+        LabParameter.putter => 'Two putters',
+        final LabParameter p => p.label,
+      },
+      onSelected: _setKind,
+    ),
+  ];
+
   Widget _what(PuttingLabProvider lab, List<LabOption>? options) =>
       MatchSetupCard(
         children: [
-          const MatchSetupHeading('What are you testing?'),
-          const VerticalGap.small(),
-          LabPulldown<LabParameter>(
-            label: 'Parameter',
-            values: LabParameter.values,
-            selected: _parameter,
-            labelOf: (LabParameter p) => p.label,
-            onSelected: _setParameter,
-          ),
+          ..._kindPicker(),
           const VerticalGap.medium(),
           const MatchSetupHeading('Compare'),
           for (int i = 0; i < 2; i++) ...[

@@ -113,7 +113,7 @@ void main() {
   ) async {
     await open(tester);
     expect(find.text('What makes you hit more?'), findsOneWidget);
-    await tap(tester, 'Experiment');
+    await tap(tester, 'New experiment');
     for (final String line in ['Luna', 'Jawbreaker', 'Aviar', 'DX']) {
       expect(find.text(line), findsOneWidget);
     }
@@ -207,7 +207,7 @@ void main() {
       'createdAt': 3,
     });
     await open(tester);
-    await tap(tester, 'Experiment');
+    await tap(tester, 'New experiment');
     await tap(tester, 'Add a putter');
     expect(find.text('Your putters'), findsOneWidget);
     expect(find.text('Done, 2 putters'), findsOneWidget);
@@ -240,7 +240,7 @@ void main() {
       'puttsPerDst': List<int>.filled(12, 100),
     });
     await open(tester);
-    await tap(tester, 'Experiment');
+    await tap(tester, 'New experiment');
     expect(
       find.textContaining('Recommended: 10m. You hit 66%'),
       findsOneWidget,
@@ -286,7 +286,7 @@ void main() {
 
   testWidgets('up to three distances, never the same twice', (tester) async {
     await open(tester);
-    await tap(tester, 'Experiment');
+    await tap(tester, 'New experiment');
     await tap(tester, 'Add a distance, up to three');
     await tap(tester, 'Add a distance, up to three');
     expect(find.text('Add a distance, up to three'), findsNothing);
@@ -507,7 +507,7 @@ void main() {
       store('e1', sets: 9, distances: [2, 4, 6]);
       store('e2', a: 1, b: 0, puttsPerSet: 1, sets: 9, sealed: true);
       await open(tester, size: size, textScale: scale);
-      await tap(tester, 'Experiment');
+      await tap(tester, 'New experiment');
       await tap(tester, 'Balanced');
       await tap(tester, 'Balanced');
       await tester.tap(find.byTooltip('Back'));

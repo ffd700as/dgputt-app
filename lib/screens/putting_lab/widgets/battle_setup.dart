@@ -8,176 +8,98 @@ import 'package:dgputt/providers/putting_lab/putter_battle_setup_provider.dart';
 import 'package:dgputt/providers/setting_provider.dart';
 import 'package:dgputt/screens/compete/matches/widgets/match_setup_widgets.dart';
 import 'package:dgputt/screens/putting_lab/pick_putters_screen.dart';
-import 'package:dgputt/screens/putting_lab/battle_screen.dart';
 import 'package:dgputt/screens/putting_lab/putters_screen.dart';
 import 'package:dgputt/screens/putting_lab/widgets/distance_advice_row.dart';
-import 'package:dgputt/screens/putting_lab/widgets/lab_widgets.dart';
-import 'package:dgputt/screens/putting_lab/widgets/putting_lab_app_bar.dart';
-import 'package:dgputt/services/data/db_service.dart';
 import 'package:dgputt/services/putting_lab/distance_advice.dart';
 import 'package:dgputt/services/putting_lab/putter_battle.dart';
-import 'package:dgputt/services/putting_lab/putting_lab_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-/// Picks the putters, distance and rounds of a putter battle.
-class BattleSetupScreen extends StatelessWidget {
-  const BattleSetupScreen({super.key});
+/// Picks the putters of a battle.
+class BattlePutters extends StatelessWidget {
+  const BattlePutters({super.key, required this.setup});
+
+  final PutterBattleSetupProvider setup;
 
   @override
-  Widget build(BuildContext context) {
-    return ChangeNotifierProvider<PutterBattleSetupProvider>(
-      create: (_) {
-        final DbService db = DbService();
-        return PutterBattleSetupProvider(
-          service: PuttingLabService(uid: db.uid),
-          fetchStats: () async =>
-              (await db.fetchTotalUserData()).snapshot.value,
-        )..load();
-      },
-      child: const BattleSetupView(),
-    );
-  }
-}
-
-class BattleSetupView extends StatelessWidget {
-  const BattleSetupView({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final PutterBattleSetupProvider setup = context
-        .watch<PutterBattleSetupProvider>();
-    return Scaffold(
-      appBar: const PuttingLabAppBar(title: 'putter battle', showInfo: true),
-      body: SafeArea(
-        child: setup.loading
-            ? const Center(child: CircularProgressIndicator.adaptive())
-            : setup.failed
-            ? LabLoadFailed(what: 'your putters', onRetry: setup.load)
-            : _SetupForm(setup: setup),
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Row(
+        children: [
+          const Expanded(child: MatchSetupHeading('Who is in?')),
+          AppButton.text(
+            label: 'Your putters',
+            icon: Icons.bar_chart,
+            size: AppButtonSize.compact,
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(builder: (_) => const PuttersScreen()),
+            ),
+          ),
+        ],
       ),
-    );
-  }
+      const VerticalGap.small(),
+      _PutterChoices(setup: setup),
+    ],
+  );
 }
 
-class _SetupForm extends StatelessWidget {
-  const _SetupForm({required this.setup});
+/// Distance and rounds of a battle, and what that comes to.
+class BattleSettings extends StatelessWidget {
+  const BattleSettings({super.key, required this.setup});
 
   final PutterBattleSetupProvider setup;
 
   @override
   Widget build(BuildContext context) {
     final List<String> distances = context.watch<SettingsProvider>().dst;
-    final EdgeInsets page = context.appDimensions.paddingPage;
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(
-          child: SingleChildScrollView(
-            padding: page,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                MatchSetupCard(
-                  children: [
-                    Row(
-                      children: [
-                        const Expanded(child: MatchSetupHeading('Who is in?')),
-                        AppButton.text(
-                          label: 'Your putters',
-                          icon: Icons.bar_chart,
-                          size: AppButtonSize.compact,
-                          onPressed: () => _openPutters(context),
-                        ),
-                      ],
-                    ),
-                    const VerticalGap.small(),
-                    _PutterChoices(setup: setup),
-                  ],
-                ),
-                const VerticalGap.medium(),
-                MatchSetupCard(
-                  children: [
-                    const MatchSetupHeading('Battle settings'),
-                    const VerticalGap.small(),
-                    MatchDistancePicker(
-                      label: 'Putt from',
-                      distances: distances,
-                      indexes: [for (int i = 0; i < distances.length; i++) i],
-                      selectedIndex: setup.distanceIndex,
-                      onSelected: setup.setDistance,
-                    ),
-                    if (setup.advice case final DistanceAdvice advice) ...[
-                      const VerticalGap.tiny(),
-                      DistanceAdviceRow(
-                        advice: advice,
-                        isChosen: setup.distanceIndex == advice.best,
-                        winner: 'a better putter',
-                      ),
-                    ],
-                    const VerticalGap.small(),
-                    _Rounds(setup: setup),
-                    // The card's own color would hide the tile's ink.
-                    Material(
-                      type: MaterialType.transparency,
-                      child: SwitchListTile.adaptive(
-                        contentPadding: EdgeInsets.zero,
-                        value: setup.countInProgress,
-                        onChanged: setup.setCountInProgress,
-                        title: AppText.bodySmall(
-                          'Count in Progress',
-                          fontWeight: FontWeight.bold,
-                        ),
-                        subtitle: AppText.label(
-                          'Adds these putts to your totals and hit rate',
-                        ),
-                        activeTrackColor: context.appColors.secondary,
-                      ),
-                    ),
-                  ],
-                ),
-                const VerticalGap.medium(),
-                _Summary(setup: setup),
-              ],
+        MatchSetupCard(
+          children: [
+            const MatchSetupHeading('Battle settings'),
+            const VerticalGap.small(),
+            MatchDistancePicker(
+              label: 'Putt from',
+              distances: distances,
+              indexes: [for (int i = 0; i < distances.length; i++) i],
+              selectedIndex: setup.distanceIndex,
+              onSelected: setup.setDistance,
             ),
-          ),
+            if (setup.advice case final DistanceAdvice advice) ...[
+              const VerticalGap.tiny(),
+              DistanceAdviceRow(
+                advice: advice,
+                isChosen: setup.distanceIndex == advice.best,
+                winner: 'a better putter',
+              ),
+            ],
+            const VerticalGap.small(),
+            _Rounds(setup: setup),
+            // The card's own color would hide the tile's ink.
+            Material(
+              type: MaterialType.transparency,
+              child: SwitchListTile.adaptive(
+                contentPadding: EdgeInsets.zero,
+                value: setup.countInProgress,
+                onChanged: setup.setCountInProgress,
+                title: AppText.bodySmall(
+                  'Count in Progress',
+                  fontWeight: FontWeight.bold,
+                ),
+                subtitle: AppText.label(
+                  'Adds these putts to your totals and hit rate',
+                ),
+                activeTrackColor: context.appColors.secondary,
+              ),
+            ),
+          ],
         ),
-        Padding(
-          padding: page.copyWith(top: context.appSpacing.verticalSm),
-          child: AppButton.primary(
-            label: 'Start the battle',
-            width: double.infinity,
-            disabled: !setup.canStart,
-            onPressed: () => _start(context),
-          ),
-        ),
+        const VerticalGap.medium(),
+        _Summary(setup: setup),
       ],
-    );
-  }
-
-  Future<void> _openPutters(BuildContext context) async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute<void>(builder: (_) => const PuttersScreen()),
-    );
-    try {
-      await setup.reloadPutters();
-    } catch (e) {
-      debugPrint('Putters not read again: $e');
-    }
-  }
-
-  void _start(BuildContext context) {
-    final List<Putter> putters = setup.selected;
-    // Leaving the battle goes back to Putting Lab, not to its setup.
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute<void>(
-        builder: (_) => BattleScreen(
-          battle: setup.newBattle(),
-          putters: {for (final Putter p in putters) p.id: p},
-          service: setup.service,
-        ),
-      ),
     );
   }
 }

@@ -1,17 +1,16 @@
-import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:dgputt/models/putter.dart';
 import 'package:dgputt/providers/putting_lab/putter_battle_setup_provider.dart';
-import 'package:dgputt/screens/putting_lab/battle_setup_screen.dart';
+import 'package:dgputt/providers/putting_lab/putting_lab_provider.dart';
 import 'package:dgputt/screens/putting_lab/putting_lab_screen.dart';
 import 'package:dgputt/screens/putting_lab/widgets/battle_row.dart';
+import 'package:dgputt/screens/putting_lab/widgets/battle_setup.dart';
+import 'package:dgputt/services/putting_lab/distance_advice.dart';
 import 'package:dgputt/services/putting_lab/putter_battle.dart';
-import 'package:dgputt/services/putting_lab/putting_lab_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/fake_event_database.dart';
@@ -63,11 +62,7 @@ void main() {
     Object? stats,
     bool pickAll = true,
   }) async {
-    setup = PutterBattleSetupProvider(
-      service: PuttingLabService(uid: 'me', root: database.ref),
-      fetchStats: () async => stats,
-    )..load();
-    addTearDown(setup.dispose);
+    if (stats != null) database.write('_totalStats/user/me', stats);
     await pumpLab(
       tester,
       database: database,
@@ -75,19 +70,13 @@ void main() {
       textScale: textScale,
       home: const PuttingLabScreen(),
     );
-    unawaited(
-      tester
-          .state<NavigatorState>(find.byType(Navigator))
-          .push(
-            MaterialPageRoute<void>(
-              builder: (_) => ChangeNotifierProvider.value(
-                value: setup,
-                child: const BattleSetupView(),
-              ),
-            ),
-          ),
-    );
+    await tester.tap(find.text('New experiment'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Two putters'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Putter battle'));
+    await tester.pumpAndSettle();
+    setup = tester.widget<BattlePutters>(find.byType(BattlePutters)).setup;
     if (!pickAll) return;
     for (final Putter p in setup.putters) {
       setup.toggle(p.id);
@@ -398,15 +387,15 @@ void main() {
   });
 
   test('a distance the player chose stays when the advice arrives', () async {
-    final Completer<Object?> stats = Completer<Object?>();
-    final PutterBattleSetupProvider late = PutterBattleSetupProvider(
-      service: PuttingLabService(uid: 'me', root: database.ref),
-      fetchStats: () => stats.future,
-    );
-    final Future<void> loading = late.load();
-    late.setDistance(2);
-    stats.complete(record({6: (132, 200)}));
-    await loading;
+    final PutterBattleSetupProvider late =
+        PutterBattleSetupProvider(lab: PuttingLabProvider())
+          ..setDistance(2)
+          ..recommend(
+            await DistanceAdvice.read(
+              () async => record({6: (132, 200)}),
+              const Duration(seconds: 1),
+            ),
+          );
     expect(late.distanceIndex, 2);
     expect(late.advice?.best, 6);
     late.dispose();
@@ -423,6 +412,24 @@ void main() {
     await tap(tester, 'Finish battle');
     expect((database.read('_puttLab/me/battles')! as Map).length, 1);
     expect(database.read('_dgputt2'), isNull);
+  });
+
+  testWidgets('going to another type and back keeps the battle', (
+    tester,
+  ) async {
+    own(3);
+    await open(tester);
+    await tester.tap(find.text('Putter battle'));
+    await tester.pumpAndSettle();
+    await tap(tester, 'Stance');
+    expect(find.text('Start putting'), findsOneWidget);
+    expect(find.text('Who is in?'), findsNothing);
+    await tester.tap(find.text('Stance'));
+    await tester.pumpAndSettle();
+    await tap(tester, 'Putter battle');
+    expect(find.text('3 putters, 60 putts'), findsOneWidget);
+    await tap(tester, 'Start the battle');
+    expect(find.text('round 1 of 20'), findsOneWidget);
   });
 
   testWidgets('starts empty, and takes several putters from one list', (
@@ -507,11 +514,12 @@ void main() {
 
   testWidgets('says so when the putters do not load', (tester) async {
     database.write('_putterCatalog', null);
-    await open(tester);
+    await openLab(tester);
     expect(find.textContaining('Could not load'), findsOneWidget);
+    expect(find.text('New experiment'), findsNothing);
     database.write('_putterCatalog', catalog);
     await tap(tester, 'Try again');
-    expect(find.text('Who is in?'), findsOneWidget);
+    expect(find.text('New experiment'), findsOneWidget);
   });
 
   for (final (Size size, double scale) in [
