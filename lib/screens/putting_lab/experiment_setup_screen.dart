@@ -50,7 +50,13 @@ class _ExperimentSetupScreenState extends State<ExperimentSetupScreen> {
       TextEditingController(text: _parameter.suggestions.elementAtOrNull(i)),
   ];
   late final List<int> _distances = [widget.distanceIndex];
-  int _puttsPerSet = 5;
+
+  /// Null until the player picks a number, as what suits depends on the
+  /// parameter.
+  int? _chosenPuttsPerSet;
+  int get _puttsPerSet =>
+      _chosenPuttsPerSet ?? LabExperiment.usualPuttsPerSet(_parameter);
+
   LabOrder _order = LabOrder.balancedSets;
   bool _sealed = false;
   bool _countInProgress = true;
@@ -323,34 +329,33 @@ class _ExperimentSetupScreenState extends State<ExperimentSetupScreen> {
               );
             }),
           ),
-        if (!_order.byPutt)
-          Row(
-            children: [
-              Expanded(
-                child: AppText.bodySmall(
-                  'Putts per set',
-                  fontWeight: FontWeight.bold,
-                ),
+        Row(
+          children: [
+            Expanded(
+              child: AppText.bodySmall(
+                'Putts per set',
+                fontWeight: FontWeight.bold,
               ),
-              IconButton.filledTonal(
-                icon: const Icon(Icons.remove),
-                tooltip: 'Fewer putts',
-                onPressed: _puttsPerSet > LabExperiment.minPuttsPerSet
-                    ? () => setState(() => _puttsPerSet--)
-                    : null,
-              ),
-              const HorizontalGap.medium(),
-              AppText.heading2('$_puttsPerSet'),
-              const HorizontalGap.medium(),
-              IconButton.filledTonal(
-                icon: const Icon(Icons.add),
-                tooltip: 'More putts',
-                onPressed: _puttsPerSet < LabExperiment.maxPuttsPerSet
-                    ? () => setState(() => _puttsPerSet++)
-                    : null,
-              ),
-            ],
-          ),
+            ),
+            IconButton.filledTonal(
+              icon: const Icon(Icons.remove),
+              tooltip: 'Fewer putts',
+              onPressed: _puttsPerSet > LabExperiment.minPuttsPerSet
+                  ? () => setState(() => _chosenPuttsPerSet = _puttsPerSet - 1)
+                  : null,
+            ),
+            const HorizontalGap.medium(),
+            AppText.heading2('$_puttsPerSet'),
+            const HorizontalGap.medium(),
+            IconButton.filledTonal(
+              icon: const Icon(Icons.add),
+              tooltip: 'More putts',
+              onPressed: _puttsPerSet < LabExperiment.maxPuttsPerSet
+                  ? () => setState(() => _chosenPuttsPerSet = _puttsPerSet + 1)
+                  : null,
+            ),
+          ],
+        ),
         // The card's own color would hide the ink.
         Material(
           type: MaterialType.transparency,

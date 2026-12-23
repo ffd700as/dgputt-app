@@ -43,7 +43,7 @@ class _ExperimentPuttScreenState extends State<ExperimentPuttScreen> {
       run: e.run,
       startedAt: now,
       finishedAt: now,
-      puttsPerSet: e.setSize,
+      puttsPerSet: e.puttsPerSet,
       sets: const [],
     );
   }
@@ -89,7 +89,7 @@ class _ExperimentPuttScreenState extends State<ExperimentPuttScreen> {
     final String distance = context
         .watch<SettingsProvider>()
         .dst[next.distanceIndex];
-    final bool byPutt = e.order.byPutt;
+    final bool byPutt = e.byPutt;
     final EdgeInsets page = context.appDimensions.paddingPage;
 
     return PopScope(
@@ -127,7 +127,8 @@ class _ExperimentPuttScreenState extends State<ExperimentPuttScreen> {
                             : e.parameter == LabParameter.putter
                             ? 'Set ${done + 1}. Putt with'
                             : 'Set ${done + 1}. Next up',
-                        below: '${labCount(e.setSize, 'putt')} from $distance',
+                        below:
+                            '${labCount(e.puttsPerSet, 'putt')} from $distance',
                       ),
                       const VerticalGap.medium(),
                       if (byPutt)
@@ -241,7 +242,7 @@ class _ExperimentPuttScreenState extends State<ExperimentPuttScreen> {
     bool answered,
   ) {
     final colors = context.appColors;
-    final int most = e.setSize;
+    final int most = e.puttsPerSet;
 
     Widget key(int hits, Color color, Color onColor, double height) => SizedBox(
       height: height,
@@ -299,7 +300,7 @@ class _ExperimentPuttScreenState extends State<ExperimentPuttScreen> {
                   width: double.infinity,
                   onPressed: _finish,
                 )
-              : e.order.byPutt
+              : e.byPutt
               ? Row(
                   children: [
                     putt(

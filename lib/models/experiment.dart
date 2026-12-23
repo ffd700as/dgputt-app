@@ -40,15 +40,13 @@ enum LabParameter {
 /// B, all from the same distance, so the comparison stays fair.
 enum LabOrder {
   balancedSets(
-    'Balanced sets',
-    'Fair on warm-up and tired arms. Best for most tests.',
+    'Balanced',
+    'Neither always goes first. Best for most tests.',
     'ABBA',
   ),
-  alternatingSets('Alternating sets', 'Switch after every set.', 'ABAB'),
-  randomSets('Random sets', 'You never know which is next.', '??'),
-  alternatingPutts('Alternating putts', 'Switch after every putt.', 'ABAB'),
-  randomPutts(
-    'Random putts',
+  alternatingSets('Alternating', 'Switch after every set.', 'ABAB'),
+  randomSets(
+    'Random',
     'The strictest test. For things that are quick to switch.',
     '??',
   ),
@@ -66,8 +64,7 @@ enum LabOrder {
   /// `?` stands for either.
   final String example;
 
-  bool get byPutt => this == alternatingPutts || this == randomPutts;
-  bool get isRandom => this == randomSets || this == randomPutts;
+  bool get isRandom => this == randomSets;
 
   static LabOrder parse(Object? name) => values.firstWhere(
     (LabOrder o) => o.name == name,
@@ -191,7 +188,7 @@ class LabExperiment {
   });
 
   static const int maxDistances = 3;
-  static const int minPuttsPerSet = 2;
+  static const int minPuttsPerSet = 1;
   static const int maxPuttsPerSet = 10;
 
   /// [LabOrder.oneAtATime] switches after this many putts.
@@ -226,8 +223,13 @@ class LabExperiment {
 
   String get title => '${options[0].name} or ${options[1].name}';
 
-  /// 1 when the player switches after every putt.
-  int get setSize => order.byPutt ? 1 : puttsPerSet;
+  /// What the setup starts with. Players own one of each putter, so they throw
+  /// both and fetch them together. A stance can take a whole stack.
+  static int usualPuttsPerSet(LabParameter parameter) =>
+      parameter == LabParameter.putter ? 1 : 5;
+
+  /// Scored as made or missed.
+  bool get byPutt => puttsPerSet == 1;
 
   List<LabSession> sessionsOf(int run) => [
     for (final LabSession s in sessions)
@@ -240,20 +242,25 @@ class LabExperiment {
   /// the same for the same set, so undo and a new session just carry on.
   ({int option, int distanceIndex}) plan(int index) {
     final int half = switch (order) {
-      LabOrder.alternatingSets || LabOrder.alternatingPutts => 1,
-      LabOrder.oneAtATime => (_puttsAtATime / setSize).ceil(),
+      LabOrder.alternatingSets => 1,
+      LabOrder.randomSets when _inPairs => 1,
+      LabOrder.oneAtATime => (_puttsAtATime / puttsPerSet).ceil(),
       _ => 2,
     };
     final int block = index ~/ (2 * half);
     final int at = index % (2 * half);
     final int option = switch (order) {
       LabOrder.balancedSets => const [0, 1, 1, 0][at],
-      LabOrder.randomSets || LabOrder.randomPutts =>
+      LabOrder.randomSets when _inPairs => (at + _seed('$id/$run/$block')) % 2,
+      LabOrder.randomSets =>
         _shuffles[_seed('$id/$run/$block') % _shuffles.length][at],
       _ => at ~/ half,
     };
     return (option: option, distanceIndex: distances[block % distances.length]);
   }
+
+  /// With one of each putter, both are thrown before either comes back.
+  bool get _inPairs => parameter == LabParameter.putter && byPutt;
 
   /// Every way to put two of A and two of B in a row.
   static const List<List<int>> _shuffles = [

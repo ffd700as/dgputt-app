@@ -56,7 +56,7 @@ void main() {
     test('follows the pattern it promises', () {
       expect(plan(experiment(), 8), 'ABBAABBA');
       expect(plan(experiment(order: LabOrder.alternatingSets), 4), 'ABAB');
-      expect(plan(experiment(order: LabOrder.alternatingPutts), 4), 'ABAB');
+      expect(plan(experiment(puttsPerSet: 1), 8), 'ABBAABBA');
       expect(
         plan(experiment(order: LabOrder.oneAtATime), 22),
         '${'A' * 10}${'B' * 10}AA',
@@ -64,22 +64,34 @@ void main() {
     });
 
     test('random is even in every four, varied, and always the same', () {
+      final LabExperiment e = experiment(order: LabOrder.randomSets);
+      final String all = plan(e, 400);
+      expect(plan(e, 400), all);
+      final Map<String, int> blocks = {};
+      for (int i = 0; i < 400; i += 4) {
+        final String block = all.substring(i, i + 4);
+        expect('A'.allMatches(block).length, 2);
+        blocks.update(block, (int n) => n + 1, ifAbsent: () => 1);
+      }
+      expect(blocks.length, 6);
+      expect(blocks.values.every((int n) => n > 5), isTrue);
+      expect(plan(e.nextRun(), 400), isNot(all));
+    });
+
+    test('putt by putt, every two putts have one with each putter', () {
       for (final LabOrder order in [
+        LabOrder.balancedSets,
+        LabOrder.alternatingSets,
         LabOrder.randomSets,
-        LabOrder.randomPutts,
       ]) {
-        final LabExperiment e = experiment(order: order);
-        final String all = plan(e, 400);
-        expect(plan(e, 400), all);
-        final Map<String, int> blocks = {};
-        for (int i = 0; i < 400; i += 4) {
-          final String block = all.substring(i, i + 4);
-          expect('A'.allMatches(block).length, 2);
-          blocks.update(block, (int n) => n + 1, ifAbsent: () => 1);
+        final String all = plan(experiment(order: order, puttsPerSet: 1), 200);
+        final List<String> pairs = [
+          for (int i = 0; i < 200; i += 2) all.substring(i, i + 2),
+        ];
+        expect(pairs.toSet().difference({'AB', 'BA'}), isEmpty);
+        if (order.isRandom) {
+          expect(pairs.where((String p) => p == 'AB').length, closeTo(50, 20));
         }
-        expect(blocks.length, 6);
-        expect(blocks.values.every((int n) => n > 5), isTrue);
-        expect(plan(e.nextRun(), 400), isNot(all));
       }
     });
 

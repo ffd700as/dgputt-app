@@ -1,7 +1,6 @@
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/horizontal_gap.dart';
-import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/models/experiment.dart';
 import 'package:dgputt/screens/putting_lab/widgets/lab_option.dart';
 import 'package:dgputt/screens/putting_lab/widgets/lab_widgets.dart';
@@ -14,15 +13,6 @@ class OrderScreen extends StatelessWidget {
 
   final LabOrder selected;
 
-  static const List<(String, List<LabOrder>)> _groups = [
-    (
-      'By set',
-      [LabOrder.balancedSets, LabOrder.alternatingSets, LabOrder.randomSets],
-    ),
-    ('By putt', [LabOrder.alternatingPutts, LabOrder.randomPutts]),
-    ('One at a time', [LabOrder.oneAtATime]),
-  ];
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -30,18 +20,11 @@ class OrderScreen extends StatelessWidget {
       body: SafeArea(
         child: LabPage(
           children: [
-            for (final (String heading, List<LabOrder> orders) in _groups) ...[
-              AppText.heading2(heading),
-              const VerticalGap.small(),
-              for (final LabOrder order in orders)
-                Padding(
-                  padding: EdgeInsets.only(
-                    bottom: context.appSpacing.verticalSm,
-                  ),
-                  child: _row(context, order),
-                ),
-              const VerticalGap.small(),
-            ],
+            for (final LabOrder order in LabOrder.values)
+              Padding(
+                padding: EdgeInsets.only(bottom: context.appSpacing.verticalSm),
+                child: _row(context, order),
+              ),
           ],
         ),
       ),

@@ -64,6 +64,7 @@ void main() {
     int sets = 10,
     List<int> distances = const [4],
     LabOrder order = LabOrder.balancedSets,
+    int puttsPerSet = 5,
     bool sealed = false,
     bool count = false,
     int finishedAt = 1,
@@ -76,7 +77,7 @@ void main() {
         LabOption('Aviar', putterId: 'p2'),
       ],
       distances: distances,
-      puttsPerSet: 5,
+      puttsPerSet: puttsPerSet,
       order: order,
       createdAt: 1,
       sealed: sealed,
@@ -91,7 +92,7 @@ void main() {
         run: 1,
         startedAt: 1,
         finishedAt: finishedAt,
-        puttsPerSet: 5,
+        puttsPerSet: puttsPerSet,
         sets: [
           for (int i = 0; i < 2 * sets; i++)
             (
@@ -117,20 +118,24 @@ void main() {
     expect(find.text('Aviar DX'), findsOneWidget);
     await tap(tester, 'Start putting');
     expect(saved()['order'], 'balancedSets');
+    expect(saved()['puttsPerSet'], 1);
 
-    expect(find.text('Set 1. Putt with'), findsOneWidget);
-    expect(find.text('5 putts from 8m'), findsOneWidget);
-    // Luna 5 of 5, Aviar 2 of 5, until it is clear.
-    int sets = 0;
-    while (sets < 30 && find.text('The answer is in').evaluate().isEmpty) {
-      await tap(tester, const [5, 2, 2, 5][sets % 4].toString());
-      sets++;
+    expect(find.text('Next putt'), findsOneWidget);
+    expect(find.text('1 putt from 8m'), findsOneWidget);
+    // Luna always, Aviar two of five, until it is clear.
+    int putts = 0;
+    int aviar = 0;
+    while (putts < 120 && find.text('The answer is in').evaluate().isEmpty) {
+      final bool luna = const [true, false, false, true][putts % 4];
+      expect(find.text(luna ? 'Luna' : 'Aviar'), findsOneWidget);
+      await tap(tester, luna || aviar++ % 5 < 2 ? 'Made' : 'Missed');
+      putts++;
     }
-    expect(sets, 20);
+    expect(putts, 100);
     // A slip at the very end can still be undone.
-    await tap(tester, 'Undo set');
-    expect(find.text('Set 20. Putt with'), findsOneWidget);
-    await tap(tester, '5');
+    await tap(tester, 'Undo putt');
+    expect(find.text('Next putt'), findsOneWidget);
+    await tap(tester, 'Made');
     await tap(tester, 'See the answer');
 
     expect(find.text('Luna is better'), findsOneWidget);
@@ -170,9 +175,14 @@ void main() {
   testWidgets('putt by putt, with other options than putters', (tester) async {
     await open(tester);
     await tap(tester, 'Spin or push');
-    await tap(tester, 'Balanced sets');
-    await tap(tester, 'Alternating putts');
-    expect(find.text('Putts per set'), findsNothing);
+    await tap(tester, 'Balanced');
+    await tap(tester, 'Alternating');
+    // Five is usual for a style.
+    for (int i = 0; i < 4; i++) {
+      await tester.ensureVisible(find.byTooltip('Fewer putts'));
+      await tester.tap(find.byTooltip('Fewer putts'));
+      await tester.pumpAndSettle();
+    }
     await tap(tester, 'Start putting');
     expect(find.text('Next putt'), findsOneWidget);
     expect(find.text('Spin'), findsOneWidget);
@@ -420,11 +430,11 @@ void main() {
       tester,
     ) async {
       store('e1', sets: 9, distances: [2, 4, 6]);
-      store('e2', sets: 9, sealed: true, order: LabOrder.randomPutts);
+      store('e2', a: 1, b: 0, puttsPerSet: 1, sets: 9, sealed: true);
       await open(tester, size: size, textScale: scale);
       await tap(tester, 'Experiment');
-      await tap(tester, 'Balanced sets');
-      await tap(tester, 'Balanced sets');
+      await tap(tester, 'Balanced');
+      await tap(tester, 'Balanced');
       await tester.tap(find.byTooltip('Back'));
       await tester.pumpAndSettle();
       for (int i = 0; i < 2; i++) {
