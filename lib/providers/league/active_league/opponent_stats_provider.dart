@@ -2,6 +2,7 @@ import 'package:dgputt/providers/league/active_league/active_league_provider.dar
 import 'package:dgputt/services/data/convert_services.dart';
 import 'package:dgputt/models/league_event_enums.dart';
 import 'package:dgputt/models/league_models.dart';
+import 'package:dgputt/providers/league/active_league/stats_comparison.dart';
 import 'package:dgputt/providers/league/active_league/your_rounds_provider.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/foundation.dart';
@@ -42,13 +43,9 @@ class OpponentStatsProvider with ChangeNotifier {
   List<int> cornholePuttsPerDst = List<int>.filled(12, 0);
   List<int> cornholeHitsPerSeq = <int>[];
   List<int> cornholePuttsPerSeq = <int>[];
-  List<int> compareHitsPerDst = List<int>.filled(12, 0);
-  List<int> comparePuttsPerDst = List<int>.filled(12, 0);
-  List<int> compareHitsPerSeq = <int>[];
-  List<int> comparePuttsPerSeq = <int>[];
-  String? compareUid;
-  String? compareName;
-  List<CompareCandidate> compareCandidates = const [];
+
+  /// Everyone's putts per set, by uid.
+  Map<String, PlayerAgg> players = const {};
   StatsFormatFilter? formatFilter;
 
   Future<void> loadCornholeOpponentStatsAllEvents({
@@ -59,18 +56,13 @@ class OpponentStatsProvider with ChangeNotifier {
     final int run = ++_runId;
     if (_shouldAbort(run)) return;
     this.formatFilter = formatFilter;
-    final String? prevCompare = compareUid;
     isLoading = true;
     _rows.clear();
     cornholeHitsPerDst = List<int>.filled(12, 0);
     cornholePuttsPerDst = List<int>.filled(12, 0);
     cornholeHitsPerSeq = <int>[];
     cornholePuttsPerSeq = <int>[];
-    compareHitsPerDst = List<int>.filled(12, 0);
-    comparePuttsPerDst = List<int>.filled(12, 0);
-    compareHitsPerSeq = <int>[];
-    comparePuttsPerSeq = <int>[];
-    compareCandidates = const [];
+    players = const {};
     _safeNotify();
 
     try {
@@ -131,9 +123,8 @@ class OpponentStatsProvider with ChangeNotifier {
         }
       }
 
-      void addPlayerAgg(String uid, List<dynamic>? seqMine, int? dstIndex) {
+      void addPlayerAgg(String uid, List<dynamic>? seqMine) {
         final PlayerAgg agg = playerAgg.putIfAbsent(uid, () => PlayerAgg());
-        agg.matches += 1;
         if (seqMine != null) {
           if (agg.hitsPerSeq.length < seqMine.length) {
             final int diff = seqMine.length - agg.hitsPerSeq.length;
@@ -145,20 +136,6 @@ class OpponentStatsProvider with ChangeNotifier {
             agg.hitsPerSeq[i] += hitsSeq;
             agg.puttsPerSeq[i] += 2;
           }
-        }
-        if (seqMine != null) {
-          // Legacy events store dstIndex as 1-based; normalize to 0-based.
-          final int idx = ((dstIndex ?? 1) - 1).clamp(
-            0,
-            agg.hitsPerDst.length - 1,
-          );
-          final int totalHits = seqMine.fold<int>(
-            0,
-            (a, b) => a + ((b as num?)?.toInt() ?? 0),
-          );
-          final int totalAttempts = seqMine.length * 2;
-          agg.hitsPerDst[idx] += totalHits;
-          agg.puttsPerDst[idx] += totalAttempts;
         }
       }
 
@@ -221,17 +198,17 @@ class OpponentStatsProvider with ChangeNotifier {
           for (final m in m1) {
             final String mu = m['uid']?.toString() ?? '';
             if (mu.isEmpty || mu == 'BYE') continue;
-            addPlayerAgg(mu, m['sequences'] as List<dynamic>?, dstIndex);
+            addPlayerAgg(mu, m['sequences'] as List<dynamic>?);
           }
           for (final m in m2) {
             final String mu = m['uid']?.toString() ?? '';
             if (mu.isEmpty || mu == 'BYE') continue;
-            addPlayerAgg(mu, m['sequences'] as List<dynamic>?, dstIndex);
+            addPlayerAgg(mu, m['sequences'] as List<dynamic>?);
           }
         } else {
           // Always aggregate per-player stats for comparison (all matches)
-          addPlayerAgg(u1, (p1['sequences'] as List<dynamic>?), dstIndex);
-          addPlayerAgg(u2, (p2['sequences'] as List<dynamic>?), dstIndex);
+          addPlayerAgg(u1, (p1['sequences'] as List<dynamic>?));
+          addPlayerAgg(u2, (p2['sequences'] as List<dynamic>?));
         }
 
         // Only accumulate opponent rows where current user participated.
@@ -397,56 +374,30 @@ class OpponentStatsProvider with ChangeNotifier {
         return a.name.toLowerCase().compareTo(b.name.toLowerCase());
       });
 
-      // Build compare candidates (other players with >=4 matches)
-      compareCandidates =
-          playerAgg.entries
-              .where((e) => e.key != meUid && e.value.matches >= 4)
-              .map(
-                (e) => CompareCandidate(
-                  uid: e.key,
-                  name: displayNames[e.key] ?? e.key,
-                  agg: e.value,
-                ),
-              )
-              .toList()
-            ..sort(
-              (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
-            );
-      if (compareCandidates.isNotEmpty &&
-          prevCompare != null &&
-          compareCandidates.any((c) => c.uid == prevCompare)) {
-        setCompareUid(prevCompare, notify: false);
-      } else {
-        // Leave compareUid null until user opts in.
-        setCompareUid(null, notify: false);
-      }
+      players = playerAgg;
     } finally {
       isLoading = false;
       _safeNotify();
     }
   }
 
-  void setCompareUid(String? uid, {bool notify = true}) {
-    if (_disposed) return;
-    compareUid = uid;
-    if (uid == null) {
-      compareName = null;
-      compareHitsPerDst = List<int>.filled(12, 0);
-      comparePuttsPerDst = List<int>.filled(12, 0);
-      compareHitsPerSeq = <int>[];
-      comparePuttsPerSeq = <int>[];
-    } else {
-      final CompareCandidate cand = compareCandidates.firstWhere(
-        (c) => c.uid == uid,
-        orElse: () => CompareCandidate.empty(),
-      );
-      compareName = cand.name;
-      compareHitsPerDst = List<int>.from(cand.agg.hitsPerDst);
-      comparePuttsPerDst = List<int>.from(cand.agg.puttsPerDst);
-      compareHitsPerSeq = List<int>.from(cand.agg.hitsPerSeq);
-      comparePuttsPerSeq = List<int>.from(cand.agg.puttsPerSeq);
+  /// Hits and putts per set for [choice]: one player's, or everyone's added
+  /// up. Practice has no sets.
+  PlayerAgg setsFor(CompareChoice choice) {
+    if (choice.uid case final String uid) return players[uid] ?? PlayerAgg();
+    final PlayerAgg out = PlayerAgg();
+    if (choice.kind != CompareKind.league) return out;
+    for (final PlayerAgg p in players.values) {
+      for (int i = 0; i < p.puttsPerSeq.length; i++) {
+        if (i == out.puttsPerSeq.length) {
+          out.hitsPerSeq.add(0);
+          out.puttsPerSeq.add(0);
+        }
+        out.hitsPerSeq[i] += p.hitsPerSeq[i];
+        out.puttsPerSeq[i] += p.puttsPerSeq[i];
+      }
     }
-    if (notify) _safeNotify();
+    return out;
   }
 
   void _safeNotify() {
@@ -499,18 +450,6 @@ class _Agg {
 }
 
 class PlayerAgg {
-  final List<int> hitsPerDst = List<int>.filled(12, 0);
-  final List<int> puttsPerDst = List<int>.filled(12, 0);
   final List<int> hitsPerSeq = <int>[];
   final List<int> puttsPerSeq = <int>[];
-  int matches = 0;
-}
-
-class CompareCandidate {
-  final String uid;
-  final String name;
-  final PlayerAgg agg;
-  CompareCandidate({required this.uid, required this.name, required this.agg});
-  factory CompareCandidate.empty() =>
-      CompareCandidate(uid: '', name: '', agg: PlayerAgg());
 }

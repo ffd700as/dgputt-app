@@ -1,21 +1,25 @@
 import 'package:dgputt/components/filter_dropdown.dart';
-import 'package:dgputt/services/league/season_service.dart';
-import 'package:dgputt/providers/league/active_league/active_league_provider.dart';
-import 'package:dgputt/screens/league/views/league/views/your_rounds/components/all_rounds/all_rounds.dart';
-import 'package:dgputt/screens/league/views/league/views/your_rounds/components/hits_per_distance_chart.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:provider/provider.dart';
-import 'package:dgputt/providers/league/active_league/your_rounds_provider.dart';
-import 'package:dgputt/providers/setting_provider.dart';
-import 'package:dgputt/models/league_event_enums.dart';
-import 'package:dgputt/models/league_models.dart';
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
-import 'package:dgputt/screens/league/views/league/views/your_rounds/cornhole_opponents_view.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
-import 'package:dgputt/screens/league/views/league/views/your_rounds/components/stormputt_score_histogram.dart';
+import 'package:dgputt/models/league_event_enums.dart';
+import 'package:dgputt/models/league_models.dart';
+import 'package:dgputt/providers/league/active_league/active_league_provider.dart';
+import 'package:dgputt/providers/league/active_league/stats_comparison.dart';
+import 'package:dgputt/providers/league/active_league/your_rounds_provider.dart';
+import 'package:dgputt/providers/setting_provider.dart';
+import 'package:dgputt/screens/league/views/league/views/your_rounds/components/all_events.dart';
+import 'package:dgputt/screens/league/views/league/views/your_rounds/components/all_rounds/all_rounds.dart';
+import 'package:dgputt/screens/league/views/league/views/your_rounds/components/compare_button.dart';
+import 'package:dgputt/screens/league/views/league/views/your_rounds/components/compare_sheet.dart';
+import 'package:dgputt/screens/league/views/league/views/your_rounds/components/hits_per_distance_chart.dart';
+import 'package:dgputt/screens/league/views/league/views/your_rounds/components/stats_summary.dart';
 import 'package:dgputt/screens/league/views/league/views/your_rounds/components/stormputt_progress_chart.dart';
-import 'package:dgputt/screens/league/views/league/views/your_rounds/components/compare_selector.dart';
+import 'package:dgputt/screens/league/views/league/views/your_rounds/components/stormputt_score_histogram.dart';
+import 'package:dgputt/screens/league/views/league/views/your_rounds/cornhole_opponents_view.dart';
+import 'package:dgputt/services/league/season_service.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 class YourRounds extends StatelessWidget {
   final String user;
@@ -216,7 +220,14 @@ class _YourRoundsContentState extends State<YourRoundsContent>
       }
     }
 
-    final bool compareEnabled = yourRoundsProvider.compareUid != null;
+    final StatsComparison? comparison = yourRoundsProvider.comparison;
+    final StatsFormatFilter? format = yourRoundsProvider.formatFilter;
+    final bool overall = format == null;
+    final bool hasStats =
+        hasRounds || yourRoundsProvider.totals.player.putts > 0;
+    final bool cornhole =
+        format == StatsFormatFilter.cornhole ||
+        format == StatsFormatFilter.cornholeDoubles;
 
     return TickerMode(
       enabled: routeCurrent,
@@ -248,37 +259,20 @@ class _YourRoundsContentState extends State<YourRoundsContent>
               selectedFormat: yourRoundsProvider.formatFilter,
               onFormatChanged: yourRoundsProvider.setFormatFilter,
             ),
-            const VerticalGap.small(),
-            if (yourRoundsProvider.formatFilter == null ||
-                yourRoundsProvider.formatFilter ==
-                    StatsFormatFilter.stormputt) ...[
-              CompareSelector(
-                enabled: yourRoundsProvider.compareCandidates.isNotEmpty,
-                items: yourRoundsProvider.compareCandidates
-                    .map(
-                      (c) => DropdownMenuItem<String>(
-                        value: c.uid,
-                        child: Text(c.name),
-                      ),
-                    )
-                    .toList(),
-                selectedUid: yourRoundsProvider.compareUid,
-                onDisable: () {
-                  yourRoundsProvider.setCompareUid(null);
-                  setState(() {});
-                },
-                onSelect: (uid) {
-                  yourRoundsProvider.setCompareUid(uid);
-                  setState(() {});
-                },
+            if (yourRoundsProvider.totals.player.hasDistances) ...[
+              CompareButton(
+                label: comparison?.label,
+                onTap: () => _openCompare(yourRoundsProvider),
               ),
               const VerticalGap.small(),
             ],
-            hasRounds
-                ? (yourRoundsProvider.formatFilter ==
-                              StatsFormatFilter.cornhole ||
-                          yourRoundsProvider.formatFilter ==
-                              StatsFormatFilter.cornholeDoubles
+            StatsSummary(
+              totals: yourRoundsProvider.totals,
+              comparison: comparison,
+            ),
+            const VerticalGap.small(),
+            hasStats
+                ? (cornhole
                       ? CornholeOpponentsView(
                           key: ValueKey(
                             'cornhole-${yourRoundsProvider.seasonFilter ?? 'all'}',
@@ -288,7 +282,7 @@ class _YourRoundsContentState extends State<YourRoundsContent>
                       : Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            if (!_isStationsFormat(context, yourRoundsProvider))
+                            if (yourRoundsProvider.totals.player.hasDistances)
                               Card(
                                 margin: EdgeInsets.zero,
                                 child: ExpansionTile(
@@ -302,56 +296,55 @@ class _YourRoundsContentState extends State<YourRoundsContent>
                                   children: [
                                     HitsPerDistanceChart(
                                       dst: dstLabels,
-                                      compareHits: compareEnabled
-                                          ? yourRoundsProvider.compareHitsPerDst
-                                          : const [],
-                                      comparePutts: compareEnabled
-                                          ? yourRoundsProvider
-                                                .comparePuttsPerDst
-                                          : const [],
-                                      compareLabel:
-                                          yourRoundsProvider.compareName,
+                                      comparison: comparison,
                                       showTitle: false,
                                     ),
                                   ],
                                 ),
                               ),
                             const VerticalGap.small(),
-                            Card(
-                              margin: EdgeInsets.zero,
-                              child: ExpansionTile(
-                                maintainState: true,
-                                initiallyExpanded: true,
-                                title: AppText.heading2('Progress over time'),
-                                childrenPadding: const EdgeInsets.symmetric(
-                                  horizontal: 0,
-                                  vertical: 0,
+                            // One format at a time: scores and points from
+                            // different formats don't share a scale.
+                            if (overall)
+                              AllEvents(events: yourRoundsProvider.playedEvents)
+                            else ...[
+                              Card(
+                                margin: EdgeInsets.zero,
+                                child: ExpansionTile(
+                                  maintainState: true,
+                                  initiallyExpanded: true,
+                                  title: AppText.heading2('Progress over time'),
+                                  childrenPadding: const EdgeInsets.symmetric(
+                                    horizontal: 0,
+                                    vertical: 0,
+                                  ),
+                                  children: const [StormputtProgressChart()],
                                 ),
-                                children: const [StormputtProgressChart()],
                               ),
-                            ),
-                            const VerticalGap.small(),
-                            Card(
-                              margin: EdgeInsets.zero,
-                              child: ExpansionTile(
-                                maintainState: true,
-                                initiallyExpanded: true,
-                                title: AppText.heading2('Score distribution'),
-                                childrenPadding: const EdgeInsets.symmetric(
-                                  horizontal: 0.0,
-                                  vertical: 0.0,
+                              const VerticalGap.small(),
+
+                              Card(
+                                margin: EdgeInsets.zero,
+                                child: ExpansionTile(
+                                  maintainState: true,
+                                  initiallyExpanded: true,
+                                  title: AppText.heading2('Score distribution'),
+                                  childrenPadding: const EdgeInsets.symmetric(
+                                    horizontal: 0.0,
+                                    vertical: 0.0,
+                                  ),
+                                  children: const [StormputtScoreHistogram()],
                                 ),
-                                children: const [StormputtScoreHistogram()],
                               ),
-                            ),
-                            const VerticalGap.small(),
-                            AllRounds(
-                              dst: dstLabels,
-                              initiallyExpanded: _isStationsFormat(
-                                context,
-                                yourRoundsProvider,
+                              const VerticalGap.small(),
+                              AllRounds(
+                                dst: dstLabels,
+                                initiallyExpanded: _isStationsFormat(
+                                  context,
+                                  yourRoundsProvider,
+                                ),
                               ),
-                            ),
+                            ],
                           ],
                         ))
                 : _emptyRounds(),
@@ -359,6 +352,27 @@ class _YourRoundsContentState extends State<YourRoundsContent>
         ),
       ),
     );
+  }
+
+  Future<void> _openCompare(YourRoundsProvider provider) async {
+    final CompareChoice? choice = await showModalBottomSheet<CompareChoice>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => CompareSheet(
+        selected: provider.compareChoice,
+        me: provider.user,
+        totals: provider.totals,
+        candidates: provider.compareCandidates,
+        oneSeason: provider.seasonFilter != null,
+        practice: provider.loadPractice(),
+        standings: provider.loadStandings(),
+        lastCompared: provider.lastCompared(),
+      ),
+    );
+    if (choice == null || !mounted) return;
+    // The provider is quiet while the sheet covers this page.
+    setState(() => provider.setCompareChoice(choice));
   }
 
   Widget _emptyRounds() {

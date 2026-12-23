@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:dgputt/models/league_models.dart';
@@ -5,6 +7,15 @@ import 'package:dgputt/providers/league/active_league/active_league_provider.dar
 import 'package:dgputt/models/format_config.dart';
 import 'package:dgputt/models/league_event_enums.dart';
 import 'package:dgputt/services/data/convert_services.dart';
+import 'package:dgputt/providers/league/active_league/event_placements.dart';
+import 'package:dgputt/providers/league/active_league/leaderboard_provider.dart';
+import 'package:dgputt/providers/league/active_league/stats_comparison.dart';
+import 'package:dgputt/models/valid_rounds_share.dart';
+import 'package:dgputt/services/data/db_service.dart';
+import 'package:firebase_database/firebase_database.dart' show DataSnapshot;
+import 'package:dgputt/services/league/league_stats_totals_service.dart';
+import 'package:dgputt/services/league/practice_putts_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 enum StatsFormatFilter {
   stormputt,
@@ -16,6 +27,22 @@ enum StatsFormatFilter {
 }
 
 extension StatsFormatFilterLabels on StatsFormatFilter {
+  static StatsFormatFilter? of(LeagueEvent event) => switch (event.format) {
+    EventFormat.stormputt =>
+      event.isDoubles
+          ? StatsFormatFilter.stormputtDoubles
+          : StatsFormatFilter.stormputt,
+    EventFormat.stations =>
+      event.isDoubles
+          ? StatsFormatFilter.stationsDoubles
+          : StatsFormatFilter.stations,
+    EventFormat.cornhole =>
+      event.isDoubles
+          ? StatsFormatFilter.cornholeDoubles
+          : StatsFormatFilter.cornhole,
+    null => null,
+  };
+
   String get label {
     switch (this) {
       case StatsFormatFilter.stormputt:
@@ -34,6 +61,29 @@ extension StatsFormatFilterLabels on StatsFormatFilter {
   }
 }
 
+/// One event in the All events list.
+class PlayedEvent {
+  const PlayedEvent({
+    required this.title,
+    required this.format,
+    required this.date,
+    required this.place,
+    required this.hitPercent,
+    required this.averagePercent,
+  });
+
+  final String title;
+  final String format;
+  final DateTime? date;
+
+  /// Null until the event is finished.
+  final int? place;
+  final double hitPercent;
+
+  /// Every putt in the event, the player's own included.
+  final double averagePercent;
+}
+
 class YourRoundsProvider with ChangeNotifier {
   final ActiveLeagueProvider activeLeagueProvider;
   final String user;
@@ -46,6 +96,12 @@ class YourRoundsProvider with ChangeNotifier {
 
   // Data Fields
   List<Map<String, dynamic>> yourRounds = [];
+
+  /// The player's putts and the whole league's, for the boxes at the top.
+  LeagueStatsTotals totals = LeagueStatsTotals();
+
+  /// Events the player has putted in, newest first. Only filled in Overall.
+  List<PlayedEvent> playedEvents = const [];
 
   // Processed Statistics
   int totalHits = 0;
@@ -64,10 +120,12 @@ class YourRoundsProvider with ChangeNotifier {
   String? seasonFilter;
   StatsFormatFilter? formatFilter;
   List<CompareCandidate> compareCandidates = const [];
-  String? compareUid;
-  String? compareName;
-  List<int> compareHitsPerDst = List<int>.filled(12, 0);
-  List<int> comparePuttsPerDst = List<int>.filled(12, 0);
+
+  /// The league average until the player picks something else.
+  CompareChoice compareChoice = CompareChoice.league;
+
+  List<PracticeRound>? _practiceRounds;
+  Future<DataSnapshot>? _practiceLoad;
 
   YourRoundsProvider({
     required this.activeLeagueProvider,
@@ -179,19 +237,19 @@ class YourRoundsProvider with ChangeNotifier {
     List<Map<String, dynamic>> extractedRounds = [];
     final bool seasonsEnabled =
         activeLeagueProvider.activeLeague?.seasonsEnabled ?? false;
+    final List<LeagueEvent> shownEvents = [
+      for (final LeagueEvent event in leagueEvents)
+        if (_matchesFormatFilter(event, formatFilter) &&
+            !(seasonsEnabled &&
+                seasonFilter != null &&
+                seasonFilter!.isNotEmpty &&
+                event.seasonId != null &&
+                event.seasonId != seasonFilter))
+          event,
+    ];
 
-    for (var event in leagueEvents) {
+    for (var event in shownEvents) {
       if (event.players == null) continue;
-      if (seasonsEnabled &&
-          seasonFilter != null &&
-          seasonFilter!.isNotEmpty &&
-          event.seasonId != null &&
-          event.seasonId != seasonFilter) {
-        continue;
-      }
-      if (!_matchesFormatFilter(event, formatFilter)) {
-        continue;
-      }
 
       event.players!.forEach((k, v) {
         if (k != user) return;
@@ -216,13 +274,48 @@ class YourRoundsProvider with ChangeNotifier {
 
     if (_shouldAbort(run)) return;
     yourRounds = extractedRounds;
-    await _processStatistics(leagueEvents);
+    await _processStatistics(
+      shownEvents,
+      LeagueStatsTotalsService.of(
+        events: shownEvents,
+        matches: activeLeagueProvider.eventMatches,
+        uid: user,
+      ),
+    );
     if (_shouldAbort(run)) return;
     _safeNotify();
     _hasLoadedOnce = true;
   }
 
+  List<PlayedEvent> _playedEvents() {
+    final List<PlayedEvent> out = [
+      for (final EventPutts e in totals.events)
+        PlayedEvent(
+          title: e.event.title ?? 'Event',
+          format: [
+            ?StatsFormatFilterLabels.of(e.event)?.label,
+            if (e.event.eventType == EventType.bracket) 'bracket',
+          ].join(' '),
+          date: DateTime.tryParse(e.event.date ?? ''),
+          place: e.event.finished == true
+              ? EventPlacements.placeOf(
+                  user,
+                  event: e.event,
+                  matches: activeLeagueProvider.eventMatches[e.event.id],
+                )
+              : null,
+          hitPercent: e.player.hitPercent ?? 0,
+          averagePercent: e.field.hitPercent ?? 0,
+        ),
+    ];
+    final DateTime unknown = DateTime.fromMillisecondsSinceEpoch(0);
+    return out
+      ..sort((a, b) => (b.date ?? unknown).compareTo(a.date ?? unknown));
+  }
+
   void _resetStatistics() {
+    totals = LeagueStatsTotals();
+    playedEvents = const [];
     totalHits = 0;
     totalPutts = 0;
     avgPercent = 0.0;
@@ -237,18 +330,20 @@ class YourRoundsProvider with ChangeNotifier {
     sortedRoundsDate = [];
     filter = 'Score';
     compareCandidates = const [];
-    compareUid = null;
-    compareName = null;
-    compareHitsPerDst = List<int>.filled(12, 0);
-    comparePuttsPerDst = List<int>.filled(12, 0);
   }
 
-  Future<void> _processStatistics(List<LeagueEvent> leagueEvents) async {
+  Future<void> _processStatistics(
+    List<LeagueEvent> shownEvents,
+    LeagueStatsTotals newTotals,
+  ) async {
     if (_disposed || _suspended || !hasListeners) return;
-    final String? prevCompare = compareUid;
     _resetStatistics();
+    totals = newTotals;
+    totalHitsPerDst = totals.player.hitsPerDst;
+    totalPuttsPerDst = totals.player.puttsPerDst;
+    if (formatFilter == null) playedEvents = _playedEvents();
     if (yourRounds.isEmpty) {
-      await _buildCompareCandidates(leagueEvents, prevCompare: prevCompare);
+      await _buildCompareCandidates(shownEvents);
       if (_disposed || _suspended || !hasListeners) return;
       return;
     }
@@ -299,47 +394,6 @@ class YourRoundsProvider with ChangeNotifier {
           : 0.0;
     }
 
-    // Per-distance totals (skip index 0 like original)
-    for (final round in yourRounds) {
-      final EventFormat? fmt = round['format'] as EventFormat?;
-      if (fmt == EventFormat.stations) {
-        // Stations uses per-sequence stats; skip per-distance aggregation.
-        continue;
-      }
-      final Map? r = round['round'] as Map?;
-      if (r == null) continue;
-      final List<int> hitsPerDst = _toIntList(r['hitsPerDst']);
-      final List<int> puttsPerDst = _toIntList(r['puttsPerDst']);
-
-      // Ensure accumulators are long enough
-      const int neededLen = 7; // use indices 1..6 for Stormputt distances
-      if (totalHitsPerDst.length < neededLen) {
-        totalHitsPerDst = [
-          ...totalHitsPerDst,
-          ...List<int>.filled(neededLen - totalHitsPerDst.length, 0),
-        ];
-      }
-      if (totalPuttsPerDst.length < neededLen) {
-        totalPuttsPerDst = [
-          ...totalPuttsPerDst,
-          ...List<int>.filled(neededLen - totalPuttsPerDst.length, 0),
-        ];
-      }
-
-      final int maxIdx = hitsPerDst.length < neededLen
-          ? hitsPerDst.length
-          : neededLen;
-      for (int j = 1; j < maxIdx; j++) {
-        totalHitsPerDst[j] += hitsPerDst[j];
-      }
-      final int maxPuttsIdx = puttsPerDst.length < neededLen
-          ? puttsPerDst.length
-          : neededLen;
-      for (int j = 1; j < maxPuttsIdx; j++) {
-        totalPuttsPerDst[j] += puttsPerDst[j];
-      }
-    }
-
     // Sorters
     sortedRoundsHits = List<Map<String, dynamic>>.from(yourRounds)
       ..sort((a, b) {
@@ -358,7 +412,7 @@ class YourRoundsProvider with ChangeNotifier {
         return tb.compareTo(ta);
       });
 
-    await _buildCompareCandidates(leagueEvents, prevCompare: prevCompare);
+    await _buildCompareCandidates(shownEvents);
     if (_disposed || _suspended || !hasListeners) return;
   }
 
@@ -381,102 +435,24 @@ class YourRoundsProvider with ChangeNotifier {
     _updateRounds();
   }
 
-  Future<void> _buildCompareCandidates(
-    List<LeagueEvent> leagueEvents, {
-    String? prevCompare,
-  }) async {
+  /// Everyone else with enough rounds to say something about their putting.
+  Future<void> _buildCompareCandidates(List<LeagueEvent> shownEvents) async {
     if (_disposed || _suspended || !hasListeners) return;
-    // Only show compare for Stormputt singles; otherwise clear.
-    if (formatFilter != null && formatFilter != StatsFormatFilter.stormputt) {
-      compareCandidates = const [];
-      compareUid = null;
-      compareName = null;
-      compareHitsPerDst = List<int>.filled(12, 0);
-      comparePuttsPerDst = List<int>.filled(12, 0);
-      return;
-    }
-
-    final Map<String, PlayerAgg> aggByPlayer = {};
-    final Map<String, String> dummyNames = {};
-    final bool seasonsEnabled =
-        activeLeagueProvider.activeLeague?.seasonsEnabled ?? false;
-
-    for (final event in leagueEvents) {
-      if (event.finished != true) continue;
-      if (event.format != EventFormat.stormputt ||
-          event.playerMode == PlayerMode.doubles) {
-        continue;
-      }
-      if (seasonsEnabled &&
-          seasonFilter != null &&
-          seasonFilter!.isNotEmpty &&
-          event.seasonId != null &&
-          event.seasonId != seasonFilter) {
-        continue;
-      }
-      final players = event.players;
-      if (players == null) continue;
-      players.forEach((uid, val) {
-        final String pid = uid;
-        final isDummy = (val is Map && (val['isDummy'] ?? false) == true);
-        if (isDummy) {
-          final dn =
-              (val['displayName'] as String?) ??
-              (val['name'] as String?) ??
-              pid;
-          dummyNames[pid] = dn;
-        }
-        final rounds = (val is Map && val['rounds'] is List)
-            ? (val['rounds'] as List)
-            : const [];
-        for (final r in rounds) {
-          if (r is! Map) continue;
-          final bool dns = _isTrueFlag(r['dns']);
-          final bool dnf = _isTrueFlag(r['dnf']);
-          if (dns || dnf) continue;
-          final hitsPerDst = _toIntList(r['hitsPerDst']);
-          final puttsPerDst = _toIntList(r['puttsPerDst']);
-          final agg = aggByPlayer.putIfAbsent(pid, () => PlayerAgg());
-          agg.rounds += 1;
-          // Stormputt uses indices 1..6 for distances in these arrays.
-          const int neededLen = 7; // up to index 6
-          if (agg.hitsPerDst.length < neededLen) {
-            agg.hitsPerDst.addAll(
-              List<int>.filled(neededLen - agg.hitsPerDst.length, 0),
-            );
-            agg.puttsPerDst.addAll(
-              List<int>.filled(neededLen - agg.puttsPerDst.length, 0),
-            );
-          }
-          final int maxIdx = hitsPerDst.length < neededLen
-              ? hitsPerDst.length
-              : neededLen;
-          for (int j = 1; j < maxIdx; j++) {
-            agg.hitsPerDst[j] += hitsPerDst[j];
-          }
-          final int maxPuttsIdx = puttsPerDst.length < neededLen
-              ? puttsPerDst.length
-              : neededLen;
-          for (int j = 1; j < maxPuttsIdx; j++) {
-            agg.puttsPerDst[j] += puttsPerDst[j];
-          }
-        }
-      });
-    }
-
-    final entries = aggByPlayer.entries
+    final Map<String, String> dummyNames = {
+      for (final LeagueEvent event in shownEvents)
+        for (final MapEntry<String, dynamic> e
+            in event.players?.entries ?? const <MapEntry<String, dynamic>>[])
+          if (e.value case {'isDummy': true})
+            e.key:
+                (e.value['displayName'] as String?) ??
+                (e.value['name'] as String?) ??
+                e.key,
+    };
+    final entries = totals.byUid.entries
         .where((e) => e.key != user && e.value.rounds >= 4)
+        .where((e) => e.value.hasDistances)
         .toList();
     if (_disposed || _suspended) return;
-    if (entries.isEmpty) {
-      compareCandidates = const [];
-      compareUid = null;
-      compareName = null;
-      compareHitsPerDst = List<int>.filled(12, 0);
-      comparePuttsPerDst = List<int>.filled(12, 0);
-      return;
-    }
-
     final Map<String, Future<String>> futures = {};
     for (final e in entries) {
       if (!dummyNames.containsKey(e.key)) {
@@ -502,7 +478,7 @@ class YourRoundsProvider with ChangeNotifier {
           (e) => CompareCandidate(
             uid: e.key,
             name: displayNames[e.key] ?? e.key,
-            agg: e.value,
+            putts: e.value,
           ),
         )
         .toList();
@@ -510,33 +486,109 @@ class YourRoundsProvider with ChangeNotifier {
       (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
     );
 
-    if (_disposed || _suspended) return;
-    if (prevCompare != null &&
-        compareCandidates.any((c) => c.uid == prevCompare)) {
-      setCompareUid(prevCompare, notify: false);
-    } else {
-      // Leave compare selection empty until user picks one explicitly.
-      setCompareUid(null, notify: false);
+    if (compareChoice.kind == CompareKind.player && comparison == null) {
+      compareChoice = CompareChoice.league;
     }
   }
 
-  void setCompareUid(String? uid, {bool notify = true}) {
-    compareUid = uid;
-    if (uid == null) {
-      compareName = null;
-      compareHitsPerDst = List<int>.filled(12, 0);
-      comparePuttsPerDst = List<int>.filled(12, 0);
-    } else {
-      final cand = compareCandidates.firstWhere(
-        (c) => c.uid == uid,
-        orElse: () => CompareCandidate.empty(),
-      );
-      compareName = cand.name;
-      compareHitsPerDst = List<int>.from(cand.agg.hitsPerDst);
-      comparePuttsPerDst = List<int>.from(cand.agg.puttsPerDst);
-    }
-    if (notify) _safeNotify();
+  void setCompareChoice(CompareChoice choice) {
+    if (choice == compareChoice) return;
+    compareChoice = choice;
+    if (choice.uid case final String uid) unawaited(_rememberCompared(uid));
+    _safeNotify();
   }
+
+  /// What the player's numbers are shown next to, or null for nothing.
+  StatsComparison? get comparison {
+    final CompareChoice choice = compareChoice;
+    switch (choice.kind) {
+      case CompareKind.none:
+        return null;
+      case CompareKind.league:
+        return StatsComparison(
+          choice: choice,
+          label: 'League average',
+          shortLabel: 'League',
+          putts: totals.league,
+        );
+      case CompareKind.practice:
+        return StatsComparison(
+          choice: choice,
+          label: 'My practice',
+          shortLabel: 'Practice',
+          putts: _practiceTotals(),
+        );
+      case CompareKind.player:
+        for (final CompareCandidate c in compareCandidates) {
+          if (c.uid != choice.uid) continue;
+          return StatsComparison(
+            choice: choice,
+            label: c.name,
+            shortLabel: c.name.trim().split(RegExp(r'\s+')).first,
+            putts: c.putts,
+          );
+        }
+        return null;
+    }
+  }
+
+  /// The player's putts outside leagues, in the season shown.
+  ///
+  /// Reads every round they have saved, so only when they are about to
+  /// choose. A failed read is tried again the next time.
+  Future<PuttTotals> loadPractice() async {
+    if (_practiceRounds == null) {
+      final Future<DataSnapshot> load = _practiceLoad ??= DbService()
+          .fetchUserRounds(user);
+      try {
+        _practiceRounds = PracticePuttsService.parse((await load).value);
+      } finally {
+        _practiceLoad = null;
+      }
+    }
+    return _practiceTotals();
+  }
+
+  PuttTotals _practiceTotals() {
+    final LeagueInstance? league = activeLeagueProvider.activeLeague;
+    return PracticePuttsService.total(
+      _practiceRounds ?? const [],
+      period: league == null
+          ? null
+          : PracticePuttsService.periodOf(league, seasonFilter),
+    );
+  }
+
+  /// The leaderboard for the season and format shown.
+  Future<List<Standing>> loadStandings() async {
+    final StatsFormatFilter? format = formatFilter;
+    final rows =
+        await LeaderboardProvider(activeLeagueProvider: activeLeagueProvider)
+            .getOverallStandings(
+              seasonFilter: seasonFilter,
+              formatFilter: format == null
+                  ? null
+                  : LeaderboardFormatFilter.values.byName(format.name),
+              // As on the Leaderboard tab: a format picked on purpose counts it all.
+              validRoundsShare: format == null
+                  ? activeLeagueProvider.activeLeague?.validRoundsShare ??
+                        ValidRoundsShare.defaultShare
+                  : null,
+            );
+    return [
+      for (final Map<String, dynamic> row in rows)
+        (uid: row['uid'] as String, place: row['pos'] as int),
+    ];
+  }
+
+  String get _comparedKey =>
+      'statsLastCompared_${activeLeagueProvider.activeLeague?.id}';
+
+  Future<String?> lastCompared() async =>
+      (await SharedPreferences.getInstance()).getString(_comparedKey);
+
+  Future<void> _rememberCompared(String uid) async =>
+      (await SharedPreferences.getInstance()).setString(_comparedKey, uid);
 
   bool _isTrueFlag(dynamic value) {
     if (value is bool) return value;
@@ -581,19 +633,4 @@ class YourRoundsProvider with ChangeNotifier {
   bool _shouldAbort(int run) {
     return _disposed || _suspended || run != _runId;
   }
-}
-
-class PlayerAgg {
-  final List<int> hitsPerDst = List<int>.filled(12, 0);
-  final List<int> puttsPerDst = List<int>.filled(12, 0);
-  int rounds = 0;
-}
-
-class CompareCandidate {
-  final String uid;
-  final String name;
-  final PlayerAgg agg;
-  CompareCandidate({required this.uid, required this.name, required this.agg});
-  factory CompareCandidate.empty() =>
-      CompareCandidate(uid: '', name: '', agg: PlayerAgg());
 }
