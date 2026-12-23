@@ -1,4 +1,4 @@
-import 'package:dgputt/services/data/monthly_recap_service.dart';
+import 'package:dgputt/services/data/recap_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// The meter distance list the app uses: index 0 is 4m, index 6 is 10m (the
@@ -18,7 +18,7 @@ const List<String> dst = [
   '15m',
 ];
 
-const service = MonthlyRecapService();
+const service = RecapService();
 
 /// A month node: totals, per-distance arrays, and one day per entry in [days].
 Map<String, dynamic> month({

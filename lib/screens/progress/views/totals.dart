@@ -15,7 +15,7 @@ import 'package:dgputt/providers/progress_provider.dart';
 import 'package:dgputt/providers/progress_totals_provider.dart';
 import 'package:dgputt/providers/setting_provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:dgputt/components/progress/monthly_recap_link.dart';
+import 'package:dgputt/components/progress/recap_link.dart';
 import 'package:dgputt/components/progress/putts_hits_graph_table.dart';
 import 'package:dgputt/services/data/totals_chart_helper.dart';
 import 'package:dgputt/components/progress/totals_date_selector.dart';
@@ -57,7 +57,7 @@ class _TotalsState extends State<Totals> with AutomaticKeepAliveClientMixin {
 
     return ListView(
       children: [
-        const MonthlyRecapLink(),
+        const RecapLink(),
         ChangeNotifierProvider<ProgressTotalsCardProvider>(
           create: (_) => ProgressTotalsCardProvider(
             level: 'overall',

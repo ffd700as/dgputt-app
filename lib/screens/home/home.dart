@@ -3,7 +3,7 @@ import 'package:dgputt/screens/more/more_view.dart';
 import 'package:dgputt/screens/progress/progress_root.dart';
 import 'package:dgputt/screens/putt/putt_view.dart';
 import 'package:dgputt/screens/round/round_root.dart';
-import 'package:dgputt/services/data/monthly_recap_trigger.dart';
+import 'package:dgputt/services/data/recap_trigger.dart';
 import 'package:dgputt/services/league/league_event_card_trigger.dart';
 import 'package:dgputt/theme/size_config.dart';
 import 'package:material_ui/material_ui.dart';
@@ -34,7 +34,7 @@ class _HomeState extends State<Home> {
     // due. The trigger no-ops once this month's recap has been handled.
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
-      await const MonthlyRecapTrigger().showIfDue(context);
+      await const RecapTrigger().showIfDue(context);
       // Queued behind the recap rather than raced with it, so two dialogs can
       // never fight over the same frame on the one morning both are due.
       if (!mounted) return;

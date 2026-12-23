@@ -1,8 +1,8 @@
-import 'package:dgputt/components/games/share/monthly_recap_parts.dart';
+import 'package:dgputt/components/games/share/recap_parts.dart';
 import 'package:dgputt/components/games/share/share_card_shell.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
-import 'package:dgputt/models/monthly_recap.dart';
+import 'package:dgputt/models/recap.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The month's recap as a share card - the same fixed sticker the session cards
@@ -11,11 +11,11 @@ import 'package:material_ui/material_ui.dart';
 /// Wears the common [ShareCardShell] like every share card, so it renders
 /// identically in the preview and the 1080px export regardless of the viewer's
 /// theme or text-size settings. The headline pieces come from
-/// [monthly_recap_parts], which the in-app popup draws from too.
-class MonthlyRecapCard extends StatelessWidget {
-  const MonthlyRecapCard({super.key, required this.recap, this.flag});
+/// [recap_parts], which the in-app popup draws from too.
+class RecapCard extends StatelessWidget {
+  const RecapCard({super.key, required this.recap, this.flag});
 
-  final MonthlyRecap recap;
+  final Recap recap;
 
   /// Optional country flag emoji from the player's profile.
   final String? flag;
@@ -37,7 +37,7 @@ class MonthlyRecapCard extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Center(child: RecapMonthPill(month: recap.month)),
+        Center(child: RecapTitlePill(month: recap.month)),
         const VerticalGap.xLarge(),
         RecapHeadline(recap: recap),
         const VerticalGap.large(),

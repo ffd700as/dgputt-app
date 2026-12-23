@@ -1,11 +1,11 @@
-import 'package:dgputt/components/progress/monthly_recap_dialog.dart';
+import 'package:dgputt/components/progress/recap_dialog.dart';
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/horizontal_gap.dart';
-import 'package:dgputt/models/monthly_recap.dart';
+import 'package:dgputt/models/recap.dart';
 import 'package:dgputt/providers/progress_provider.dart';
-import 'package:dgputt/services/data/monthly_recap_trigger.dart';
-import 'package:dgputt/utils/monthly_recap_format.dart';
+import 'package:dgputt/services/data/recap_trigger.dart';
+import 'package:dgputt/utils/recap_format.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -15,15 +15,15 @@ import 'package:provider/provider.dart';
 /// Covers the last completed month, the same one the popup shows. Renders
 /// nothing at all when that month has too little putting to recap, so the tab
 /// never carries a link to an empty screen.
-class MonthlyRecapLink extends StatefulWidget {
-  const MonthlyRecapLink({super.key});
+class RecapLink extends StatefulWidget {
+  const RecapLink({super.key});
 
   @override
-  State<MonthlyRecapLink> createState() => _MonthlyRecapLinkState();
+  State<RecapLink> createState() => _RecapLinkState();
 }
 
-class _MonthlyRecapLinkState extends State<MonthlyRecapLink> {
-  MonthlyRecap? _recap;
+class _RecapLinkState extends State<RecapLink> {
+  Recap? _recap;
 
   /// The totals tree the current [_recap] was built from, so a tree that
   /// arrives later is recognised as something to rebuild against.
@@ -37,9 +37,9 @@ class _MonthlyRecapLinkState extends State<MonthlyRecapLink> {
 
   Future<void> _load() async {
     if (!mounted) return;
-    final recap = await const MonthlyRecapTrigger().load(
+    final recap = await const RecapTrigger().load(
       context,
-      month: MonthlyRecapTrigger.recapMonth(DateTime.now()),
+      month: RecapTrigger.recapMonth(DateTime.now()),
     );
     if (!mounted) return;
     setState(() {
@@ -73,7 +73,7 @@ class _MonthlyRecapLinkState extends State<MonthlyRecapLink> {
         borderRadius: BorderRadius.circular(dimensions.radiusCard),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: () => MonthlyRecapDialog.show(context, recap),
+          onTap: () => RecapDialog.show(context, recap),
           child: Padding(
             padding: dimensions.paddingCard,
             child: Row(

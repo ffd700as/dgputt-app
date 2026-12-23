@@ -1,9 +1,9 @@
-import 'package:dgputt/components/games/share/monthly_recap_parts.dart';
+import 'package:dgputt/components/games/share/recap_parts.dart';
 import 'package:dgputt/design_system/app_colors_theme.dart';
 import 'package:dgputt/design_system/app_dimensions_theme.dart';
 import 'package:dgputt/design_system/app_spacing_theme.dart';
 import 'package:dgputt/design_system/app_text_theme.dart';
-import 'package:dgputt/models/monthly_recap.dart';
+import 'package:dgputt/models/recap.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -12,14 +12,14 @@ import 'package:flutter_test/flutter_test.dart';
 /// makes one widget serve both - that a scaled part is the same part, in the
 /// same proportions, and not a second layout that happens to agree today.
 void main() {
-  final recap = MonthlyRecap(
+  final recap = Recap(
     month: DateTime(2026, 7),
     putts: 1240,
     days: 18,
     puttsDelta: 260,
     daysDelta: 4,
     rows: const [
-      MonthlyRecapRow(distance: '7m', putts: 320, hitPct: 62, hitPctDelta: 6),
+      RecapRow(distance: '7m', putts: 320, hitPct: 62, hitPctDelta: 6),
     ],
   );
 
@@ -53,7 +53,7 @@ void main() {
   testWidgets('says the same thing at either size', (tester) async {
     for (final scale in <double>[1, 24 / RecapType.title]) {
       await pump(tester, [
-        RecapMonthPill(month: recap.month, scale: scale),
+        RecapTitlePill(month: recap.month, scale: scale),
         RecapHeadline(recap: recap, scale: scale),
         RecapDaysPill(recap: recap, scale: scale),
       ]);
@@ -75,7 +75,7 @@ void main() {
 
   testWidgets('holds the card\'s proportions when scaled down', (tester) async {
     await pump(tester, [
-      RecapMonthPill(month: recap.month),
+      RecapTitlePill(month: recap.month),
       RecapHeadline(recap: recap),
       RecapDaysPill(recap: recap),
     ]);
@@ -85,7 +85,7 @@ void main() {
 
     const scale = 24 / RecapType.title;
     await pump(tester, [
-      RecapMonthPill(month: recap.month, scale: scale),
+      RecapTitlePill(month: recap.month, scale: scale),
       RecapHeadline(recap: recap, scale: scale),
       RecapDaysPill(recap: recap, scale: scale),
     ]);

@@ -1,8 +1,8 @@
-import 'package:dgputt/models/monthly_recap.dart';
+import 'package:dgputt/models/recap.dart';
 import 'package:dgputt/services/data/totals_chart_helper.dart';
 import 'package:dgputt/utils/stats_array.dart';
 
-/// Builds a [MonthlyRecap] from the aggregated `_totalStats` tree the progress
+/// Builds a [Recap] from the aggregated `_totalStats` tree the progress
 /// screens already read (`ProgressProvider.totalUserData`): a map of
 /// `year -> month -> day` nodes each carrying `putts`, `hits`, `rounds`,
 /// `hitsPerDst` and `puttsPerDst`.
@@ -10,8 +10,8 @@ import 'package:dgputt/utils/stats_array.dart';
 /// Built for a period rather than hard-wired to a month: [buildFor] takes the
 /// month to recap, so a daily or yearly variant only needs a different window
 /// helper, not a different service.
-class MonthlyRecapService {
-  const MonthlyRecapService();
+class RecapService {
+  const RecapService();
 
   /// A month is only worth recapping above this much putting - below it the
   /// numbers say nothing and the popup would be noise.
@@ -38,7 +38,7 @@ class MonthlyRecapService {
   ///
   /// Returns null when the month misses the volume gate, so callers can treat
   /// "no recap" as "show nothing".
-  MonthlyRecap? buildFor({
+  Recap? buildFor({
     required Map<String, dynamic>? totalUserData,
     required List<String> dst,
     required DateTime date,
@@ -61,7 +61,7 @@ class MonthlyRecapService {
     final days = _puttingDays(node);
     final previousDays = previous == null ? 0 : _puttingDays(previous);
 
-    return MonthlyRecap(
+    return Recap(
       month: month,
       putts: putts,
       days: days,
@@ -84,7 +84,7 @@ class MonthlyRecapService {
   /// Which distances make the cut is decided by [_selectionOrder], not by
   /// distance - but once chosen they're shown in distance order, which is how
   /// the table reads.
-  List<MonthlyRecapRow> _rows(
+  List<RecapRow> _rows(
     Map<String, dynamic> totalUserData,
     Map<Object?, Object?> node,
     DateTime month,
@@ -106,7 +106,7 @@ class MonthlyRecapService {
       for (final i in indices)
         () {
           final hitPct = i < hits.length ? hits[i] / putts[i] * 100 : 0.0;
-          return MonthlyRecapRow(
+          return RecapRow(
             distance: dst[i],
             putts: putts[i],
             hitPct: hitPct,

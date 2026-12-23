@@ -1,8 +1,8 @@
-import 'package:dgputt/components/progress/monthly_recap_dialog.dart';
-import 'package:dgputt/models/monthly_recap.dart';
+import 'package:dgputt/components/progress/recap_dialog.dart';
+import 'package:dgputt/models/recap.dart';
 import 'package:dgputt/providers/progress_provider.dart';
 import 'package:dgputt/providers/setting_provider.dart';
-import 'package:dgputt/services/data/monthly_recap_service.dart';
+import 'package:dgputt/services/data/recap_service.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -12,8 +12,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 ///
 /// The recap covers the month that just ended, so it appears once on the first
 /// app open after the month turns and never again for that month.
-class MonthlyRecapTrigger {
-  const MonthlyRecapTrigger();
+class RecapTrigger {
+  const RecapTrigger();
 
   static const String _prefsKey = 'monthlyRecapShownFor';
 
@@ -35,7 +35,7 @@ class MonthlyRecapTrigger {
 
     final prefs = await SharedPreferences.getInstance();
     final prefsKey = prefsKeyForUser(uid);
-    final key = MonthlyRecap.keyFor(month);
+    final key = Recap.keyFor(month);
     if (prefs.getString(prefsKey) == key) return;
 
     final recap = await _build(progress, dst, month);
@@ -58,13 +58,13 @@ class MonthlyRecapTrigger {
     // would spend the month's one showing on a screen the player never saw -
     // if the app was dismissed while the stats loaded, say.
     if (!context.mounted) return;
-    await MonthlyRecapDialog.show(context, recap);
+    await RecapDialog.show(context, recap);
     await prefs.setString(prefsKey, key);
   }
 
   /// Build the recap for [month], loading the totals tree if needed. Returns
   /// null when the month has too little putting to be worth showing.
-  Future<MonthlyRecap?> load(BuildContext context, {required DateTime month}) {
+  Future<Recap?> load(BuildContext context, {required DateTime month}) {
     return _build(
       context.read<ProgressProvider>(),
       context.read<SettingsProvider>().dst,
@@ -72,13 +72,13 @@ class MonthlyRecapTrigger {
     );
   }
 
-  Future<MonthlyRecap?> _build(
+  Future<Recap?> _build(
     ProgressProvider progress,
     List<String> dst,
     DateTime month,
   ) async {
     await progress.ensureTotalUserData();
-    return const MonthlyRecapService().buildFor(
+    return const RecapService().buildFor(
       totalUserData: progress.totalUserData,
       dst: dst,
       date: month,

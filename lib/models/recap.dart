@@ -1,11 +1,11 @@
-/// One distance row of a [MonthlyRecap].
+/// One distance row of a [Recap].
 ///
 /// [hitPctDelta] is only set when the month improved on the player's rolling
 /// baseline by a clear margin - the recap reports progress, so a flat or worse
 /// distance simply carries no comparison. Putt counts carry none either way:
 /// how much you practised a distance is a choice, not a result.
-class MonthlyRecapRow {
-  const MonthlyRecapRow({
+class RecapRow {
+  const RecapRow({
     required this.distance,
     required this.putts,
     required this.hitPct,
@@ -26,10 +26,10 @@ class MonthlyRecapRow {
 }
 
 /// A month's putting summary, as shown in the recap popup and on its share
-/// card. Built by `MonthlyRecapService`; only exists for months that clear the
+/// card. Built by `RecapService`; only exists for months that clear the
 /// volume gate, so every field here is worth showing.
-class MonthlyRecap {
-  const MonthlyRecap({
+class Recap {
+  const Recap({
     required this.month,
     required this.putts,
     required this.days,
@@ -54,7 +54,7 @@ class MonthlyRecap {
   final int? daysDelta;
 
   /// Distance breakdown, shortest first.
-  final List<MonthlyRecapRow> rows;
+  final List<RecapRow> rows;
 
   /// The last moment of the month - the recap's "as of" date, used as the
   /// share card's date stamp.

@@ -1,15 +1,15 @@
-import 'package:dgputt/components/progress/monthly_recap_link.dart';
+import 'package:dgputt/components/progress/recap_link.dart';
 import 'package:dgputt/screens/paywall/subscribe_body.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 
 class FreePlanView extends StatelessWidget {
-  const FreePlanView({super.key, this.showMonthlyRecap = false});
+  const FreePlanView({super.key, this.showRecap = false});
 
   /// Whether to lead with the monthly recap link. Opt-in because this view
   /// gates more than one tab, and the recap belongs on Progress - it's a
   /// progress story, and on Round it would be beside the point.
-  final bool showMonthlyRecap;
+  final bool showRecap;
 
   @override
   Widget build(BuildContext context) {
@@ -35,7 +35,7 @@ class FreePlanView extends StatelessWidget {
       body: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          if (showMonthlyRecap) const MonthlyRecapLink(),
+          if (showRecap) const RecapLink(),
           const Flexible(child: SubscribeBody(onlyButton: false)),
         ],
       ),

@@ -2,8 +2,8 @@ import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/horizontal_gap.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
-import 'package:dgputt/models/monthly_recap.dart';
-import 'package:dgputt/utils/monthly_recap_format.dart';
+import 'package:dgputt/models/recap.dart';
+import 'package:dgputt/utils/recap_format.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The pieces a monthly recap is built from, shared by the share card and the
@@ -31,8 +31,8 @@ abstract final class RecapType {
 /// [AppColorsTheme.onPrimary] keeps the content dark on the yellow in both
 /// themes; on the card's locked light palette it resolves to the same value the
 /// body text uses.
-class RecapMonthPill extends StatelessWidget {
-  const RecapMonthPill({super.key, required this.month, this.scale = 1});
+class RecapTitlePill extends StatelessWidget {
+  const RecapTitlePill({super.key, required this.month, this.scale = 1});
 
   final DateTime month;
   final double scale;
@@ -90,7 +90,7 @@ class RecapMonthPill extends StatelessWidget {
 class RecapHeadline extends StatelessWidget {
   const RecapHeadline({super.key, required this.recap, this.scale = 1});
 
-  final MonthlyRecap recap;
+  final Recap recap;
   final double scale;
 
   @override
@@ -129,7 +129,7 @@ class RecapHeadline extends StatelessWidget {
 class RecapDaysPill extends StatelessWidget {
   const RecapDaysPill({super.key, required this.recap, this.scale = 1});
 
-  final MonthlyRecap recap;
+  final Recap recap;
   final double scale;
 
   @override

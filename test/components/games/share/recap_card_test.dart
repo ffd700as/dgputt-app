@@ -1,19 +1,19 @@
-import 'package:dgputt/components/games/share/monthly_recap_card.dart';
+import 'package:dgputt/components/games/share/recap_card.dart';
 import 'package:dgputt/design_system/app_colors_theme.dart';
 import 'package:dgputt/design_system/app_dimensions_theme.dart';
 import 'package:dgputt/design_system/app_spacing_theme.dart';
 import 'package:dgputt/design_system/app_text_theme.dart';
-import 'package:dgputt/models/monthly_recap.dart';
+import 'package:dgputt/models/recap.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  /// Pump a [MonthlyRecapCard] inside a bounded box with the design-system
+  /// Pump a [RecapCard] inside a bounded box with the design-system
   /// theme extensions it depends on. A plain (non-GoogleFonts) text theme keeps
   /// the test hermetic - no runtime font fetch.
   Future<void> pumpCard(
     WidgetTester tester,
-    MonthlyRecap recap, {
+    Recap recap, {
     Brightness brightness = Brightness.light,
     String? flag = '🇳🇴',
   }) async {
@@ -36,7 +36,7 @@ void main() {
             child: SizedBox(
               width: 400,
               height: 500,
-              child: MonthlyRecapCard(recap: recap, flag: flag),
+              child: RecapCard(recap: recap, flag: flag),
             ),
           ),
         ),
@@ -58,14 +58,14 @@ void main() {
     }
   }
 
-  MonthlyRecap recap({
+  Recap recap({
     int putts = 1086,
     int? puttsDelta = 62,
     int days = 18,
     int? daysDelta = 2,
-    List<MonthlyRecapRow>? rows,
+    List<RecapRow>? rows,
   }) {
-    return MonthlyRecap(
+    return Recap(
       month: DateTime(2026, 7),
       putts: putts,
       puttsDelta: puttsDelta,
@@ -74,13 +74,8 @@ void main() {
       rows:
           rows ??
           const [
-            MonthlyRecapRow(
-              distance: '5m',
-              putts: 340,
-              hitPct: 88,
-              hitPctDelta: 5,
-            ),
-            MonthlyRecapRow(distance: '7m', putts: 260, hitPct: 71),
+            RecapRow(distance: '5m', putts: 340, hitPct: 88, hitPctDelta: 5),
+            RecapRow(distance: '7m', putts: 260, hitPct: 71),
           ],
     );
   }
@@ -135,22 +130,12 @@ void main() {
       tester,
       recap(
         rows: const [
-          MonthlyRecapRow(
-            distance: '5m',
-            putts: 340,
-            hitPct: 88,
-            hitPctDelta: 5,
-          ),
-          MonthlyRecapRow(distance: '6m', putts: 300, hitPct: 80),
-          MonthlyRecapRow(distance: '7m', putts: 260, hitPct: 71),
-          MonthlyRecapRow(distance: '8m', putts: 220, hitPct: 62),
-          MonthlyRecapRow(
-            distance: '9m',
-            putts: 180,
-            hitPct: 54,
-            hitPctDelta: 6,
-          ),
-          MonthlyRecapRow(distance: '10m', putts: 96, hitPct: 38),
+          RecapRow(distance: '5m', putts: 340, hitPct: 88, hitPctDelta: 5),
+          RecapRow(distance: '6m', putts: 300, hitPct: 80),
+          RecapRow(distance: '7m', putts: 260, hitPct: 71),
+          RecapRow(distance: '8m', putts: 220, hitPct: 62),
+          RecapRow(distance: '9m', putts: 180, hitPct: 54, hitPctDelta: 6),
+          RecapRow(distance: '10m', putts: 96, hitPct: 38),
         ],
       ),
     );
