@@ -152,15 +152,6 @@ class _LeaderboardContentState extends State<LeaderboardContent> {
         effectiveFormatFilter == LeaderboardFormatFilter.cornholeDoubles;
     final bool hideScores = (effectiveFormatFilter == null);
     final String effectiveView = hideScores ? 'standings' : _selectedView;
-    const String allDivisionsOption = '__ALL__';
-    final List<String> availableDivisions = leaderboardProvider
-        .availableDivisions();
-    final bool showDivisionFilter = availableDivisions.isNotEmpty;
-    final String selectedDivision = _divisionFilter ?? allDivisionsOption;
-    final List<String> divisionDropdownItems = [
-      allDivisionsOption,
-      ...availableDivisions,
-    ];
     final List<LeagueSeason> seasons = SeasonService.distinctById(
       leagueData.seasons ?? const [],
     );
@@ -182,6 +173,17 @@ class _LeaderboardContentState extends State<LeaderboardContent> {
         seasons,
         fallbackId: activeSeasonId,
       );
+    }
+
+    // Only divisions somebody in this season's table played in.
+    final List<String> divisions = leaderboardProvider.availableDivisions(
+      seasonFilter: _seasonFilter,
+      formatFilter: effectiveFormatFilter,
+    );
+    // One picked for another season or format would leave the table empty.
+    // While a refresh loads the events there is nothing to check it against.
+    if (leagueData.events != null && !divisions.contains(_divisionFilter)) {
+      _divisionFilter = null;
     }
 
     // The share limits the league as a whole. A format picked on purpose shows
@@ -226,12 +228,10 @@ class _LeaderboardContentState extends State<LeaderboardContent> {
               effectiveView: effectiveView,
               selectedView: _selectedView,
               onViewChanged: (val) => setState(() => _selectedView = val),
-              showDivisionFilter: showDivisionFilter,
-              selectedDivision: selectedDivision,
-              divisionItems: divisionDropdownItems,
-              onDivisionChanged: (value) => setState(() {
-                _divisionFilter = value == allDivisionsOption ? null : value;
-              }),
+              divisions: divisions,
+              selectedDivision: _divisionFilter,
+              onDivisionChanged: (value) =>
+                  setState(() => _divisionFilter = value),
               showSeasonFilter: showSeasonFilter,
               seasons: seasons,
               activeSeasonId: activeSeasonId,
@@ -283,7 +283,10 @@ class _LeaderboardContentState extends State<LeaderboardContent> {
                                 return PlayerTile(player: player);
                               },
                             ))
-                    : _StandingsTable(players: playersList),
+                    : _StandingsTable(
+                        players: playersList,
+                        showMatches: isCornholeFormatSelected,
+                      ),
               ),
             ],
           ],
@@ -298,9 +301,8 @@ class _ControlsBar extends StatelessWidget {
   final String effectiveView;
   final String selectedView;
   final ValueChanged<String> onViewChanged;
-  final bool showDivisionFilter;
-  final String selectedDivision;
-  final List<String> divisionItems;
+  final List<String> divisions;
+  final String? selectedDivision;
   final ValueChanged<String?> onDivisionChanged;
   final bool showSeasonFilter;
   final List<LeagueSeason> seasons;
@@ -320,9 +322,8 @@ class _ControlsBar extends StatelessWidget {
     required this.effectiveView,
     required this.selectedView,
     required this.onViewChanged,
-    required this.showDivisionFilter,
+    required this.divisions,
     required this.selectedDivision,
-    required this.divisionItems,
     required this.onDivisionChanged,
     required this.showSeasonFilter,
     required this.seasons,
@@ -364,6 +365,16 @@ class _ControlsBar extends StatelessWidget {
           selected: formatFilter,
           onChanged: formatChanged,
         ),
+      if (divisions.isNotEmpty)
+        FilterDropdown<String?>(
+          semanticLabel: 'Division',
+          options: [
+            const FilterOption(value: null, label: 'All divisions'),
+            for (final d in divisions) FilterOption(value: d, label: d),
+          ],
+          selected: selectedDivision,
+          onChanged: onDivisionChanged,
+        ),
     ];
 
     final controls = <Widget>[];
@@ -374,54 +385,17 @@ class _ControlsBar extends StatelessWidget {
         {'label': 'Standings', 'value': 'standings'},
       ];
       controls.add(
-        Container(
-          padding: context.appDimensions.paddingButtonTextCompact,
-          child: ToggleButtons(
-            isSelected: periods.map((p) => p['value'] == selectedView).toList(),
-            onPressed: (idx) => onViewChanged(periods[idx]['value']!),
-            borderRadius: BorderRadius.circular(8),
-            constraints: const BoxConstraints(minHeight: 44, minWidth: 64),
-            children: periods
-                .map(
-                  (p) => Padding(
-                    padding: context.appDimensions.paddingButtonTextCompact,
-                    child: AppText.bodySmall(p['label']!),
-                  ),
-                )
-                .toList(),
-          ),
-        ),
-      );
-    }
-
-    if (showDivisionFilter) {
-      controls.add(
-        Container(
-          padding: context.appDimensions.paddingButtonTextCompact,
-          decoration: BoxDecoration(
-            color: context.appColors.surfaceMuted,
-            borderRadius: BorderRadius.circular(
-              context.appDimensions.radiusButton,
-            ),
-          ),
-          child: DropdownButton<String>(
-            value: selectedDivision,
-            isDense: true,
-            underline: const SizedBox.shrink(),
-            icon: Icon(Icons.filter_list, color: context.appColors.textPrimary),
-            onChanged: onDivisionChanged,
-            items: divisionItems
-                .map(
-                  (code) => DropdownMenuItem<String>(
-                    value: code,
-                    child: AppText.bodySmall(
-                      code == '__ALL__' ? 'All' : code,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                )
-                .toList(),
-          ),
+        ToggleButtons(
+          isSelected: periods.map((p) => p['value'] == selectedView).toList(),
+          onPressed: (idx) => onViewChanged(periods[idx]['value']!),
+          // Plain text, so the theme can color the selected one.
+          children: [
+            for (final p in periods)
+              Padding(
+                padding: context.appDimensions.paddingButtonTextCompact,
+                child: Text(p['label']!),
+              ),
+          ],
         ),
       );
     }
@@ -432,8 +406,12 @@ class _ControlsBar extends StatelessWidget {
       );
     }
 
+    final double edge = context.appSpacing.verticalSm;
+    final EdgeInsets card = context.appDimensions.paddingCard;
     return Padding(
-      padding: context.appDimensions.paddingCard,
+      // Where the pulldowns sit on the Stats tab, so they stay put when
+      // switching between the two.
+      padding: EdgeInsets.fromLTRB(edge, edge + card.top, edge, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -445,12 +423,13 @@ class _ControlsBar extends StatelessWidget {
             ),
             const VerticalGap.small(),
           ],
-          Wrap(
-            spacing: context.appSpacing.verticalSm,
-            runSpacing: context.appSpacing.verticalSm,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: controls,
-          ),
+          if (controls.isNotEmpty)
+            Wrap(
+              spacing: context.appSpacing.verticalSm,
+              runSpacing: context.appSpacing.verticalSm,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: controls,
+            ),
         ],
       ),
     );
@@ -460,7 +439,11 @@ class _ControlsBar extends StatelessWidget {
 class _StandingsTable extends StatefulWidget {
   final List<Map<String, dynamic>> players;
 
-  const _StandingsTable({required this.players});
+  /// Matches played, won and lost only mean something for Cornhole, so they
+  /// stay out of Overall and of the other formats.
+  final bool showMatches;
+
+  const _StandingsTable({required this.players, required this.showMatches});
 
   @override
   State<_StandingsTable> createState() => _StandingsTableState();
@@ -478,13 +461,6 @@ class _StandingsTableState extends State<_StandingsTable> {
       fontWeight: FontWeight.w600,
     );
     final rows = widget.players;
-    final activeLeagueProvider = context.read<ActiveLeagueProvider>();
-    final EventFormat? primaryFormat =
-        activeLeagueProvider.activeLeague?.format ??
-        ((activeLeagueProvider.eventSummaries?.isNotEmpty ?? false)
-            ? activeLeagueProvider.eventSummaries!.first.format
-            : null);
-    final bool isCornhole = primaryFormat == EventFormat.cornhole;
 
     // LEFT (sticky) table: Rank + Player
     final leftRows = <TableRow>[
@@ -493,11 +469,11 @@ class _StandingsTableState extends State<_StandingsTable> {
       ),
     ];
 
-    // RIGHT (scrollable) table: MP, W, L, EP, EW, H%, Pts
+    // RIGHT (scrollable) table: (MP, W, L,) H%, EP, EW, Pts
     final rightRows = <TableRow>[
       TableRow(
         children: [
-          if (isCornhole) ...[
+          if (widget.showMatches) ...[
             _cell('MP', headerStyle, center: true),
             _cell('W', headerStyle, center: true),
             _cell('L', headerStyle, center: true),
@@ -545,7 +521,7 @@ class _StandingsTableState extends State<_StandingsTable> {
       rightRows.add(
         TableRow(
           children: [
-            if (isCornhole) ...[
+            if (widget.showMatches) ...[
               _cell('$matches', context.appText.bodySmall, center: true),
               _cell('$wins', context.appText.bodySmall, center: true),
               _cell('$losses', context.appText.bodySmall, center: true),
@@ -598,15 +574,7 @@ class _StandingsTableState extends State<_StandingsTable> {
                 scrollDirection: Axis.horizontal,
                 child: Table(
                   defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-                  columnWidths: const {
-                    0: FixedColumnWidth(colW),
-                    1: FixedColumnWidth(colW),
-                    2: FixedColumnWidth(colW),
-                    3: FixedColumnWidth(69),
-                    4: FixedColumnWidth(colW),
-                    5: FixedColumnWidth(colW),
-                    6: FixedColumnWidth(colW),
-                  },
+                  defaultColumnWidth: const FixedColumnWidth(colW),
                   children: rightRows,
                 ),
               ),
