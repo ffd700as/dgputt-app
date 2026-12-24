@@ -1,3 +1,4 @@
+import 'package:dgputt/models/experiment.dart';
 import 'package:dgputt/design_system/app_colors_theme.dart';
 import 'package:dgputt/design_system/app_dimensions_theme.dart';
 import 'package:dgputt/design_system/app_spacing_theme.dart';
@@ -98,5 +99,14 @@ Future<void> pumpLab(
       ),
     ),
   );
+  await tester.pumpAndSettle();
+}
+
+/// Opens the menu of option [index] in the setup of an experiment.
+Future<void> openOption(WidgetTester tester, int index) async {
+  final Finder menu = find.byTooltip('Option ${labLetters[index]}');
+  await tester.ensureVisible(menu);
+  await tester.pumpAndSettle();
+  await tester.tap(menu);
   await tester.pumpAndSettle();
 }

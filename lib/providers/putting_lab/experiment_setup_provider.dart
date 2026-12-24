@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:dgputt/models/battle_entry.dart';
 import 'package:dgputt/models/experiment.dart';
 import 'package:dgputt/models/putter.dart';
-import 'package:dgputt/providers/putting_lab/putter_picker.dart';
 import 'package:dgputt/providers/putting_lab/putting_lab_provider.dart';
 import 'package:dgputt/services/putting_lab/distance_advice.dart';
 import 'package:dgputt/services/putting_lab/putter_battle.dart';
@@ -23,16 +22,17 @@ enum LabMode {
   final String description;
 }
 
-/// An option with a name, while it is being set up. Not a value: two with the
-/// same name are still two.
-class NamedOption {
-  NamedOption(this.name);
+/// An option while it is being set up. Not a value: two that are the same are
+/// still two.
+class SetupOption {
+  SetupOption(this.value);
 
-  String name;
+  /// The name, or the id of a putter. Empty until there is one.
+  String value;
 }
 
 /// The next experiment: what is tested, how, from where and for how long.
-class ExperimentSetupProvider extends ChangeNotifier implements PutterPicker {
+class ExperimentSetupProvider extends ChangeNotifier {
   ExperimentSetupProvider({
     required this.lab,
     this.parameter = LabParameter.putter,
@@ -40,12 +40,10 @@ class ExperimentSetupProvider extends ChangeNotifier implements PutterPicker {
     List<String> putterIds = const [],
     List<String> names = const [],
     int? distanceIndex,
-  }) : _putterIds = [...putterIds],
-       _distances = [distanceIndex ?? 4],
+  }) : _distances = [distanceIndex ?? 4],
        _distanceChosen = distanceIndex != null {
-    if (names.isNotEmpty) {
-      _named[parameter] = [for (final String n in names) NamedOption(n)];
-    }
+    final List<String> start = isPutters ? putterIds : names;
+    if (start.isNotEmpty) _rows[parameter] = _rowsOf(start);
   }
 
   /// Knows the player's putters and tags.
@@ -58,11 +56,8 @@ class ExperimentSetupProvider extends ChangeNotifier implements PutterPicker {
   LabParameter parameter;
   LabMode mode;
 
-  /// In the order they were picked.
-  final List<String> _putterIds;
-
   /// By type, so that going to another and back changes nothing.
-  final Map<LabParameter, List<NamedOption>> _named = {};
+  final Map<LabParameter, List<SetupOption>> _rows = {};
 
   /// Where the best option shows quickest. Null while the player's statistics
   /// are being read.
@@ -92,115 +87,107 @@ class ExperimentSetupProvider extends ChangeNotifier implements PutterPicker {
 
   // The options.
 
-  /// Without those retired since they were picked.
-  List<Putter> get selectedPutters => [
-    for (final String id in _putterIds)
-      if (lab.putter(id) case final Putter p when !p.retired) p,
-  ];
-
-  /// The options of a type other than putters.
-  List<NamedOption> get named => _named.putIfAbsent(
+  /// Never fewer than an experiment needs. Putters start out not chosen, as
+  /// nobody can guess which ones are to meet.
+  List<SetupOption> get rows => _rows.putIfAbsent(
     parameter,
-    () => [
-      for (final String name
-          in parameter.isTyped
-              ? parameter.suggestions
-              : parameter.choices.take(LabExperiment.minOptions))
-        NamedOption(name),
-    ],
+    () => _rowsOf(
+      isPutters
+          ? const []
+          : parameter.isTyped
+          ? parameter.suggestions
+          : parameter.choices.take(LabExperiment.minOptions),
+    ),
   );
 
-  int get optionCount => isPutters ? selectedPutters.length : named.length;
+  static List<SetupOption> _rowsOf(Iterable<String> values) => [
+    for (final String value in values) SetupOption(value),
+    for (int i = values.length; i < LabExperiment.minOptions; i++)
+      SetupOption(''),
+  ];
+
+  /// The putter of [option]. Null when none is chosen, or it was retired since.
+  Putter? putterOf(SetupOption option) => switch (lab.putter(option.value)) {
+    final Putter p when !p.retired => p,
+    _ => null,
+  };
+
+  List<String> get _choices => isPutters
+      ? [for (final Putter p in lab.putters) p.id]
+      : lab.choicesFor(parameter);
 
   /// What [option] can be: everything another option is not.
-  List<String> choicesFor(NamedOption option) {
+  List<String> choicesFor(SetupOption option) {
     final Set<String> taken = {
-      for (final NamedOption o in named)
-        if (o != option) o.name,
+      for (final SetupOption o in rows)
+        if (o != option) o.value,
     };
     return [
-      for (final String c in lab.choicesFor(parameter))
+      for (final String c in _choices)
         if (!taken.contains(c)) c,
     ];
   }
 
-  Iterable<String> get _freeChoices => lab
-      .choicesFor(parameter)
-      .where((String c) => !named.any((NamedOption o) => o.name == c));
+  Iterable<String> get _freeChoices =>
+      _choices.where((String c) => !rows.any((SetupOption o) => o.value == c));
 
-  bool get canAddNamed =>
-      named.length < LabExperiment.maxOptions &&
-      (parameter.isTyped || _freeChoices.isNotEmpty);
+  /// There can always be another putter, as new ones can be added.
+  bool get canAdd =>
+      rows.length < LabExperiment.maxOptions &&
+      (parameter.isTyped || isPutters || _freeChoices.isNotEmpty);
 
-  void addNamed() => _set(
-    () => named.add(NamedOption(parameter.isTyped ? '' : _freeChoices.first)),
+  void add() => _set(
+    () => rows.add(
+      SetupOption(parameter.isTyped ? '' : _freeChoices.firstOrNull ?? ''),
+    ),
   );
 
-  void rename(NamedOption option, String name) =>
-      _set(() => option.name = name);
+  void change(SetupOption option, String value) =>
+      _set(() => option.value = value);
 
-  bool get canRemoveNamed => named.length > LabExperiment.minOptions;
+  bool get canRemove => rows.length > LabExperiment.minOptions;
 
-  void removeNamed(NamedOption option) => _set(() => named.remove(option));
+  void remove(SetupOption option) => _set(() => rows.remove(option));
 
-  /// What is tested. Null until there are enough, all different.
+  /// Adds a putter to the player's own, and makes it [option]. A player has one
+  /// of each, so when another option already has it, the two trade places.
+  Future<String> addPutter(
+    SetupOption option,
+    String moldId,
+    String plasticId,
+  ) async {
+    final String id = await lab.addPutter(moldId, plasticId);
+    _set(() {
+      for (final SetupOption o in rows) {
+        if (o.value == id) o.value = option.value;
+      }
+      option.value = id;
+    });
+    return id;
+  }
+
+  /// What is tested. Null until every option is there, and all are different.
   List<LabOption>? get options {
-    final List<LabOption> all;
     if (isPutters) {
-      final List<Putter> putters = selectedPutters;
+      final List<Putter> putters = [
+        for (final SetupOption o in rows) ?putterOf(o),
+      ];
+      if (putters.length < rows.length) return null;
       // The mold is enough, unless there are more of it.
       bool same(Putter p) =>
           putters.where((Putter o) => o.shortName == p.shortName).length > 1;
-      all = [
+      return [
         for (final Putter p in putters)
           LabOption(same(p) ? p.fullName : p.shortName, putterId: p.id),
       ];
-    } else {
-      all = [for (final NamedOption o in named) LabOption(o.name.trim())];
-      final Set<String> different = {
-        for (final LabOption o in all) o.name.toLowerCase(),
-      };
-      if (different.length < all.length || different.contains('')) return null;
     }
-    return all.length < LabExperiment.minOptions ? null : all;
-  }
-
-  // Picking putters.
-
-  @override
-  PutterCatalog get catalog => lab.catalog;
-
-  @override
-  List<Putter> get putters => lab.putters;
-
-  @override
-  int get pickedCount => selectedPutters.length;
-
-  @override
-  bool isSelected(String id) => _putterIds.contains(id);
-
-  @override
-  bool get isFull => pickedCount >= LabExperiment.maxOptions;
-
-  @override
-  String? get note => isFull
-      ? '${LabExperiment.maxOptions} putters is the most in one experiment.'
-      : null;
-
-  @override
-  void toggle(String id) => _set(() {
-    if (!_putterIds.remove(id) && !isFull) _putterIds.add(id);
-  });
-
-  /// Adds a putter and picks it. A player has one of each, so one they already
-  /// have is only picked, or brought back when retired.
-  @override
-  Future<String> addPutter(String moldId, String plasticId) async {
-    final String id = await lab.addPutter(moldId, plasticId);
-    _set(() {
-      if (!isFull && !_putterIds.contains(id)) _putterIds.add(id);
-    });
-    return id;
+    final List<LabOption> all = [
+      for (final SetupOption o in rows) LabOption(o.value.trim()),
+    ];
+    final Set<String> different = {
+      for (final LabOption o in all) o.name.toLowerCase(),
+    };
+    return different.length < all.length || different.contains('') ? null : all;
   }
 
   // Where from, and how long.

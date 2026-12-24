@@ -108,15 +108,12 @@ void main() {
   Map saved() =>
       (database.read('_puttLab/me/experiments')! as Map).values.last as Map;
 
-  /// Adds putters of their own to a new experiment.
-  Future<void> pick(WidgetTester tester, List<String> molds) async {
-    await tap(tester, 'Add putters');
-    for (final String mold in molds) {
-      await tester.tap(find.widgetWithText(CheckboxListTile, mold));
-      await tester.pumpAndSettle();
+  /// Picks putters of their own for the options of a new experiment.
+  Future<void> pick(WidgetTester tester, List<String> putters) async {
+    for (final (int i, String putter) in putters.indexed) {
+      await openOption(tester, i);
+      await tap(tester, putter);
     }
-    await tester.tap(find.textContaining('Done, '));
-    await tester.pumpAndSettle();
   }
 
   Object? option(int i) => ((saved()['options'] as List)[i] as Map)['name'];
@@ -127,8 +124,8 @@ void main() {
     await open(tester);
     expect(find.text('What makes you hit more?'), findsOneWidget);
     await tap(tester, 'New experiment');
-    await pick(tester, ['Luna', 'Aviar']);
-    for (final String line in ['Luna', 'Jawbreaker', 'Aviar', 'DX']) {
+    await pick(tester, ['Luna Jawbreaker', 'Aviar DX']);
+    for (final String line in ['Luna Jawbreaker', 'Aviar DX']) {
       expect(find.text(line), findsOneWidget);
     }
     await tap(tester, 'Start putting');
@@ -219,18 +216,22 @@ void main() {
     await tap(tester, 'New experiment');
     await tap(tester, 'Start putting');
     expect(database.read('_puttLab'), isNull);
-    await pick(tester, ['Luna', 'Aviar']);
+    await pick(tester, ['Luna Jawbreaker', 'Aviar DX']);
     expect(find.text('About 600 putts for a clear answer'), findsOneWidget);
 
-    await tap(tester, 'Add putters');
-    expect(find.text('Your putters'), findsOneWidget);
+    // Both of their own are taken, so the third is for them to add.
+    await tap(tester, 'Add an option');
+    expect(find.text('Pick a putter for every option.'), findsOneWidget);
+    await openOption(tester, 2);
+    expect(find.text('Luna Jawbreaker'), findsOneWidget);
+    await tap(tester, 'Add a putter');
     await tester.enterText(find.byType(TextField), 'Garage special');
     await tester.pumpAndSettle();
     await tap(tester, 'Not in the list? Type it in');
     await tester.enterText(find.byType(TextField).last, 'Soft');
     await tester.pumpAndSettle();
     await tap(tester, 'Add');
-    await tap(tester, 'Done, 3 putters');
+    expect(find.text('Garage special Soft'), findsOneWidget);
     expect(find.text('3 of 10'), findsOneWidget);
     expect(find.text('About 1,400 putts for a clear answer'), findsOneWidget);
     expect(find.text('With two options it takes about 600.'), findsOneWidget);
@@ -261,12 +262,10 @@ void main() {
     });
     await open(tester);
     await tap(tester, 'New experiment');
-    await tap(tester, 'Add putters');
-    for (int i = 0; i < 3; i++) {
-      await tester.tap(find.byType(CheckboxListTile).at(i));
-      await tester.pumpAndSettle();
-    }
-    await tap(tester, 'Done, 3 putters');
+    await pick(tester, ['Luna Jawbreaker', 'Aviar DX']);
+    // The one that is left.
+    await tap(tester, 'Add an option');
+    expect(find.text('Aviar Star'), findsOneWidget);
     await tap(tester, 'Start putting');
     expect(
       [for (int i = 0; i < 3; i++) option(i)],
@@ -332,7 +331,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('about 65%, or 2 of 3'), findsOneWidget);
     await tap(tester, 'Close');
-    await pick(tester, ['Luna', 'Aviar']);
+    await pick(tester, ['Luna Jawbreaker', 'Aviar DX']);
     await tap(tester, 'Start putting');
     expect(find.text('1 putt from 10m'), findsOneWidget);
   });
@@ -371,7 +370,7 @@ void main() {
   testWidgets('up to three distances, never the same twice', (tester) async {
     await open(tester);
     await tap(tester, 'New experiment');
-    await pick(tester, ['Luna', 'Aviar']);
+    await pick(tester, ['Luna Jawbreaker', 'Aviar DX']);
     await tap(tester, 'Add a distance, up to three');
     await tap(tester, 'Add a distance, up to three');
     expect(find.text('Add a distance, up to three'), findsNothing);

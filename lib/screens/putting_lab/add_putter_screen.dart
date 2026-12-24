@@ -13,13 +13,9 @@ class AddPutterScreen extends StatefulWidget {
     super.key,
     required this.catalog,
     required this.onAdd,
-    this.mold,
   });
 
   final PutterCatalog catalog;
-
-  /// Already chosen, so only the plastic is asked for.
-  final PutterMold? mold;
 
   /// Saves a mold in a plastic and returns the id of the putter.
   final Future<String> Function(String moldId, String plasticId) onAdd;
@@ -30,7 +26,7 @@ class AddPutterScreen extends StatefulWidget {
 
 class _AddPutterScreenState extends State<AddPutterScreen> {
   final TextEditingController _search = TextEditingController();
-  late PutterMold? _mold = widget.mold;
+  PutterMold? _mold;
 
   /// The plastic being saved.
   String? _saving;
@@ -65,7 +61,7 @@ class _AddPutterScreenState extends State<AddPutterScreen> {
   }
 
   Future<void> _type() async {
-    final (String, String)? typed = await showTypePutterDialog(
+    final (String, String)? typed = await _showTypePutterDialog(
       context,
       mold: _mold,
       start: _search.text.trim(),
@@ -107,7 +103,7 @@ class _AddPutterScreenState extends State<AddPutterScreen> {
 
     return PopScope(
       // Back from the plastics goes to the molds.
-      canPop: mold == widget.mold,
+      canPop: mold == null,
       onPopInvokedWithResult: (bool didPop, _) {
         if (!didPop) _pick(null);
       },
@@ -184,7 +180,7 @@ class _AddPutterScreenState extends State<AddPutterScreen> {
 /// Lets the player type a putter, or only the plastic of [mold]. [start] is
 /// what they searched for in vain, probably what they want. Returns the mold
 /// and the plastic.
-Future<(String, String)?> showTypePutterDialog(
+Future<(String, String)?> _showTypePutterDialog(
   BuildContext context, {
   PutterMold? mold,
   required String start,

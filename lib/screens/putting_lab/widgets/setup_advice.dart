@@ -68,10 +68,7 @@ class SetupAdvice extends StatelessWidget {
     );
   }
 
-  /// With fewer than two there is nothing to test yet.
-  int get _options => setup.optionCount < LabExperiment.minOptions
-      ? LabExperiment.minOptions
-      : setup.optionCount;
+  int get _options => setup.rows.length;
 
   String get _noun => setup.parameter.noun;
 
@@ -92,10 +89,9 @@ class SetupAdvice extends StatelessWidget {
     const int most = ExperimentSetupProvider.maxRounds;
     final int now = wins(setup.rounds);
     final int best = wins(most);
-    final int count = setup.optionCount;
     return (
-      '${count == 1 ? '1 option' : '$count ${setup.parameter.plural}'}, '
-          '${labCount(count * setup.rounds, 'putt')}',
+      '$_options ${setup.parameter.plural}, '
+          '${labCount(_options * setup.rounds, 'putt')}',
       'A fun result, ${now <= 6 ? 'mostly luck' : 'not proof'}. If one is '
           '${TestAdvice.extraPer100} per 100 better than the rest, it wins '
           'about $now of 10 battles like this.',

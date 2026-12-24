@@ -267,10 +267,6 @@ class _ExperimentSetupScreenState extends State<ExperimentSetupScreen> {
     );
   }
 
-  int get _orderOptions => _setup.optionCount < LabExperiment.minOptions
-      ? LabExperiment.minOptions
-      : _setup.optionCount;
-
   // The card's own color would hide the ink.
   Widget _order() => Material(
     type: MaterialType.transparency,
@@ -289,7 +285,7 @@ class _ExperimentSetupScreenState extends State<ExperimentSetupScreen> {
                 ],
               ),
             ),
-            LabPattern(_setup.order.example(_orderOptions)),
+            LabPattern(_setup.order.example(_setup.rows.length)),
             const HorizontalGap.tiny(),
             Icon(Icons.chevron_right, color: context.appColors.textMuted),
           ],
@@ -303,7 +299,7 @@ class _ExperimentSetupScreenState extends State<ExperimentSetupScreen> {
       context,
       MaterialPageRoute<LabOrder>(
         builder: (_) =>
-            OrderScreen(selected: _setup.order, options: _orderOptions),
+            OrderScreen(selected: _setup.order, options: _setup.rows.length),
       ),
     );
     if (order != null && mounted) _setup.setOrder(order);

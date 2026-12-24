@@ -146,6 +146,8 @@ class LabPulldown<T> extends StatelessWidget {
     required this.labelOf,
     required this.onSelected,
     this.leading,
+    this.detailOf,
+    this.action,
   });
 
   final String label;
@@ -156,6 +158,51 @@ class LabPulldown<T> extends StatelessWidget {
 
   /// Takes the place of [label], which is then only read aloud.
   final Widget? leading;
+
+  /// Smaller text after the name, which is then always bold.
+  final String Function(T)? detailOf;
+
+  /// Something else to do, at the bottom of the menu.
+  final ({String label, VoidCallback onTap})? action;
+
+  Widget _name(
+    BuildContext context,
+    T value, {
+    bool bold = false,
+    bool oneLine = false,
+  }) {
+    final String name = labelOf(value);
+    final int? maxLines = oneLine ? 1 : null;
+    final TextOverflow? overflow = oneLine ? TextOverflow.ellipsis : null;
+    if (detailOf case final String Function(T) detailOf) {
+      return Text.rich(
+        TextSpan(
+          text: name,
+          style: context.appText.body.copyWith(fontWeight: FontWeight.bold),
+          children: [
+            TextSpan(
+              text: ' ${detailOf(value)}',
+              style: context.appText.bodySmall.copyWith(
+                fontWeight: FontWeight.normal,
+              ),
+            ),
+          ],
+        ),
+        maxLines: maxLines,
+        overflow: overflow,
+        // As much as other text grows.
+        textScaler: MediaQuery.textScalerOf(context)
+            .clamp(minScaleFactor: 1, maxScaleFactor: 1.3),
+      );
+    }
+    return AppText.body(
+      name,
+      fontWeight: bold ? FontWeight.bold : FontWeight.normal,
+      maxLines: maxLines,
+      overflow: overflow,
+      textAlign: oneLine && leading == null ? TextAlign.end : TextAlign.start,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -177,14 +224,7 @@ class LabPulldown<T> extends StatelessWidget {
             value: value,
             child: Row(
               children: [
-                Expanded(
-                  child: AppText.body(
-                    labelOf(value),
-                    fontWeight: value == selected
-                        ? FontWeight.bold
-                        : FontWeight.normal,
-                  ),
-                ),
+                Expanded(child: _name(context, value, bold: value == selected)),
                 if (value == selected)
                   Icon(
                     Icons.check,
@@ -194,6 +234,25 @@ class LabPulldown<T> extends StatelessWidget {
               ],
             ),
           ),
+        if (action case (:final String label, :final VoidCallback onTap)) ...[
+          if (values.isNotEmpty) const PopupMenuDivider(),
+          PopupMenuItem<T>(
+            onTap: onTap,
+            child: Row(
+              children: [
+                Icon(Icons.add, size: 18, color: context.appColors.ctaPrimary),
+                const HorizontalGap.small(),
+                Expanded(
+                  child: AppText.body(
+                    label,
+                    fontWeight: FontWeight.bold,
+                    color: context.appColors.ctaPrimary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ],
       child: Container(
         constraints: BoxConstraints(
@@ -217,13 +276,9 @@ class LabPulldown<T> extends StatelessWidget {
               const HorizontalGap.small(),
             ],
             Expanded(
-              child: AppText.body(
-                selected == null ? 'Pick one' : labelOf(selected),
-                fontWeight: FontWeight.bold,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: leading == null ? TextAlign.end : TextAlign.start,
-              ),
+              child: selected == null
+                  ? AppText.body('Pick one', color: muted)
+                  : _name(context, selected, bold: true, oneLine: true),
             ),
             const HorizontalGap.tiny(),
             Icon(Icons.expand_more, color: muted, size: 18),
