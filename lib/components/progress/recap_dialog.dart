@@ -1,11 +1,11 @@
-import 'package:dgputt/components/games/share/monthly_recap_card.dart';
-import 'package:dgputt/components/games/share/monthly_recap_parts.dart';
+import 'package:dgputt/components/games/share/recap_card.dart';
+import 'package:dgputt/components/games/share/recap_parts.dart';
 import 'package:dgputt/components/games/share/share_sheet.dart';
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/models/entitlement.dart';
-import 'package:dgputt/models/monthly_recap.dart';
+import 'package:dgputt/models/recap.dart';
 import 'package:dgputt/providers/profile_provider.dart';
 import 'package:dgputt/providers/revenuecat_provider.dart';
 import 'package:dgputt/screens/paywall/subscribe_body.dart';
@@ -14,20 +14,20 @@ import 'package:dgputt/services/data/db_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-/// The month's recap, shown on the first app open of a new month and reachable
-/// any time from the progress tab.
+/// A recap, shown when its period calls for it (see `RecapTrigger`) and
+/// reachable from the progress tab.
 ///
 /// App-themed rather than a preview of the share card: this is something to
 /// read in the app, in the reader's own light/dark theme and text size. The
-/// headline is drawn from the same [monthly_recap_parts] the card uses, at a
-/// scale derived from the card's own type - so the month badge, the putt count
-/// and the days line hold the same relationship to each other here as they do
+/// headline is drawn from the same [recap_parts] the card uses, at a
+/// scale derived from the card's own type - so the title badge, the putt count
+/// and the activity line hold the same relationship to each other here as they do
 /// in the exported image. The share icon hands the same numbers to the share
-/// flow, where they're drawn as the fixed [MonthlyRecapCard].
-class MonthlyRecapDialog extends StatefulWidget {
-  const MonthlyRecapDialog({super.key, required this.recap});
+/// flow, where they're drawn as the fixed [RecapCard].
+class RecapDialog extends StatefulWidget {
+  const RecapDialog({super.key, required this.recap});
 
-  final MonthlyRecap recap;
+  final Recap recap;
 
   /// The recap background artwork, used in place of the standard one.
   static const String backgroundAsset = 'assets/images/recap_background.jpg';
@@ -36,25 +36,25 @@ class MonthlyRecapDialog extends StatefulWidget {
   /// story canvas.
   static const double cardWidthFactor = 0.90;
 
-  /// Size of the month badge here, which sets the whole headline scale.
+  /// Size of the title badge here, which sets the whole headline scale.
   static const double _titleFontSize = 24;
 
   /// Factor taking the card's 1080px type down to dialog size, applied to every
   /// shared part at once.
   static const double _scale = _titleFontSize / RecapType.title;
 
-  static Future<void> show(BuildContext context, MonthlyRecap recap) {
+  static Future<void> show(BuildContext context, Recap recap) {
     return showDialog<void>(
       context: context,
-      builder: (_) => MonthlyRecapDialog(recap: recap),
+      builder: (_) => RecapDialog(recap: recap),
     );
   }
 
   @override
-  State<MonthlyRecapDialog> createState() => _MonthlyRecapDialogState();
+  State<RecapDialog> createState() => _RecapDialogState();
 }
 
-class _MonthlyRecapDialogState extends State<MonthlyRecapDialog> {
+class _RecapDialogState extends State<RecapDialog> {
   /// Nationality flag for the share card. Resolved here rather than at share
   /// time for the same reason the game sessions resolve it up front: the
   /// profile provider fills `country` from an async fetch, so a card built the
@@ -79,9 +79,9 @@ class _MonthlyRecapDialogState extends State<MonthlyRecapDialog> {
   Future<void> _share() {
     return ShareSheet.forCard(
       context,
-      card: MonthlyRecapCard(recap: widget.recap, flag: _flag),
-      backgroundAsset: MonthlyRecapDialog.backgroundAsset,
-      cardWidthFactor: MonthlyRecapDialog.cardWidthFactor,
+      card: RecapCard(recap: widget.recap, flag: _flag),
+      backgroundAsset: RecapDialog.backgroundAsset,
+      cardWidthFactor: RecapDialog.cardWidthFactor,
     );
   }
 
@@ -121,22 +121,13 @@ class _MonthlyRecapDialogState extends State<MonthlyRecapDialog> {
             // Scale-down rather than wrap when the viewer runs large text: the
             // pills are one line by design, and shrinking keeps their shape.
             _fitted(
-              RecapMonthPill(
-                month: widget.recap.month,
-                scale: MonthlyRecapDialog._scale,
-              ),
+              RecapTitlePill(recap: widget.recap, scale: RecapDialog._scale),
             ),
             const VerticalGap.large(),
-            RecapHeadline(
-              recap: widget.recap,
-              scale: MonthlyRecapDialog._scale,
-            ),
+            RecapHeadline(recap: widget.recap, scale: RecapDialog._scale),
             const VerticalGap.medium(),
             _fitted(
-              RecapDaysPill(
-                recap: widget.recap,
-                scale: MonthlyRecapDialog._scale,
-              ),
+              RecapActivityPill(recap: widget.recap, scale: RecapDialog._scale),
             ),
             const VerticalGap.large(),
             _table(context),

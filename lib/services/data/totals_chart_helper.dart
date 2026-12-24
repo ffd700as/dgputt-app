@@ -2,8 +2,19 @@ import 'package:dgputt/models/hit_putt_data.dart';
 import 'package:dgputt/models/date_model.dart';
 import 'package:dgputt/utils/stats_array.dart';
 
-/// Number of preceding months combined into the monthly comparison series.
+/// Number of preceding months combined into the comparison series of a month or
+/// a day.
 const int monthlyCompareWindow = 3;
+
+/// The stored node for the year of [date] in the aggregated `_totalStats` tree,
+/// or null when that year has nothing in it.
+Map<Object?, Object?>? yearNode(
+  Map<String, dynamic>? totalUserData,
+  DateTime date,
+) {
+  final node = totalUserData?['${date.year}'];
+  return node is Map ? node : null;
+}
 
 /// The stored node for [month] in the aggregated `_totalStats` tree, or null
 /// when that month has nothing in it.
@@ -11,9 +22,17 @@ Map<Object?, Object?>? monthNode(
   Map<String, dynamic>? totalUserData,
   DateTime month,
 ) {
-  final year = totalUserData?['${month.year}'];
-  if (year is! Map) return null;
-  final node = year['${month.month}'];
+  final node = yearNode(totalUserData, month)?['${month.month}'];
+  return node is Map ? node : null;
+}
+
+/// The stored node for [day] in the aggregated `_totalStats` tree, or null when
+/// that day has nothing in it.
+Map<Object?, Object?>? dayNode(
+  Map<String, dynamic>? totalUserData,
+  DateTime day,
+) {
+  final node = monthNode(totalUserData, day)?['${day.day}'];
   return node is Map ? node : null;
 }
 
@@ -105,15 +124,14 @@ dynamic getNestedData(
       }
       return totalUserData?[year]?[month]?[type];
     case 'day':
+      if (previous) {
+        return _sumPreviousMonths(totalUserData, dateModel, type);
+      }
       if (totalUserData?[year] == null ||
           totalUserData?[year]?[month] == null) {
         return null;
       }
-      if (previous) {
-        return totalUserData?[year]?[month]?[type];
-      } else {
-        return totalUserData?[year]?[month]?[day]?[type];
-      }
+      return totalUserData?[year]?[month]?[day]?[type];
     default:
       throw ArgumentError('Invalid level: $level');
   }

@@ -1,9 +1,9 @@
-import 'package:dgputt/components/games/share/monthly_recap_parts.dart';
+import 'package:dgputt/components/games/share/recap_parts.dart';
 import 'package:dgputt/design_system/app_colors_theme.dart';
 import 'package:dgputt/design_system/app_dimensions_theme.dart';
 import 'package:dgputt/design_system/app_spacing_theme.dart';
 import 'package:dgputt/design_system/app_text_theme.dart';
-import 'package:dgputt/models/monthly_recap.dart';
+import 'package:dgputt/models/recap.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -12,14 +12,15 @@ import 'package:flutter_test/flutter_test.dart';
 /// makes one widget serve both - that a scaled part is the same part, in the
 /// same proportions, and not a second layout that happens to agree today.
 void main() {
-  final recap = MonthlyRecap(
-    month: DateTime(2026, 7),
+  final recap = Recap(
+    period: RecapPeriod.month,
+    start: DateTime(2026, 7),
     putts: 1240,
-    days: 18,
+    activity: 18,
     puttsDelta: 260,
-    daysDelta: 4,
+    activityDelta: 4,
     rows: const [
-      MonthlyRecapRow(distance: '7m', putts: 320, hitPct: 62, hitPctDelta: 6),
+      RecapRow(distance: '7m', putts: 320, hitPct: 62, hitPctDelta: 6),
     ],
   );
 
@@ -53,9 +54,9 @@ void main() {
   testWidgets('says the same thing at either size', (tester) async {
     for (final scale in <double>[1, 24 / RecapType.title]) {
       await pump(tester, [
-        RecapMonthPill(month: recap.month, scale: scale),
+        RecapTitlePill(recap: recap, scale: scale),
         RecapHeadline(recap: recap, scale: scale),
-        RecapDaysPill(recap: recap, scale: scale),
+        RecapActivityPill(recap: recap, scale: scale),
       ]);
       expect(find.text('July recap'), findsOneWidget, reason: 'scale $scale');
       expect(find.text('1240'), findsOneWidget, reason: 'scale $scale');
@@ -75,22 +76,25 @@ void main() {
 
   testWidgets('holds the card\'s proportions when scaled down', (tester) async {
     await pump(tester, [
-      RecapMonthPill(month: recap.month),
+      RecapTitlePill(recap: recap),
       RecapHeadline(recap: recap),
-      RecapDaysPill(recap: recap),
+      RecapActivityPill(recap: recap),
     ]);
     final cardTitle = fontOf(tester, 'July recap');
     final cardPutts = fontOf(tester, '1240');
+    final cardLabel = fontOf(tester, 'PUTTS IN JULY');
     final cardDays = fontOf(tester, '18 days putted');
+    expect(cardLabel, RecapType.puttsLabel);
 
     const scale = 24 / RecapType.title;
     await pump(tester, [
-      RecapMonthPill(month: recap.month, scale: scale),
+      RecapTitlePill(recap: recap, scale: scale),
       RecapHeadline(recap: recap, scale: scale),
-      RecapDaysPill(recap: recap, scale: scale),
+      RecapActivityPill(recap: recap, scale: scale),
     ]);
     expect(fontOf(tester, 'July recap'), closeTo(cardTitle * scale, 0.01));
     expect(fontOf(tester, '1240'), closeTo(cardPutts * scale, 0.01));
+    expect(fontOf(tester, 'PUTTS IN JULY'), closeTo(cardLabel * scale, 0.01));
     expect(fontOf(tester, '18 days putted'), closeTo(cardDays * scale, 0.01));
   });
 

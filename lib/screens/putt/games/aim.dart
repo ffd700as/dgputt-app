@@ -510,7 +510,7 @@ class _AimState extends State<Aim> with GameSessionMixin<Aim> {
         // setup and refresh the highlight baseline with the round just stored.
         showSuccessSnackbar('Success', 'Score saved', context);
         _playAgain();
-        await loadSessionStats();
+        await prepareNextRound();
         return;
       }
       if (share) {
@@ -527,7 +527,9 @@ class _AimState extends State<Aim> with GameSessionMixin<Aim> {
       }
       Navigator.pushAndRemoveUntil(
         context,
-        MaterialPageRoute(builder: (_) => const Home(btmNavBarIndex: 2)),
+        MaterialPageRoute(
+          builder: (_) => const Home(btmNavBarIndex: 2, gameSaved: true),
+        ),
         (route) => false,
       );
     } catch (e, st) {

@@ -1,33 +1,33 @@
-import 'package:dgputt/components/games/share/monthly_recap_parts.dart';
+import 'package:dgputt/components/games/share/recap_parts.dart';
 import 'package:dgputt/components/games/share/share_card_shell.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
-import 'package:dgputt/models/monthly_recap.dart';
+import 'package:dgputt/models/recap.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The month's recap as a share card - the same fixed sticker the session cards
-/// use, with the month's headline numbers over a distance breakdown.
+/// A recap as a share card - the same fixed sticker the session cards
+/// use, with the period's headline numbers over a distance breakdown.
 ///
 /// Wears the common [ShareCardShell] like every share card, so it renders
 /// identically in the preview and the 1080px export regardless of the viewer's
 /// theme or text-size settings. The headline pieces come from
-/// [monthly_recap_parts], which the in-app popup draws from too.
-class MonthlyRecapCard extends StatelessWidget {
-  const MonthlyRecapCard({super.key, required this.recap, this.flag});
+/// [recap_parts], which the in-app popup draws from too.
+class RecapCard extends StatelessWidget {
+  const RecapCard({super.key, required this.recap, this.flag});
 
-  final MonthlyRecap recap;
+  final Recap recap;
 
   /// Optional country flag emoji from the player's profile.
   final String? flag;
 
   /// Height of one distance row. Fixed so the table reads the same whether the
-  /// month filled all six rows or only two.
+  /// period filled all six rows or only two.
   static const double _rowHeight = 78;
 
   @override
   Widget build(BuildContext context) {
     return ShareCardShell(
-      date: recap.endOfMonth,
+      date: recap.endDate,
       flag: flag,
       contentBuilder: _content,
     );
@@ -37,11 +37,11 @@ class MonthlyRecapCard extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Center(child: RecapMonthPill(month: recap.month)),
+        Center(child: RecapTitlePill(recap: recap)),
         const VerticalGap.xLarge(),
         RecapHeadline(recap: recap),
         const VerticalGap.large(),
-        Center(child: RecapDaysPill(recap: recap)),
+        Center(child: RecapActivityPill(recap: recap)),
         const VerticalGap.large(),
         _table(context),
         const VerticalGap.medium(),

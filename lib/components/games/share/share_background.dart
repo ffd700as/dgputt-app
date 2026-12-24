@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 ///
 /// When [image] is provided it's filled to cover (auto-filled to 9:16, no
 /// manual cropping). Otherwise [asset] is shown, so a shareable card is zero
-/// taps away - surfaces with their own artwork (the monthly recap) pass it, the
+/// taps away - surfaces with their own artwork (the recaps) pass it, the
 /// rest get the standard dgputt background.
 class ShareBackground extends StatelessWidget {
   const ShareBackground({super.key, this.image, this.asset = defaultAsset});

@@ -635,14 +635,16 @@ class _CornholeState extends State<Cornhole> with GameSessionMixin<Cornhole> {
       // Stay on the game screen: rematch the same opponent and refresh the
       // highlight baseline with the match just stored.
       _playAgain();
-      await loadSessionStats();
+      await prepareNextRound();
       return;
     }
     // Defer navigation to the next frame to avoid animation/overlay races
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => const Home(btmNavBarIndex: 2)),
+        MaterialPageRoute(
+          builder: (_) => const Home(btmNavBarIndex: 2, gameSaved: true),
+        ),
         (route) => false,
       );
     });
