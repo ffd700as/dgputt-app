@@ -31,10 +31,11 @@ enum RecapPeriod {
 
 /// One distance row of a [Recap].
 ///
-/// [hitPctDelta] is only set when the period improved on the player's baseline
-/// by a clear margin - the recap reports progress, so a flat or worse distance
-/// simply carries no comparison. Putt counts carry none either way: how much
-/// you practised a distance is a choice, not a result.
+/// [hitPctDelta] is only set when the period moved clearly away from the
+/// player's baseline. A day reports drops as well as gains, since it is read to
+/// see how the session went; a month or a year reports progress only. Putt
+/// counts carry no comparison: how much you practised a distance is a choice,
+/// not a result.
 class RecapRow {
   const RecapRow({
     required this.distance,
@@ -52,8 +53,12 @@ class RecapRow {
   /// Hit rate for the period, 0–100.
   final double hitPct;
 
-  /// Percentage points gained versus the baseline, when clearly up.
+  /// Percentage points versus the baseline, when clearly changed. Negative for
+  /// a drop.
   final double? hitPctDelta;
+
+  /// [hitPctDelta] when it is a gain - all the shared image carries.
+  double? get hitPctGain => (hitPctDelta ?? 0) > 0 ? hitPctDelta : null;
 }
 
 /// A period's putting summary, as shown in the recap popup and on its share

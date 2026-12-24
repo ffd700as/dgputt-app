@@ -35,13 +35,13 @@ class RecapService {
   /// The card fits six distance rows.
   static const int maxRows = 6;
 
-  /// Percentage points a distance's hit rate must gain on the rolling baseline
+  /// Percentage points a distance's hit rate must move from the rolling baseline
   /// before the row shows a comparison. Measured in points rather than as a
   /// fraction of the baseline so the bar is the same at every distance - four
   /// points off a 30% long putt is the same achievement as four off an 80%
   /// short one, where a relative test would demand nearly three times as much
   /// from the longer distance.
-  static const double improvementThreshold = 4;
+  static const double changeThreshold = 4;
 
   /// The recap for the [period] containing [date].
   ///
@@ -146,6 +146,7 @@ class RecapService {
         minPutts: period == RecapPeriod.day
             ? minPuttsPerDistanceInDay
             : minPuttsPerDistance,
+        withDrops: period == RecapPeriod.day,
       ),
     );
   }
@@ -202,6 +203,7 @@ class RecapService {
     Iterable<Map<Object?, Object?>> baseline,
     List<String> dst, {
     required int minPutts,
+    required bool withDrops,
   }) {
     final hits = statsArray(node['hitsPerDst']);
     final putts = statsArray(node['puttsPerDst']);
@@ -220,11 +222,12 @@ class RecapService {
             distance: dst[i],
             putts: putts[i],
             hitPct: hitPct,
-            hitPctDelta: _hitPctGain(
+            hitPctDelta: _hitPctChange(
               hitPct,
               putts[i],
               i < baselineHits.length ? baselineHits[i] : 0,
               i < baselinePutts.length ? baselinePutts[i] : 0,
+              withDrops: withDrops,
             ),
           );
         }(),
@@ -259,19 +262,21 @@ class RecapService {
   static const int _coreStart = 1;
   static const int _coreEnd = 6;
 
-  /// Percentage points gained on the baseline hit rate, when the gain
-  /// clears [improvementThreshold].
-  double? _hitPctGain(
+  /// Percentage points between [hitPct] and the baseline hit rate, when the
+  /// change clears [changeThreshold]. Drops only count [withDrops].
+  double? _hitPctChange(
     double hitPct,
     int putts,
     int windowHits,
-    int windowPutts,
-  ) {
+    int windowPutts, {
+    required bool withDrops,
+  }) {
     if (putts < minPuttsPerDistance || windowPutts < minPuttsPerDistance) {
       return null;
     }
-    final gain = hitPct - windowHits / windowPutts * 100;
-    return gain > improvementThreshold ? gain : null;
+    final change = hitPct - windowHits / windowPutts * 100;
+    final size = withDrops ? change.abs() : change;
+    return size > changeThreshold ? change : null;
   }
 
   /// Element-wise sum of [type] across [nodes].

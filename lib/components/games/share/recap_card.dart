@@ -114,8 +114,8 @@ class RecapCard extends StatelessWidget {
                   '${recap.rows[i].hitPct.round()}%',
                   FontWeight.w700,
                 ),
-                delta: RecapGain.forHitPct(
-                  recap.rows[i].hitPctDelta,
+                delta: RecapChange.forHitPct(
+                  recap.rows[i].hitPctGain,
                   fontSize: 30,
                 ),
                 deltaInset: 16,

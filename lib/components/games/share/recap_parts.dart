@@ -120,7 +120,7 @@ class RecapHeadline extends StatelessWidget {
         ),
         if (recap.puttsDelta != null) ...[
           VerticalGap.custom(8 * scale),
-          RecapGain(
+          RecapChange(
             '${recap.puttsDelta} vs ${recap.previousName}',
             fontSize: RecapType.puttsGain * scale,
           ),
@@ -167,7 +167,7 @@ class RecapActivityPill extends StatelessWidget {
           ),
           if (recap.activityDelta != null) ...[
             HorizontalGap.custom(16 * scale),
-            RecapGain(
+            RecapChange(
               '${recap.activityDelta}',
               fontSize: RecapType.activityGain * scale,
             ),
@@ -178,35 +178,46 @@ class RecapActivityPill extends StatelessWidget {
   }
 }
 
-/// An upward comparison: the arrow, then the amount. Only improvements are ever
-/// carried on a recap, so the arrow is the sign - there is no down state to
-/// render, and no plus needed to say which way it went.
+/// A comparison: the arrow, then the amount. The arrow is the sign, so the text
+/// needs no plus or minus.
 ///
 /// With [fontSize] set it draws at that fixed size, for the card's canvas and
 /// the popup's scaled headline. Left null it follows the app's own body type,
 /// for the popup's table where the surrounding text scales with the reader's
 /// settings.
-class RecapGain extends StatelessWidget {
-  const RecapGain(this.text, {super.key, this.fontSize});
+class RecapChange extends StatelessWidget {
+  const RecapChange(this.text, {super.key, this.fontSize, this.isDrop = false});
 
   final String text;
+
+  /// Points the arrow down, in the error color.
+  final bool isDrop;
   final double? fontSize;
 
-  /// The gain on a distance's rolling baseline, or nothing when it didn't
-  /// clearly improve.
-  static Widget? forHitPct(double? gain, {double? fontSize}) {
-    if (gain == null) return null;
-    return RecapGain('${gain.round()}%', fontSize: fontSize);
+  /// The change on a distance's baseline, or nothing when it didn't clearly
+  /// move.
+  static Widget? forHitPct(double? delta, {double? fontSize}) {
+    if (delta == null) return null;
+    return RecapChange(
+      '${delta.abs().round()}%',
+      fontSize: fontSize,
+      isDrop: delta < 0,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final color = context.appColors.success;
+    final color = isDrop ? context.appColors.error : context.appColors.success;
     final size = fontSize;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(Icons.arrow_upward, size: size ?? 14, color: color),
+        Icon(
+          isDrop ? Icons.arrow_downward : Icons.arrow_upward,
+          size: size ?? 14,
+          color: color,
+          semanticLabel: isDrop ? 'Down' : 'Up',
+        ),
         HorizontalGap.custom(size == null ? 0 : 4),
         if (size == null)
           AppText.bodySmall(text, color: color, fontWeight: FontWeight.bold)
@@ -246,8 +257,7 @@ class RecapTableRow extends StatelessWidget {
   final Widget putts;
   final Widget hitPct;
 
-  /// The improvement marker, absent on the header row and on any distance that
-  /// didn't clearly improve.
+  /// The change marker, absent on any distance that didn't clearly move.
   final Widget? delta;
 
   /// Space between the hit-rate column and the gain beside it.

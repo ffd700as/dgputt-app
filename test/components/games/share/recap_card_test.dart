@@ -192,4 +192,22 @@ void main() {
     await pumpCard(tester, recap(), flag: '');
     expect(find.text('🇳🇴'), findsNothing);
   });
+
+  testWidgets('leaves drops off the shared image', (tester) async {
+    await pumpCard(
+      tester,
+      recap(
+        period: RecapPeriod.day,
+        puttsDelta: null,
+        activityDelta: null,
+        rows: const [
+          RecapRow(distance: '5m', putts: 150, hitPct: 93, hitPctDelta: 7),
+          RecapRow(distance: '6m', putts: 40, hitPct: 50, hitPctDelta: -14),
+        ],
+      ),
+    );
+    expect(find.text('7%'), findsOneWidget);
+    expect(find.text('14%'), findsNothing);
+    expect(find.byIcon(Icons.arrow_downward), findsNothing);
+  });
 }

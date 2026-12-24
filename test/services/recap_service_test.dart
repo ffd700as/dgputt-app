@@ -422,6 +422,20 @@ void main() {
       expect(recap!.rows.single.hitPctDelta, isNull);
     });
 
+    test('stays silent when the month is worse', () {
+      final recap = service.buildFor(
+        totalUserData: data(
+          julyPutts: 100,
+          julyHits: 30,
+          baselinePutts: 100,
+          baselineHits: 50,
+        ),
+        dst: dst,
+        date: DateTime(2026, 7),
+      );
+      expect(recap!.rows.single.hitPctDelta, isNull);
+    });
+
     test('holds a long distance to the same points bar as a short one', () {
       // 30% -> 35% is only a 17% relative gain, but it is five points and
       // counts the same as five points off a high base would.
@@ -679,6 +693,19 @@ void main() {
         },
       )!;
       expect(recap.rows.single.hitPctDelta, closeTo(10, 0.001));
+    });
+
+    test('reports a drop, but not one at the threshold', () {
+      double? delta(int hits) => build(
+        [round(putts: 250, hits: hits)],
+        totalUserData: {
+          '2026': {
+            '11': {'puttsPerDst': at7m(100), 'hitsPerDst': at7m(60)},
+          },
+        },
+      )!.rows.single.hitPctDelta;
+      expect(delta(125), closeTo(-10, 0.001));
+      expect(delta(140), isNull);
     });
 
     test('makes no comparison with the day before', () {

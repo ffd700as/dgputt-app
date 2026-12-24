@@ -180,7 +180,7 @@ class _RecapDialogState extends State<RecapDialog> {
                 textAlign: TextAlign.right,
                 fontWeight: FontWeight.bold,
               ),
-              delta: RecapGain.forHitPct(row.hitPctDelta),
+              delta: RecapChange.forHitPct(row.hitPctDelta),
             ),
           ),
           if (row != widget.recap.rows.last)
