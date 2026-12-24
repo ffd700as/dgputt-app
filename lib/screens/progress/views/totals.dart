@@ -221,7 +221,7 @@ class _TotalsCardState extends State<TotalsCard> {
             Provider.of<ProgressProvider>(context).totalUserData,
             day,
           ).isThisMonth
-          ? 'earlier in ${DateFormat.MMMM().format(day)}%'
+          ? 'earlier in ${DateFormat.MMM().format(day)}%'
           : 'last $monthlyCompareWindow months%';
     } else {
       // fallback for 'overall' or other
