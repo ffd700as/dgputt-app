@@ -423,7 +423,7 @@ void main() {
       expect(recap!.rows.single.hitPctDelta, isNull);
     });
 
-    test('stays silent when the month is worse', () {
+    test('reports a drop', () {
       final recap = service.buildFor(
         totalUserData: data(
           julyPutts: 100,
@@ -434,7 +434,8 @@ void main() {
         dst: dst,
         date: DateTime(2026, 7),
       );
-      expect(recap!.rows.single.hitPctDelta, isNull);
+      expect(recap!.rows.single.hitPctDelta, closeTo(-20, 0.001));
+      expect(recap.comparisonLabel, 'VS 3 MO.');
     });
 
     test('holds a long distance to the same points bar as a short one', () {
@@ -594,6 +595,7 @@ void main() {
         '2026': year(putts: 900, puttsPerDst: at7m(100), hitsPerDst: at7m(60)),
       })!;
       expect(recap.rows.single.hitPctDelta, closeTo(10, 0.001));
+      expect(recap.comparisonLabel, 'VS 2025');
     });
 
     test('spans the calendar year', () {
@@ -694,7 +696,7 @@ void main() {
         },
       )!;
       expect(recap.rows.single.hitPctDelta, closeTo(10, 0.001));
-      expect(recap.dayComparison, DayComparison.previousMonths);
+      expect(recap.comparison, RecapComparison.previousMonths);
       expect(recap.comparisonLabel, 'VS 3 MO.');
     });
 
@@ -711,7 +713,7 @@ void main() {
         },
       )!;
       expect(recap.rows.single.hitPctDelta, closeTo(-10, 0.001));
-      expect(recap.dayComparison, DayComparison.thisMonth);
+      expect(recap.comparison, RecapComparison.thisMonth);
       expect(recap.comparisonLabel, 'VS DEC');
     });
 

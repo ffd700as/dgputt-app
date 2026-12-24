@@ -53,13 +53,14 @@ extension RecapLabels on Recap {
   /// [activityCount] as a statement, e.g. `18 days putted`.
   String get activityLabel => '$activityCount ${_isDay ? 'played' : 'putted'}';
 
-  /// Heading for a day's hit-rate changes, e.g. `VS 3 MO.` or `VS DEC`. Null
-  /// when there is nothing to compare with.
-  String? get comparisonLabel => switch (dayComparison) {
+  /// Heading for the hit-rate changes, e.g. `VS 3 MO.`, `VS DEC` or `VS 2025`.
+  /// Null when there is nothing to compare with.
+  String? get comparisonLabel => switch (comparison) {
     null => null,
-    DayComparison.previousMonths => 'VS $monthlyCompareWindow MO.',
-    DayComparison.thisMonth =>
+    RecapComparison.previousMonths => 'VS $monthlyCompareWindow MO.',
+    RecapComparison.thisMonth =>
       'VS ${_monthNames[start.month - 1].substring(0, 3).toUpperCase()}',
+    RecapComparison.previousYear => 'VS $previousName',
   };
 
   bool get _isDay => period == RecapPeriod.day;

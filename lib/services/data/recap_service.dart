@@ -140,7 +140,7 @@ class RecapService {
       activityDelta: (previousActivity > 0 && activity > previousActivity)
           ? activity - previousActivity
           : null,
-      dayComparison: baseline.dayComparison,
+      comparison: baseline.comparison,
       rows: _rows(
         node,
         baseline.nodes,
@@ -148,7 +148,6 @@ class RecapService {
         minPutts: period == RecapPeriod.day
             ? minPuttsPerDistanceInDay
             : minPuttsPerDistance,
-        withDrops: period == RecapPeriod.day,
       ),
     );
   }
@@ -174,34 +173,30 @@ class RecapService {
   /// charts compare with, so a distance the recap calls improved is improved by
   /// the chart's reckoning too: see [dayBaseline] for a day, the preceding
   /// months for a month, the year before for a year.
-  ({Iterable<Map<Object?, Object?>> nodes, DayComparison? dayComparison})
+  ({Iterable<Map<Object?, Object?>> nodes, RecapComparison? comparison})
   _baseline(
     Map<String, dynamic> totalUserData,
     RecapPeriod period,
     DateTime start,
   ) {
-    switch (period) {
-      case RecapPeriod.day:
-        final (:nodes, :isThisMonth) = dayBaseline(totalUserData, start);
-        return (
-          nodes: nodes,
-          dayComparison: isThisMonth
-              ? DayComparison.thisMonth
-              : nodes.isEmpty
-              ? null
-              : DayComparison.previousMonths,
-        );
-      case RecapPeriod.month:
-        return (
-          nodes: previousMonthNodes(totalUserData, start),
-          dayComparison: null,
-        );
-      case RecapPeriod.year:
-        return (
-          nodes: [?yearNode(totalUserData, period.before(start))],
-          dayComparison: null,
-        );
-    }
+    final (nodes, comparison) = switch (period) {
+      RecapPeriod.day => switch (dayBaseline(totalUserData, start)) {
+        (:final nodes, isThisMonth: true) => (nodes, RecapComparison.thisMonth),
+        (:final nodes, isThisMonth: false) => (
+          nodes,
+          RecapComparison.previousMonths,
+        ),
+      },
+      RecapPeriod.month => (
+        previousMonthNodes(totalUserData, start),
+        RecapComparison.previousMonths,
+      ),
+      RecapPeriod.year => (
+        [?yearNode(totalUserData, period.before(start))],
+        RecapComparison.previousYear,
+      ),
+    };
+    return (nodes: nodes, comparison: nodes.isEmpty ? null : comparison);
   }
 
   /// See [Recap.activity].
@@ -225,7 +220,6 @@ class RecapService {
     Iterable<Map<Object?, Object?>> baseline,
     List<String> dst, {
     required int minPutts,
-    required bool withDrops,
   }) {
     final hits = statsArray(node['hitsPerDst']);
     final putts = statsArray(node['puttsPerDst']);
@@ -249,7 +243,6 @@ class RecapService {
               putts[i],
               i < baselineHits.length ? baselineHits[i] : 0,
               i < baselinePutts.length ? baselinePutts[i] : 0,
-              withDrops: withDrops,
             ),
           );
         }(),
@@ -285,20 +278,18 @@ class RecapService {
   static const int _coreEnd = 6;
 
   /// Percentage points between [hitPct] and the baseline hit rate, when the
-  /// change clears [changeThreshold]. Drops only count [withDrops].
+  /// change clears [changeThreshold] either way.
   double? _hitPctChange(
     double hitPct,
     int putts,
     int windowHits,
-    int windowPutts, {
-    required bool withDrops,
-  }) {
+    int windowPutts,
+  ) {
     if (putts < minPuttsPerDistance || windowPutts < minPuttsPerDistance) {
       return null;
     }
     final change = hitPct - windowHits / windowPutts * 100;
-    final size = withDrops ? change.abs() : change;
-    return size > changeThreshold ? change : null;
+    return change.abs() > changeThreshold ? change : null;
   }
 
   /// Element-wise sum of [type] across [nodes].

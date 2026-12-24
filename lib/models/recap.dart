@@ -29,23 +29,24 @@ enum RecapPeriod {
   };
 }
 
-/// What a day's hit rates are measured against.
-enum DayComparison {
-  /// The months before the day's own.
+/// What a recap's hit rates are measured against.
+enum RecapComparison {
+  /// The months before the recapped month, or before the day's own.
   previousMonths,
 
   /// The earlier days of the day's own month, for a player with no putts in
   /// the months before it.
   thisMonth,
+
+  /// The year before the recapped year.
+  previousYear,
 }
 
 /// One distance row of a [Recap].
 ///
 /// [hitPctDelta] is only set when the period moved clearly away from the
-/// player's baseline. A day reports drops as well as gains, since it is read to
-/// see how the session went; a month or a year reports progress only. Putt
-/// counts carry no comparison: how much you practised a distance is a choice,
-/// not a result.
+/// player's baseline, up or down. Putt counts carry no comparison: how much you
+/// practised a distance is a choice, not a result.
 class RecapRow {
   const RecapRow({
     required this.distance,
@@ -83,7 +84,7 @@ class Recap {
     required this.rows,
     this.puttsDelta,
     this.activityDelta,
-    this.dayComparison,
+    this.comparison,
   });
 
   final RecapPeriod period;
@@ -104,9 +105,8 @@ class Recap {
   /// Extra [activity] versus the previous period, when up on it.
   final int? activityDelta;
 
-  /// What the [rows] of a day are measured against. Null for longer periods and
-  /// for a day with nothing to compare with.
-  final DayComparison? dayComparison;
+  /// What the [rows] are measured against. Null with nothing to compare with.
+  final RecapComparison? comparison;
 
   /// Distance breakdown, shortest first.
   final List<RecapRow> rows;
