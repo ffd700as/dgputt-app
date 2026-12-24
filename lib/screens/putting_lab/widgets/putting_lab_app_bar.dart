@@ -1,6 +1,7 @@
 import 'package:dgputt/components/games/game_description.dart';
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
+import 'package:dgputt/design_system/horizontal_gap.dart';
 import 'package:dgputt/models/game.dart';
 import 'package:dgputt/providers/home_screen_provider.dart';
 import 'package:material_ui/material_ui.dart';
@@ -17,7 +18,8 @@ class PuttingLabAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   final String title;
 
-  /// Shows the button that explains how Putting Lab works.
+  /// Shows the lab icon by the title, and the button that explains how Putting
+  /// Lab works.
   final bool showInfo;
   final List<Widget> actions;
 
@@ -42,11 +44,22 @@ class PuttingLabAppBar extends StatelessWidget implements PreferredSizeWidget {
         tooltip: MaterialLocalizations.of(context).backButtonTooltip,
         onPressed: () => Navigator.maybePop(context),
       ),
-      title: AppText.heading2(
-        title,
-        color: color,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
+      title: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (showInfo) ...[
+            Icon(Icons.science, color: color),
+            const HorizontalGap.small(),
+          ],
+          Flexible(
+            child: AppText.heading2(
+              title,
+              color: color,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
       ),
       centerTitle: true,
       actions: [
