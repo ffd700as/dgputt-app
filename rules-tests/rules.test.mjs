@@ -485,6 +485,13 @@ describe("RTDB Putting Lab", () => {
     await assertFails(ref.set({ ...battle, distanceIndex: 12 }));
     await assertFails(ref.set({ ...battle, extra: 1 }));
   });
+  it("a battle can have several putts with each in a round", async () => {
+    const ref = db("alice").ref("_puttLab/alice/battles/b6");
+    await assertSucceeds(ref.set({ ...battle, puttsPerSet: 5, putters: { p1: 60, p2: 13 } }));
+    await assertFails(ref.set({ ...battle, puttsPerSet: 5, putters: { p1: 61 } }));
+    await assertFails(ref.set({ ...battle, puttsPerSet: 0 }));
+    await assertFails(ref.set({ ...battle, puttsPerSet: 11 }));
+  });
   it("a battle can be between other things than putters", async () => {
     const ref = db("alice").ref("_puttLab/alice/battles/b5");
     const stances = {

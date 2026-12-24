@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:dgputt/design_system/app_button.dart';
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
@@ -70,32 +72,40 @@ class SetupAdvice extends StatelessWidget {
 
   int get _options => setup.rows.length;
 
-  String get _noun => setup.parameter.noun;
+  /// Putts in a round, whichever the option.
+  int get _round => _options * setup.puttsPerSet;
 
-  (String, String, String?) _comparison() => (
-    'About ${labThousands(TestAdvice.puttsForAnswer(_options))} putts for a '
-        'clear answer',
-    'That is if the best $_noun is ${TestAdvice.extraPer100} putts per 100 '
-        'better than the others. You can stop earlier, and see how sure it is.',
-    _options > LabExperiment.minOptions
-        ? 'With two options it takes about '
-              '${TestAdvice.puttsForAnswer(LabExperiment.minOptions)}.'
-        : null,
-  );
+  (String, String, String?) _comparison() {
+    final int putts = TestAdvice.puttsForAnswer(_options);
+    return (
+      'About ${labThousands(putts)} putts for a clear answer',
+      'That is about ${labThousands((putts / _round).round())} rounds of '
+          '${labCount(_round, 'putt')}, if the best ${setup.parameter.single} '
+          'is ${TestAdvice.extraPer100} putts per 100 better than the others. '
+          'You can stop earlier.',
+      _options > LabExperiment.minOptions
+          ? 'With two options it takes about '
+                '${TestAdvice.puttsForAnswer(LabExperiment.minOptions)}.'
+          : null,
+    );
+  }
 
   (String, String, String?) _battle() {
     int wins(int rounds) =>
-        (10 * TestAdvice.battleWin(_options, rounds)).round();
-    const int most = ExperimentSetupProvider.maxRounds;
-    final int now = wins(setup.rounds);
-    final int best = wins(most);
+        (10 * TestAdvice.battleWin(_options, rounds * setup.puttsPerSet))
+            .round();
+    final int rounds = setup.rounds;
+    final int more = math.min(2 * rounds, ExperimentSetupProvider.maxRounds);
+    final int now = wins(rounds);
+    final int then = wins(more);
+    final String one = setup.parameter.single;
     return (
+      labCount(_round * rounds, 'putt'),
       '$_options ${setup.parameter.plural}, '
-          '${labCount(_options * setup.rounds, 'putt')}',
-      'A fun result, ${now <= 6 ? 'mostly luck' : 'not proof'}. If one is '
-          '${TestAdvice.extraPer100} per 100 better than the rest, it wins '
-          'about $now of 10 battles like this.',
-      best > now ? 'With $most rounds it wins $best of 10.' : null,
+          '${labCount(setup.puttsPerSet, 'putt')} each, $rounds rounds. If '
+          'one $one is ${TestAdvice.extraPer100} per 100 better than the '
+          'rest, it wins about $now of 10 battles like this.',
+      then > now ? 'With $more rounds it wins $then of 10.' : null,
     );
   }
 }

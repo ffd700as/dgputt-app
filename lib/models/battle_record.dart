@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:dgputt/models/experiment.dart';
 
 /// A putter's total and place in a battle. Other options have an id too.
@@ -11,6 +13,7 @@ class BattleRecord {
     required this.distanceIndex,
     required this.rounds,
     required this.hits,
+    this.puttsEach = 1,
     this.parameter = LabParameter.putter,
     this.names = const {},
   });
@@ -19,6 +22,9 @@ class BattleRecord {
   final int finishedAt;
   final int distanceIndex;
   final int rounds;
+
+  /// With each, every round.
+  final int puttsEach;
 
   /// By putter id, or the id of another option.
   final Map<String, int> hits;
@@ -37,6 +43,7 @@ class BattleRecord {
       finishedAt: number(json['finishedAt']),
       distanceIndex: number(json['distanceIndex']),
       rounds: number(json['rounds']),
+      puttsEach: math.max(1, number(json['puttsPerSet'])),
       hits: {
         for (final MapEntry<Object?, Object?> e
             in (json['putters'] as Map).entries)
@@ -76,7 +83,10 @@ class BattleRecord {
   ];
 
   int get totalHits => hits.values.fold(0, (int a, int b) => a + b);
-  int get totalPutts => rounds * hits.length;
+
+  /// With each, in the whole battle.
+  int get putts => rounds * puttsEach;
+  int get totalPutts => putts * hits.length;
 
   int placeOf(String putterId) =>
       1 + hits.values.where((int h) => h > hits[putterId]!).length;
@@ -106,7 +116,7 @@ class PutterStats {
 
   int get hits =>
       battles.fold(0, (int sum, BattleRecord b) => sum + b.hits[putterId]!);
-  int get putts => battles.fold(0, (int sum, BattleRecord b) => sum + b.rounds);
+  int get putts => battles.fold(0, (int sum, BattleRecord b) => sum + b.putts);
 
   /// First places, shared ones too.
   int get titles =>
@@ -125,7 +135,7 @@ class PutterStats {
         d: battles.where((BattleRecord b) => b.distanceIndex == d).fold(
           (0, 0),
           ((int, int) sum, BattleRecord b) =>
-              (sum.$1 + b.hits[putterId]!, sum.$2 + b.rounds),
+              (sum.$1 + b.hits[putterId]!, sum.$2 + b.putts),
         ),
     };
   }

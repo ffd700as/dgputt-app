@@ -283,6 +283,8 @@ class _UnfinishedBattleCard extends StatelessWidget {
       color: context.gameColors.puttingLab,
       status: battle.isOver
           ? 'Ready for the result'
+          : battle.hidden
+          ? 'Results are hidden'
           : leaders.length == 1
           ? '${leaders.single} leads'
           : '${leaders.length} ${battle.parameter.plural} share the lead',
@@ -352,7 +354,7 @@ class _ExperimentCard extends StatelessWidget {
             Icons.hourglass_top,
             lab,
             experiment.isUnopened
-                ? 'Results are sealed'
+                ? 'Results are hidden'
                 : !result.hasAll
                 ? 'Just started'
                 : leader == null

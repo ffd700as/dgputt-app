@@ -119,9 +119,12 @@
             "rounds": {
               ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= newData.parent().child('plannedRounds').val()"
             },
+            "puttsPerSet": {
+              ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 10"
+            },
             "putters": {
               "$putterId": {
-                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= newData.parent().parent().child('rounds').val()"
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= newData.parent().parent().child('rounds').val() * (newData.parent().parent().child('puttsPerSet').exists() ? newData.parent().parent().child('puttsPerSet').val() : 1)"
               }
             },
             "parameter": {

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:dgputt/components/games/score_buttons.dart';
 import 'package:dgputt/models/experiment.dart';
 import 'package:dgputt/models/putter.dart';
 import 'package:dgputt/providers/putting_lab/experiment_setup_provider.dart';
@@ -133,7 +134,7 @@ void main() {
       await tester.tap(find.byTooltip('Fewer rounds'));
       await tester.pumpAndSettle();
     }
-    expect(find.text('3 putters, 15 putts'), findsOneWidget);
+    expect(find.text('15 putts'), findsOneWidget);
 
     await tap(tester, 'Start the battle');
     expect(find.text('round 1 of 5'), findsOneWidget);
@@ -436,7 +437,7 @@ void main() {
     expect(find.text('Straddle'), findsOneWidget);
     expect(find.text(luna), findsNothing);
     await type('Stance', 'Putter');
-    expect(find.text('3 putters, 60 putts'), findsOneWidget);
+    expect(find.text('60 putts'), findsOneWidget);
     await tap(tester, 'Comparison');
     expect(find.text('Start putting'), findsOneWidget);
     expect(find.text(luna), findsOneWidget);
@@ -445,29 +446,41 @@ void main() {
     expect(find.text('round 1 of 20'), findsOneWidget);
   });
 
-  testWidgets('stances can battle it out, now or later', (tester) async {
+  testWidgets('stances battle it out set by set, now or later', (tester) async {
     await open(tester, pickAll: false);
     setup.setParameter(LabParameter.stance);
     await tester.pumpAndSettle();
     await tap(tester, 'Add an option');
     expect(find.text('3 of 10'), findsOneWidget);
+    expect(find.text('150 putts'), findsOneWidget);
     await tap(tester, 'Start the battle');
-    await tap(tester, 'Straddle');
-    await tap(tester, 'Save, 1 missed');
+    expect(find.text('Tap misses'), findsNothing);
+    expect(find.text('Set 1 of 3. Next up'), findsOneWidget);
+    await tap(tester, '3');
+    await tap(tester, '4');
+    // Half a round is worth keeping, but no result.
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
+    expect(find.text('Finish battle'), findsNothing);
     await tap(tester, 'Exit and come back later');
     await openLab(tester);
-    expect(find.text('Stance battle'), findsOneWidget);
-    await tap(tester, '2 stances share the lead');
-    await tap(tester, 'Staggered');
-    await tap(tester, 'Save, 1 missed');
+    await tap(tester, 'Stance battle');
+    expect(find.text('Set 3 of 3. Next up'), findsOneWidget);
+    await tap(tester, '5');
+    expect(find.text('round 2 of 10'), findsOneWidget);
+    expect(find.text('After 1 round'), findsOneWidget);
+    expect(find.text('Hits of 5'), findsOneWidget);
+    await tap(tester, 'Undo set');
+    expect(find.text('round 1 of 10'), findsOneWidget);
+    await tap(tester, '5');
     await tap(tester, 'Exit');
     await tap(tester, 'Finish battle');
     expect(find.text('Knee is champion'), findsOneWidget);
+    expect(find.textContaining('5 of 5 from'), findsOneWidget);
     final Map saved =
         (database.read('_puttLab/me/battles')! as Map).values.single as Map;
     expect(saved['parameter'], 'stance');
+    expect(saved['puttsPerSet'], 5);
     expect(saved['names'], {'A': 'Straddle', 'B': 'Staggered', 'C': 'Knee'});
 
     // The two best go on to a comparison.
@@ -478,12 +491,70 @@ void main() {
     expect(find.text('Start putting'), findsOneWidget);
   });
 
+  testWidgets('several of each putter: a tap for every miss', (tester) async {
+    own(3);
+    await open(tester);
+    for (int i = 0; i < 6; i++) {
+      setup.changePuttsPerSet(1);
+    }
+    await tester.pumpAndSettle();
+    expect(setup.puttsPerSet, 5);
+    expect(find.text('300 putts'), findsOneWidget);
+    await tap(tester, 'Start the battle');
+    expect(find.text('0 of 5 missed'), findsNWidgets(3));
+    await tap(tester, 'Luna');
+    await tap(tester, 'Luna');
+    await tap(tester, 'Aviar');
+    expect(find.text('2 of 5 missed'), findsOneWidget);
+    await tap(tester, 'Save, 3 missed');
+    expect(top(tester, 'Envy'), lessThan(top(tester, 'Aviar')));
+    await tap(tester, 'Exit');
+    await tap(tester, 'Finish battle');
+    expect(find.text('Envy is champion'), findsOneWidget);
+    expect(find.text('12 of 15, 80%'), findsOneWidget);
+    expect(find.text('60%'), findsOneWidget);
+  });
+
+  testWidgets('a hidden battle gives nothing away before the end', (
+    tester,
+  ) async {
+    own(3);
+    await open(tester);
+    expect(setup.hidden, isFalse);
+    await tap(tester, 'Hide results while you putt');
+    for (int i = 0; i < 3; i++) {
+      setup.changeRounds(-1);
+    }
+    await tap(tester, 'Start the battle');
+    for (int i = 0; i < 5; i++) {
+      final double before = top(tester, 'Luna');
+      await tap(tester, 'Luna');
+      await tap(tester, 'Save, 1 missed');
+      // Never sorted.
+      expect(top(tester, 'Luna'), before);
+      if (i > 0) continue;
+      expect(find.text('1'), findsNothing);
+      await tap(tester, 'Exit');
+      await tap(tester, 'Exit and come back later');
+      expect(find.text('Results are hidden'), findsOneWidget);
+      await tap(tester, 'Results are hidden');
+      expect(find.text('round 2 of 5'), findsOneWidget);
+    }
+    expect(find.text('5'), findsNothing);
+    await tap(tester, 'See the champion');
+    expect(find.text('Aviar and Envy share the title'), findsOneWidget);
+  });
+
   testWidgets('says what a battle is worth', (tester) async {
     own(6);
     await open(tester);
-    expect(find.text('6 putters, 120 putts'), findsOneWidget);
+    expect(find.text('120 putts'), findsOneWidget);
+    expect(
+      find.textContaining('6 putters, 1 putt each, 20 rounds.'),
+      findsOneWidget,
+    );
     expect(find.textContaining('wins about 4 of 10 battles'), findsOneWidget);
-    expect(find.text('With 50 rounds it wins 6 of 10.'), findsOneWidget);
+    expect(find.textContaining('With 40 rounds it wins '), findsOneWidget);
     for (int i = 0; i < 6; i++) {
       setup.changeRounds(1);
     }
@@ -492,7 +563,19 @@ void main() {
     await tap(tester, 'How to get a reliable result');
     expect(find.textContaining('ten about 8,500'), findsOneWidget);
     await tap(tester, 'Got it');
-    expect(find.text('6 putters, 300 putts'), findsOneWidget);
+    expect(find.text('300 putts'), findsOneWidget);
+  });
+
+  test('a battle never waits for one option at a time', () {
+    final ExperimentSetupProvider setup = ExperimentSetupProvider(
+      lab: PuttingLabProvider(),
+      parameter: LabParameter.stance,
+    )..setOrder(LabOrder.oneAtATime);
+    expect(setup.order, LabOrder.oneAtATime);
+    setup.setMode(LabMode.battle);
+    expect(setup.orders, isNot(contains(LabOrder.oneAtATime)));
+    expect(setup.order, LabOrder.balancedSets);
+    setup.dispose();
   });
 
   testWidgets('a putter is only offered to one option', (tester) async {
@@ -598,6 +681,11 @@ void main() {
       (tester) async {
         own(10);
         await open(tester, size: size, textScale: scale);
+        if (scale > 1) {
+          for (int i = 0; i < 4; i++) {
+            setup.changePuttsPerSet(1);
+          }
+        }
         await tap(tester, 'Start the battle');
         await tap(tester, 'Save, all in');
         expect(
@@ -615,5 +703,34 @@ void main() {
         expect(find.text('9 putters share the title'), findsOneWidget);
       },
     );
+  }
+
+  for (final (Size size, double scale) in [
+    (const Size(320, 568), 1.0),
+    (const Size(375, 667), 2.0),
+  ]) {
+    testWidgets('a battle set by set fits on ${size.width}, text x$scale', (
+      tester,
+    ) async {
+      await open(tester, size: size, textScale: scale, pickAll: false);
+      setup.setParameter(LabParameter.music);
+      for (int i = 0; i < 8; i++) {
+        setup.add();
+        setup.change(setup.rows.last, 'A long name for option $i');
+      }
+      for (int i = 0; i < 5; i++) {
+        setup.changePuttsPerSet(1);
+      }
+      setup.changeRounds(-1);
+      await tester.pumpAndSettle();
+      await tap(tester, 'Start the battle');
+      for (int i = 0; i < 50; i++) {
+        final Finder key = find.widgetWithText(ScoreButton, '10');
+        await tester.tap(key);
+        await tester.pumpAndSettle();
+      }
+      await tap(tester, 'See the champion');
+      expect(find.text('10 options share the title'), findsOneWidget);
+    });
   }
 }

@@ -1,13 +1,15 @@
 import 'package:dgputt/models/battle_record.dart';
 import 'package:dgputt/models/experiment.dart';
+import 'package:dgputt/services/putting_lab/round_taps.dart';
 
 export 'package:dgputt/models/battle_record.dart' show BattleStanding;
+export 'package:dgputt/services/putting_lab/round_taps.dart' show BattleTap;
 
-/// What the player taps after a round; every other putter did the opposite.
-enum BattleTap { misses, hits }
-
-/// A battle between putters, or other options such as stances: one putt with
-/// each per round, most hits wins.
+/// A battle between putters, or other options such as stances: as many putts
+/// with each per round, most hits wins.
+///
+/// Putters are all thrown, and then the misses or hits are tapped. Only the
+/// discs can show what missed, so anything else is putted set by set.
 ///
 /// Only totals count. The rounds are kept just to take the last one back.
 class PutterBattle {
@@ -17,6 +19,10 @@ class PutterBattle {
     required this.plannedRounds,
     required this.expectedRate,
     this.usualRate,
+    this.puttsEach = 1,
+    this.hidden = false,
+    LabOrder order = LabOrder.balancedSets,
+    int? seed,
     this.countInProgress = true,
     this.parameter = LabParameter.putter,
     this.names = const {},
@@ -24,28 +30,27 @@ class PutterBattle {
        assert(putterIds.length <= maxPutters),
        assert(putterIds.toSet().length == putterIds.length),
        assert(plannedRounds > 0),
+       assert(puttsEach > 0),
+       _turns = order,
+       _seed = seed ?? DateTime.now().millisecondsSinceEpoch,
        _order = List.of(putterIds),
        _hits = {for (final String id in putterIds) id: 0} {
-    _tap = _suggestedTap(BattleTap.misses);
-    _missed = _untouched();
+    _taps = _nextTaps(RoundTaps(putterIds, puttsEach: puttsEach));
   }
 
   static const int minPutters = 2;
   static const int maxPutters = 10;
 
-  /// How many putts [expectedRate] weighs against those of the battle, so one
-  /// odd round does not turn the scoring around.
-  static const int _expectedPutts = 10;
-
-  /// Below this hit rate there are clearly fewer hits to tap, above
-  /// [_mostlyHits] clearly fewer misses. In between nothing changes.
-  static const double _mostlyMisses = 0.45;
-  static const double _mostlyHits = 0.55;
-
   /// In the order they started.
   final List<String> putterIds;
   final int distanceIndex;
   final int plannedRounds;
+
+  /// With each, every round.
+  final int puttsEach;
+
+  /// The standings stay hidden until the battle is over.
+  final bool hidden;
 
   /// The player's hit rate from this distance before the battle, 0 to 1.
   final double expectedRate;
@@ -63,30 +68,40 @@ class PutterBattle {
   /// Whether the putts also count in the player's statistics.
   final bool countInProgress;
 
+  /// How the options take turns, set by set.
+  final LabOrder _turns;
+
+  /// Makes a random order the same when the battle is opened again.
+  final int _seed;
+
   List<String> _order;
   Map<String, int> _hits;
-  late Set<String> _missed;
-  late BattleTap _tap;
-  bool _tapChosen = false;
+  late RoundTaps _taps;
+
+  /// Hits of the sets putted in the round under way.
+  List<int> _sets = const [];
   final List<_Round> _past = [];
 
   /// Rounds saved so far.
   int get rounds => _past.length;
 
   bool get isOver => rounds >= plannedRounds;
-  bool get canUndo => _past.isNotEmpty;
+  bool get canUndo => _past.isNotEmpty || _sets.isNotEmpty;
 
-  BattleTap get tap => _tap;
+  /// Whether there is anything to keep. A few taps alone are not.
+  bool get hasStarted => canUndo;
 
-  /// How many putters missed in the round being scored.
-  int get missedCount => _missed.length;
+  /// One option at a time, instead of all at once.
+  bool get bySets => parameter != LabParameter.putter;
+
+  /// The round being scored, when all are thrown at once.
+  RoundTaps get taps => _taps;
+
   int get putterCount => _order.length;
 
-  /// Every putt of the battle, whichever putter.
-  int get totalPutts => rounds * putterCount;
+  /// Every putt of the saved rounds, whichever putter.
+  int get totalPutts => rounds * puttsEach * putterCount;
   int get totalHits => _hits.values.fold(0, (int a, int b) => a + b);
-
-  bool missed(String putterId) => _missed.contains(putterId);
 
   Map<String, int> get hits => Map.unmodifiable(_hits);
 
@@ -107,35 +122,55 @@ class PutterBattle {
       if (s.place == 1) s.putterId,
   ];
 
-  /// Turns a hit into a miss, or back.
-  void toggle(String putterId) {
-    if (isOver || !_hits.containsKey(putterId)) return;
-    if (!_missed.remove(putterId)) _missed.add(putterId);
+  // All at once.
+
+  /// One more miss or hit with a putter.
+  void tapOn(String putterId) {
+    if (!isOver) _taps = _taps.tapped(putterId);
   }
 
-  /// The player's own choice, which sticks for the rest of the battle. Starts
-  /// the round over with nothing tapped.
   void chooseTap(BattleTap tap) {
-    if (isOver) return;
-    _tap = tap;
-    _tapChosen = true;
-    _missed = _untouched();
+    if (!isOver) _taps = _taps.choose(tap);
   }
 
   void saveRound() {
+    if (!isOver) _save({for (final String id in _order) id: _taps.hitsOf(id)});
+  }
+
+  // Set by set.
+
+  /// The sets of the round under way, in order. Those to come have no hits.
+  List<({int option, int? hits})> get turns => [
+    for (final (int at, int option) in _turnsOf(rounds).indexed)
+      (option: option, hits: at < _sets.length ? _sets[at] : null),
+  ];
+
+  /// Which of [turns] is next.
+  int get turn => _sets.length;
+
+  /// Every option once.
+  List<int> _turnsOf(int round) {
+    final List<int> all = [for (int i = 0; i < putterCount; i++) i];
+    return switch (_turns) {
+      LabOrder.balancedSets => round.isEven ? all : [...all.reversed],
+      LabOrder.randomSets => labShuffled(putterCount, '$_seed/$round'),
+      _ => all,
+    };
+  }
+
+  /// Saves the round with the last option.
+  void addSet(int hits) {
     if (isOver) return;
-    _past.add(
-      _Round(
-        order: _order,
-        hits: _hits,
-        missed: _missed,
-        tap: _tap,
-        tapChosen: _tapChosen,
-      ),
-    );
+    _sets = [..._sets, hits];
+    if (_sets.length < putterCount) return;
+    _save({for (final t in turns) putterIds[t.option]: t.hits!});
+  }
+
+  void _save(Map<String, int> round) {
+    _past.add((order: _order, hits: _hits, taps: _taps, sets: _sets));
     _hits = {
       for (final MapEntry<String, int> e in _hits.entries)
-        e.key: e.value + (_missed.contains(e.key) ? 0 : 1),
+        e.key: e.value + round[e.key]!,
     };
     final Map<String, int> before = {
       for (final (int i, String id) in _order.indexed) id: i,
@@ -145,19 +180,22 @@ class PutterBattle {
         final int byHits = _hits[b]!.compareTo(_hits[a]!);
         return byHits != 0 ? byHits : before[a]!.compareTo(before[b]!);
       });
-    if (!_tapChosen) _tap = _suggestedTap(_tap);
-    _missed = _untouched();
+    _taps = _nextTaps(_taps);
+    _sets = const [];
   }
 
-  /// Back to the last round as it was right before it was saved.
-  void undoRound() {
-    if (_past.isEmpty) return;
-    final _Round last = _past.removeLast();
-    _order = last.order;
-    _hits = last.hits;
-    _missed = last.missed;
-    _tap = last.tap;
-    _tapChosen = last.tapChosen;
+  /// Back to the last round as it was right before it was saved, or only one
+  /// set back when the options take turns.
+  void undo() {
+    if (_sets.isEmpty) {
+      if (_past.isEmpty) return;
+      final _Round last = _past.removeLast();
+      _order = last.order;
+      _hits = last.hits;
+      _taps = last.taps;
+      _sets = last.sets;
+    }
+    if (_sets.isNotEmpty) _sets = _sets.sublist(0, _sets.length - 1);
   }
 
   /// The same battle from the start.
@@ -165,6 +203,9 @@ class PutterBattle {
     putterIds: putterIds,
     distanceIndex: distanceIndex,
     plannedRounds: plannedRounds,
+    puttsEach: puttsEach,
+    hidden: hidden,
+    order: _turns,
     expectedRate: expectedRate,
     usualRate: usualRate,
     countInProgress: countInProgress,
@@ -178,6 +219,7 @@ class PutterBattle {
     finishedAt: DateTime.now().millisecondsSinceEpoch,
     distanceIndex: distanceIndex,
     rounds: rounds,
+    puttsEach: puttsEach,
     hits: {for (final BattleStanding s in standings) s.putterId: s.hits},
     parameter: parameter,
     names: names,
@@ -188,31 +230,35 @@ class PutterBattle {
     'putters': putterIds,
     'distanceIndex': distanceIndex,
     'plannedRounds': plannedRounds,
+    'puttsEach': puttsEach,
+    'hidden': hidden,
+    'order': _turns.name,
+    'seed': _seed,
     'expectedRate': expectedRate,
     'usualRate': usualRate,
     'countInProgress': countInProgress,
     'parameter': parameter.name,
     'names': names,
-    'rounds': [
-      for (final _Round r in _past) _tapped(r.missed, r.tap, r.tapChosen),
-    ],
-    'now': _tapped(_missed, _tap, _tapChosen),
+    'rounds': [for (final _Round r in _past) bySets ? r.sets : r.taps.toJson()],
+    'now': bySets ? _sets : _taps.toJson(),
   };
-
-  static Map<String, Object?> _tapped(
-    Set<String> missed,
-    BattleTap tap,
-    bool chosen,
-  ) => {'missed': missed.toList(), 'tap': tap.name, 'chosen': chosen};
 
   /// Plays the rounds again. Null when [json] is not a battle.
   static PutterBattle? fromJson(Object? json) {
     try {
       final Map<String, Object?> all = json! as Map<String, Object?>;
+      final List<String> ids = (all['putters']! as List)
+          .cast<String>()
+          .toList();
+      final int puttsEach = all['puttsEach'] as int? ?? 1;
       final PutterBattle battle = PutterBattle(
-        putterIds: (all['putters']! as List).cast<String>().toList(),
+        putterIds: ids,
         distanceIndex: all['distanceIndex']! as int,
         plannedRounds: all['plannedRounds']! as int,
+        puttsEach: puttsEach,
+        hidden: all['hidden'] == true,
+        order: LabOrder.parse(all['order']),
+        seed: all['seed'] as int? ?? 0,
         expectedRate: (all['expectedRate']! as num).toDouble(),
         usualRate: (all['usualRate'] as num?)?.toDouble(),
         countInProgress: all['countInProgress']! as bool,
@@ -221,53 +267,44 @@ class PutterBattle {
             : LabParameter.parse(all['parameter']),
         names: {...?(all['names'] as Map?)?.cast<String, String>()},
       );
-      void tapped(Object? state) {
-        final Map<String, Object?> now = state! as Map<String, Object?>;
-        battle
-          .._missed = (now['missed']! as List).cast<String>().toSet()
-          .._tap = BattleTap.values.byName(now['tap']! as String)
-          .._tapChosen = now['chosen']! as bool;
+      for (final (int i, Object? round) in [
+        ...all['rounds']! as List,
+        all['now'],
+      ].indexed) {
+        final bool saved = i < (all['rounds']! as List).length;
+        if (round is List) {
+          round.cast<int>().forEach(battle.addSet);
+          continue;
+        }
+        final RoundTaps taps = RoundTaps.fromJson(
+          round,
+          ids,
+          puttsEach: puttsEach,
+        );
+        if (!battle.bySets) {
+          battle._taps = taps;
+          if (saved) battle.saveRound();
+        } else if (saved) {
+          // The first battles were tapped, whatever was tested.
+          for (final t in battle.turns) {
+            battle.addSet(taps.hitsOf(ids[t.option]));
+          }
+        }
       }
-
-      for (final Object? round in all['rounds']! as List) {
-        tapped(round);
-        battle.saveRound();
-      }
-      tapped(all['now']);
       return battle;
     } on Object {
       return null;
     }
   }
 
-  Set<String> _untouched() =>
-      _tap == BattleTap.misses ? <String>{} : _order.toSet();
-
-  /// Whichever leaves the least to tap.
-  BattleTap _suggestedTap(BattleTap current) {
-    final int hits = _hits.values.fold(0, (int a, int b) => a + b);
-    final int putts = rounds * putterCount;
-    final double rate =
-        (expectedRate * _expectedPutts + hits) / (_expectedPutts + putts);
-    if (rate < _mostlyMisses) return BattleTap.hits;
-    if (rate > _mostlyHits) return BattleTap.misses;
-    return current;
-  }
+  RoundTaps _nextTaps(RoundTaps last) =>
+      last.next(expectedRate: expectedRate, hits: totalHits, putts: totalPutts);
 }
 
 /// The battle right before a round was saved.
-class _Round {
-  const _Round({
-    required this.order,
-    required this.hits,
-    required this.missed,
-    required this.tap,
-    required this.tapChosen,
-  });
-
-  final List<String> order;
-  final Map<String, int> hits;
-  final Set<String> missed;
-  final BattleTap tap;
-  final bool tapChosen;
-}
+typedef _Round = ({
+  List<String> order,
+  Map<String, int> hits,
+  RoundTaps taps,
+  List<int> sets,
+});

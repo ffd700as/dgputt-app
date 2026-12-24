@@ -164,7 +164,7 @@ class PutterStatsScreen extends StatelessWidget {
                             child: AppText.bodySmall(
                               '${b.isShared(putterId) ? 'Shared ' : ''}'
                               '${_place(b.placeOf(putterId))}, '
-                              '${b.hits[putterId]} of ${b.rounds}',
+                              '${b.hits[putterId]} of ${b.putts}',
                               fontWeight: FontWeight.w600,
                               textAlign: TextAlign.end,
                             ),

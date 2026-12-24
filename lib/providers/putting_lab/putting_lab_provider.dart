@@ -167,9 +167,9 @@ class PuttingLabProvider extends ChangeNotifier {
   }
 
   /// Keeps a battle under way, so that the player can leave it at any time.
-  /// Before the first round there is nothing to keep.
+  /// Before the first score there is nothing to keep.
   Future<void> keepBattle(String uid, UnfinishedBattle unfinished) async {
-    if (unfinished.battle.rounds == 0) return dropBattle(uid, unfinished.id);
+    if (!unfinished.battle.hasStarted) return dropBattle(uid, unfinished.id);
     if (uid == _service?.uid) {
       _unfinished = [
         unfinished,
@@ -283,7 +283,10 @@ class PuttingLabProvider extends ChangeNotifier {
   /// Saves the setup of a new or changed experiment.
   Future<void> saveExperiment(LabExperiment experiment) async {
     await _service!.saveExperiment(experiment).timeout(timeout);
-    _put(experiment);
+    // Its sessions may have been saved or counted in the meantime.
+    _put(
+      experiment.copyWith(sessions: this.experiment(experiment.id)?.sessions),
+    );
   }
 
   Future<void> deleteExperiment(String id) async {

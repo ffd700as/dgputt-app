@@ -94,13 +94,13 @@ class _BattleResultScreenState extends State<BattleResultScreen> {
     context,
     card: LabShareCard(
       title: widget.record.parameter.battleTitle,
-      subtitle: 'Hits out of ${widget.record.rounds} from $distance',
+      subtitle: 'Hits out of ${widget.record.putts} from $distance',
       rows: [
         for (final BattleStanding s in widget.record.standings)
           (
             entry: widget.entries[s.putterId]!,
             place: s.place,
-            part: s.hits / widget.record.rounds,
+            part: s.hits / widget.record.putts,
             value: '${s.hits}',
           ),
       ],
@@ -160,7 +160,7 @@ class _BattleResultScreenState extends State<BattleResultScreen> {
                             ),
                             const VerticalGap.small(),
                             AppText.body(
-                              '${standings.first.hits} of ${battle.rounds} '
+                              '${standings.first.hits} of ${battle.putts} '
                               '${shared ? 'each ' : ''}from $distance. '
                               'A fun result, not proof.',
                               textAlign: TextAlign.center,
@@ -181,7 +181,7 @@ class _BattleResultScreenState extends State<BattleResultScreen> {
                               _ResultRow(
                                 entry: widget.entries[s.putterId]!,
                                 standing: s,
-                                rounds: battle.rounds,
+                                putts: battle.putts,
                               ),
                             const Divider(),
                             _TotalRow(
@@ -313,12 +313,12 @@ class _ResultRow extends StatelessWidget {
   const _ResultRow({
     required this.entry,
     required this.standing,
-    required this.rounds,
+    required this.putts,
   });
 
   final BattleEntry entry;
   final BattleStanding standing;
-  final int rounds;
+  final int putts;
 
   @override
   Widget build(BuildContext context) {
@@ -341,7 +341,7 @@ class _ResultRow extends StatelessWidget {
             ),
           ),
           const HorizontalGap.small(),
-          AppText.bodySmall(_percent(standing.hits / rounds)),
+          AppText.bodySmall(_percent(standing.hits / putts)),
           const HorizontalGap.medium(),
           AppText.body('${standing.hits}', fontWeight: FontWeight.bold),
         ],

@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:dgputt/models/battle_entry.dart';
 import 'package:dgputt/models/experiment.dart';
 import 'package:dgputt/models/putter.dart';
@@ -8,12 +6,13 @@ import 'package:dgputt/services/putting_lab/distance_advice.dart';
 import 'package:dgputt/services/putting_lab/putter_battle.dart';
 import 'package:flutter/foundation.dart';
 
-/// How an experiment is run.
+/// When an experiment ends.
 enum LabMode {
-  battle('Battle', 'A set number of rounds. Most hits wins.'),
+  battle('Battle', 'After a set number of rounds. Most hits wins.'),
   comparison(
     'Comparison',
-    'No set number of putts. Go on until you are satisfied with the answer.',
+    'When you are satisfied with the answer. Shows the chance of each being '
+        'your best.',
   );
 
   const LabMode(this.label, this.description);
@@ -67,12 +66,17 @@ class ExperimentSetupProvider extends ChangeNotifier {
   final List<int> _distances;
   bool _distanceChosen;
 
-  int rounds = 20;
-
   /// Null until the player picks a number, as what suits depends on the type.
-  int? _puttsPerSet;
-  LabOrder order = LabOrder.balancedSets;
-  bool sealed = false;
+  int? _rounds;
+  int _puttsPerPutter = LabExperiment.usualPuttsPerSet(LabParameter.putter);
+  int _puttsPerSet = LabExperiment.usualPuttsPerSet(LabParameter.stance);
+  LabOrder _order = LabOrder.balancedSets;
+
+  /// By mode: a comparison is for the truth, a battle for the fun of it.
+  final Map<LabMode, bool> _hidden = {
+    LabMode.battle: false,
+    LabMode.comparison: true,
+  };
   bool countInProgress = true;
   bool _disposed = false;
 
@@ -81,9 +85,22 @@ class ExperimentSetupProvider extends ChangeNotifier {
 
   void setParameter(LabParameter value) => _set(() => parameter = value);
   void setMode(LabMode value) => _set(() => mode = value);
-  void setOrder(LabOrder value) => _set(() => order = value);
-  void setSealed(bool value) => _set(() => sealed = value);
+  void setOrder(LabOrder value) => _set(() => _order = value);
+  void setHidden(bool value) => _set(() => _hidden[mode] = value);
   void setCountInProgress(bool value) => _set(() => countInProgress = value);
+
+  /// Whether the results stay hidden while putting.
+  bool get hidden => _hidden[mode]!;
+
+  /// Every round of a battle has all options in it.
+  List<LabOrder> get orders => [
+    for (final LabOrder o in LabOrder.values)
+      if (!isBattle || o != LabOrder.oneAtATime) o,
+  ];
+
+  /// How the options take turns, when they are not thrown all at once.
+  LabOrder get order =>
+      !isPutters && orders.contains(_order) ? _order : LabOrder.balancedSets;
 
   // The options.
 
@@ -228,19 +245,27 @@ class ExperimentSetupProvider extends ChangeNotifier {
 
   void removeDistance(int at) => _set(() => _distances.removeAt(at));
 
+  /// Sets have more putts in them, so fewer are needed.
+  int get rounds => _rounds ?? (isPutters ? 20 : 10);
+
   void changeRounds(int steps) => _set(
-    () => rounds = (rounds + steps * roundStep).clamp(minRounds, maxRounds),
+    () => _rounds = (rounds + steps * roundStep).clamp(minRounds, maxRounds),
   );
 
-  int get puttsPerSet =>
-      _puttsPerSet ?? LabExperiment.usualPuttsPerSet(parameter);
+  /// With each option before the next, or with each putter in a round.
+  int get puttsPerSet => isPutters ? _puttsPerPutter : _puttsPerSet;
 
-  void changePuttsPerSet(int by) => _set(
-    () => _puttsPerSet = math.min(
-      math.max(puttsPerSet + by, LabExperiment.minPuttsPerSet),
-      LabExperiment.maxPuttsPerSet,
-    ),
-  );
+  int get maxPuttsPerSet => isPutters
+      ? LabExperiment.maxPuttsPerPutter
+      : LabExperiment.maxPuttsPerSet;
+
+  void changePuttsPerSet(int by) => _set(() {
+    final int putts = (puttsPerSet + by).clamp(
+      LabExperiment.minPuttsPerSet,
+      maxPuttsPerSet,
+    );
+    isPutters ? _puttsPerPutter = putts : _puttsPerSet = putts;
+  });
 
   // What it becomes.
 
@@ -260,6 +285,9 @@ class ExperimentSetupProvider extends ChangeNotifier {
           : [...names.keys],
       distanceIndex: distance,
       plannedRounds: rounds,
+      puttsEach: puttsPerSet,
+      hidden: hidden,
+      order: order,
       expectedRate: advice.expectedRate(distance),
       usualRate: advice.usualRate(distance),
       countInProgress: countInProgress,
@@ -280,7 +308,7 @@ class ExperimentSetupProvider extends ChangeNotifier {
     puttsPerSet: puttsPerSet,
     order: order,
     createdAt: DateTime.now().millisecondsSinceEpoch,
-    sealed: sealed,
+    sealed: hidden,
     countInProgress: countInProgress,
   );
 

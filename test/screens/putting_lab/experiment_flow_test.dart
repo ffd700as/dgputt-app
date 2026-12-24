@@ -68,10 +68,11 @@ void main() {
     bool sealed = false,
     bool count = false,
     int finishedAt = 1,
+    LabParameter parameter = LabParameter.other,
   }) {
     final LabExperiment e = LabExperiment(
       id: id,
-      parameter: LabParameter.putter,
+      parameter: parameter,
       options: const [
         LabOption('Luna', putterId: 'p1'),
         LabOption('Aviar', putterId: 'p2'),
@@ -128,31 +129,38 @@ void main() {
     for (final String line in ['Luna Jawbreaker', 'Aviar DX']) {
       expect(find.text(line), findsOneWidget);
     }
+    // Putters have no order to choose, as all are thrown at once.
+    expect(find.text('Order'), findsNothing);
+    expect(find.textContaining('300 rounds of 2 putts'), findsOneWidget);
     await tap(tester, 'Start putting');
-    expect(saved()['order'], 'balancedSets');
+    expect(saved()['sealed'], isTrue);
     expect(saved()['puttsPerSet'], 1);
 
-    expect(find.text('Next putt'), findsOneWidget);
-    expect(find.text('1 putt from 8m'), findsOneWidget);
     // Luna always, Aviar two of five, until it is clear.
-    int putts = 0;
-    int aviar = 0;
-    while (putts < 120 && find.text('The answer is in').evaluate().isEmpty) {
-      final bool luna = const [true, false, false, true][putts % 4];
-      expect(find.text(luna ? 'Luna' : 'Aviar'), findsOneWidget);
-      await tap(tester, luna || aviar++ % 5 < 2 ? 'Made' : 'Missed');
-      putts++;
+    int rounds = 0;
+    final Finder clear = find.text('You have a clear answer');
+    while (rounds < 60 && clear.evaluate().isEmpty) {
+      expect(find.text('round ${rounds + 1}'), findsOneWidget);
+      expect(find.textContaining('ahead'), findsNothing);
+      if (rounds % 5 >= 2) await tap(tester, 'Aviar');
+      await tap(tester, rounds % 5 >= 2 ? 'Save, 1 missed' : 'Save, all in');
+      rounds++;
     }
-    expect(putts, 100);
-    // A slip at the very end can still be undone.
-    await tap(tester, 'Undo putt');
-    expect(find.text('Next putt'), findsOneWidget);
-    await tap(tester, 'Made');
-    await tap(tester, 'See the answer');
+    expect(rounds, 50);
+    expect(find.text('100 putts so far'), findsOneWidget);
+    // A slip at the very end can still be undone, taps and all.
+    await tap(tester, 'Undo round');
+    expect(clear, findsNothing);
+    await tap(tester, 'Save, 1 missed');
+    expect(clear, findsOneWidget);
+    await tap(tester, 'See result');
+    expect(find.textContaining('What is your guess?'), findsOneWidget);
+    await tap(tester, 'Just show me');
 
     expect(find.text('Luna is your best'), findsOneWidget);
     expect(find.text('50 / 50'), findsOneWidget);
     expect(find.text('20 / 50'), findsOneWidget);
+    expect(find.text('All at once, 1 session'), findsOneWidget);
     expect(find.byType(RaceChart), findsOneWidget);
     final Map round =
         (database.read('_dgputt2/me')! as Map).values.single as Map;
@@ -164,6 +172,90 @@ void main() {
     expect(find.text('Putter, 8m, 100 putts'), findsNothing);
     await tap(tester, 'Finished');
     expect(find.text('Putter, 8m, 100 putts'), findsOneWidget);
+  });
+
+  testWidgets('putters with the score showing', (tester) async {
+    await open(tester);
+    await tap(tester, 'New experiment');
+    await pick(tester, ['Luna Jawbreaker', 'Aviar DX']);
+    for (int i = 0; i < 4; i++) {
+      await tester.ensureVisible(find.byTooltip('More putts'));
+      await tester.tap(find.byTooltip('More putts'));
+      await tester.pumpAndSettle();
+    }
+    await tap(tester, 'Hide results while you putt');
+    await tap(tester, 'Start putting');
+    expect(saved()['sealed'], isFalse);
+    expect(saved()['puttsPerSet'], 5);
+    await tap(tester, 'Luna');
+    await tap(tester, 'Luna');
+    await tap(tester, 'Save, 2 missed');
+    expect(find.textContaining('Aviar is ahead, '), findsOneWidget);
+    expect(find.text('10 putts so far'), findsOneWidget);
+    // Best first.
+    expect(
+      tester.getTopLeft(find.text('Aviar')).dy,
+      lessThan(tester.getTopLeft(find.text('Luna')).dy),
+    );
+    await tap(tester, 'See result');
+    expect(find.text('Aviar is ahead'), findsOneWidget);
+    expect(find.text('3 / 5'), findsOneWidget);
+    expect(find.text('5 / 5'), findsOneWidget);
+  });
+
+  testWidgets('hidden results stay hidden until asked for', (tester) async {
+    store('e1', sealed: true, parameter: LabParameter.putter);
+    await open(tester);
+    await tap(tester, 'Luna or Aviar');
+    await tap(tester, 'Keep putting');
+    expect(find.text('round 11'), findsOneWidget);
+    await tap(tester, 'Aviar');
+    await tap(tester, 'Save, 1 missed');
+    expect(find.textContaining('ahead'), findsNothing);
+    // Leaving is not asking.
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(find.text('Results are hidden'), findsOneWidget);
+    // Asking works at once, without putting more.
+    await tap(tester, 'Keep putting');
+    await tap(tester, 'See result');
+    expect(find.text('Luna is ahead'), findsOneWidget);
+    expect(find.text('45 / 55'), findsOneWidget);
+
+    // The switch still counts the next time.
+    expect(saved()['sealed'], isTrue);
+    await tap(tester, 'Keep putting');
+    expect(find.textContaining('ahead'), findsNothing);
+  });
+
+  testWidgets('a round of putters begun set by set is finished first', (
+    tester,
+  ) async {
+    store('e1', parameter: LabParameter.putter);
+    final String path = '_puttLab/me/sessions/e1/s1';
+    final LabSession s = LabSession.fromJson('s1', database.read(path))!;
+    database.write(path, s.copyWith(sets: s.sets.sublist(0, 19)).toJson());
+    await open(tester);
+    await tap(tester, 'Luna or Aviar');
+    await tap(tester, 'Keep putting');
+    expect(find.text('Set 20. Next up'), findsOneWidget);
+    await tap(tester, '4');
+    expect(find.text('round 11'), findsOneWidget);
+    expect(find.text('0 of 5 missed'), findsNWidgets(2));
+  });
+
+  testWidgets('a set by set comparison can show the score', (tester) async {
+    store('e1', sets: 2);
+    await open(tester);
+    await tap(tester, 'Luna or Aviar');
+    await tap(tester, 'Keep putting');
+    expect(find.textContaining('Luna is ahead, '), findsOneWidget);
+    expect(find.text('After 20 putts'), findsOneWidget);
+    // The middle of a round is not a fair score.
+    await tap(tester, '0');
+    expect(find.text('After 20 putts'), findsOneWidget);
+    await tap(tester, '5');
+    expect(find.text('After 30 putts'), findsOneWidget);
   });
 
   testWidgets('stopping half way carries on with the next set', (tester) async {
@@ -178,7 +270,7 @@ void main() {
     expect(find.text('Just started'), findsOneWidget);
     expect(database.read('_dgputt2'), isNull);
     await tap(tester, 'Keep putting');
-    expect(find.text('Set 2. Putt with'), findsOneWidget);
+    expect(find.text('Set 2. Next up'), findsOneWidget);
     // Nothing putted: no empty session.
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
@@ -205,7 +297,7 @@ void main() {
     await tap(tester, 'Undo putt');
     expect(find.text('Push'), findsOneWidget);
     await tap(tester, 'Missed');
-    await tap(tester, 'Finish');
+    await tap(tester, 'See result');
     expect(find.text('1 / 1'), findsOneWidget);
     expect(find.text('0 / 1'), findsOneWidget);
     expect(saved()['parameter'], 'style');
@@ -240,12 +332,10 @@ void main() {
       [for (int i = 0; i < 3; i++) option(i)],
       ['Luna', 'Aviar', 'Garage special'],
     );
-    for (final String next in ['Luna', 'Aviar', 'Garage special']) {
-      expect(find.text(next), findsOneWidget);
-      await tap(tester, next == 'Aviar' ? 'Made' : 'Missed');
-    }
-    expect(find.text('Garage special'), findsOneWidget);
-    await tap(tester, 'Finish');
+    await tap(tester, 'Luna');
+    await tap(tester, 'Garage special');
+    await tap(tester, 'Save, 2 missed');
+    await tap(tester, 'See result');
     expect(find.text('luna, aviar or garage special'), findsNothing);
     expect(find.text('Aviar is ahead'), findsOneWidget);
     expect(find.text('1 / 1'), findsOneWidget);
@@ -333,7 +423,7 @@ void main() {
     await tap(tester, 'Close');
     await pick(tester, ['Luna Jawbreaker', 'Aviar DX']);
     await tap(tester, 'Start putting');
-    expect(find.text('1 putt from 10m'), findsOneWidget);
+    expect(find.text('Putt from 10m'), findsOneWidget);
   });
 
   testWidgets('own drill tags can be compared too', (tester) async {
@@ -385,7 +475,7 @@ void main() {
     store('e1', sealed: true, a: 5, b: 1, sets: 9);
     await open(tester);
     await tap(tester, 'Luna or Aviar');
-    expect(find.text('Results are sealed'), findsOneWidget);
+    expect(find.text('Results are hidden'), findsOneWidget);
     expect(find.textContaining('ahead'), findsNothing);
     expect(find.byType(RaceChart), findsNothing);
     await tap(tester, 'Keep putting');
@@ -393,7 +483,8 @@ void main() {
     for (int i = 0; i < 2; i++) {
       await tap(tester, '3');
     }
-    await tap(tester, 'See the answer');
+    expect(find.text('You have a clear answer'), findsOneWidget);
+    await tap(tester, 'See result');
     expect(find.textContaining('What is your guess?'), findsOneWidget);
     expect(find.text('Luna is your best'), findsNothing);
     await tap(tester, 'Aviar');
@@ -439,10 +530,10 @@ void main() {
 
     // And can always change their mind.
     await tap(tester, 'Putt more');
-    expect(find.text('Set 21. Putt with'), findsOneWidget);
+    expect(find.text('Set 21. Next up'), findsOneWidget);
     expect(saved()['finished'], isNull);
     await tap(tester, '3');
-    await tap(tester, 'Finish');
+    await tap(tester, 'See result');
     expect(find.text('Luna is ahead'), findsOneWidget);
   });
 
@@ -458,17 +549,17 @@ void main() {
     for (int i = 0; i < 2; i++) {
       await tap(tester, '3');
     }
-    expect(find.text('The answer is in'), findsNothing);
-    expect(find.text('Set 23. Putt with'), findsOneWidget);
+    expect(find.text('You have a clear answer'), findsNothing);
+    expect(find.text('Set 23. Next up'), findsOneWidget);
   });
 
   testWidgets('the seal can be broken', (tester) async {
     store('e1', sealed: true);
     await open(tester);
     await tap(tester, 'Luna or Aviar');
-    await tap(tester, 'Show results now');
+    await tap(tester, 'See result');
     expect(find.textContaining('Luna is ahead'), findsOneWidget);
-    expect(saved()['sealed'], isFalse);
+    expect(saved()['guess'], LabExperiment.openedWithoutGuess);
   });
 
   testWidgets('reset starts from zero and keeps the old run', (tester) async {
@@ -480,7 +571,7 @@ void main() {
     await tap(tester, 'Reset experiment');
     expect(find.textContaining('Your 100 putts are kept'), findsOneWidget);
     await tap(tester, 'Reset experiment');
-    expect(find.text('Set 1. Putt with'), findsOneWidget);
+    expect(find.text('Set 1. Next up'), findsOneWidget);
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
     expect(find.text('Run 1, not finished'), findsOneWidget);
@@ -506,7 +597,7 @@ void main() {
     await tap(tester, 'Start putting');
     database.failing = true;
     await tap(tester, '4');
-    await tap(tester, 'Finish');
+    await tap(tester, 'See result');
     expect(find.textContaining('not saved yet'), findsOneWidget);
     database.failing = false;
     await tap(tester, 'Save again');
@@ -538,7 +629,7 @@ void main() {
     await tap(tester, 'Finished');
     expect(find.text('No real difference'), findsOneWidget);
     await tap(tester, 'Luna or Aviar');
-    expect(find.textContaining('Pick the putter you like'), findsOneWidget);
+    expect(find.textContaining('Pick the one you like'), findsOneWidget);
     expect(find.text('By distance'), findsOneWidget);
     expect(find.text('10m'), findsOneWidget);
   });
@@ -689,7 +780,7 @@ void main() {
       expect(find.byType(RaceChart), findsOneWidget);
       await tap(tester, 'Keep putting');
       await tap(tester, '2');
-      await tap(tester, 'Finish');
+      await tap(tester, 'See result');
 
       // Sealed with an answer: ten to guess from.
       await tester.pumpWidget(const SizedBox());

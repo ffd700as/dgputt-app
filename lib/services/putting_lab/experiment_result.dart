@@ -40,6 +40,10 @@ class LabResult {
   /// The result when every option last had as many putts.
   LabResult? _even;
 
+  /// The latest result with as many putts for every option, which is the only
+  /// one that says who is ahead. Null before there is one.
+  LabResult? get fair => _even;
+
   /// The result as it stood along the way, each time every option had as many
   /// putts. Starts at [_raceStart] with each, as the first few putts jump
   /// between 0 and 100%.

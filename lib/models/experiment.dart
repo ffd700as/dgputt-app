@@ -24,6 +24,9 @@ enum LabParameter {
   /// Completes "6 ...".
   final String plural;
 
+  /// Completes "If one ... is better".
+  String get single => noun == 'one' ? 'option' : noun;
+
   String get battleTitle =>
       this == LabParameter.other ? 'Battle' : '$label battle';
 
@@ -88,6 +91,28 @@ enum LabOrder {
     (LabOrder o) => o.name == name,
     orElse: () => balancedSets,
   );
+}
+
+/// All options in a random order, always the same for the same [seed].
+List<int> labShuffled(int count, String seed) {
+  final List<int> all = [for (int i = 0; i < count; i++) i];
+  for (int i = count - 1; i > 0; i--) {
+    final int j = _seed('$seed/$i') % (i + 1);
+    final int moved = all[i];
+    all[i] = all[j];
+    all[j] = moved;
+  }
+  return all;
+}
+
+/// FNV-1a: the same on every phone, which hashCode does not promise.
+int _seed(String text) {
+  int hash = 0x811c9dc5;
+  for (final int unit in text.codeUnits) {
+    hash = ((hash ^ unit) * 0x01000193) & 0xffffffff;
+  }
+  // The low bits alone are not mixed well enough.
+  return (hash ^ (hash >> 15)) & 0x7fffffff;
 }
 
 /// One of the things compared.
@@ -213,8 +238,14 @@ class LabExperiment {
   static const int minPuttsPerSet = 1;
   static const int maxPuttsPerSet = 10;
 
+  /// More of the same putter than this is a lot to carry.
+  static const int maxPuttsPerPutter = 5;
+
   /// [LabOrder.oneAtATime] switches after this many putts.
   static const int _puttsAtATime = 50;
+
+  /// Results opened before there was an answer, or without a guess.
+  static const int openedWithoutGuess = -1;
 
   /// A guess of "no difference", the number after the last option.
   int get guessedNone => options.length;
@@ -231,13 +262,13 @@ class LabExperiment {
   final LabOrder order;
   final int createdAt;
 
-  /// Results stay hidden until there is an answer and the player has guessed.
+  /// Results stay hidden while putting, and until the player opens them.
   final bool sealed;
   final bool countInProgress;
   final int run;
 
-  /// What the player guessed before a sealed answer was opened: an option,
-  /// [guessedNone], or -1 for no guess. Null while it is unopened.
+  /// What the player guessed before sealed results were opened: an option,
+  /// [guessedNone], or [openedWithoutGuess]. Null while they are unopened.
   final int? guess;
 
   /// The player is satisfied with the answer as it stands.
@@ -254,13 +285,17 @@ class LabExperiment {
           ' or ${options.last.name}',
   };
 
-  /// What the setup starts with. Players own one of each putter, so they throw
-  /// all and fetch them together. A stance can take a whole stack.
+  /// What the setup starts with. Most players have one of each putter. A stance
+  /// can take a whole stack.
   static int usualPuttsPerSet(LabParameter parameter) =>
       parameter == LabParameter.putter ? 1 : 5;
 
   /// Sealed, and the player has not seen the answer.
   bool get isUnopened => sealed && guess == null;
+
+  /// All options are thrown, and then the misses or hits are tapped. Only discs
+  /// can show what missed, so anything else is putted set by set.
+  bool get allAtOnce => parameter == LabParameter.putter;
 
   /// Scored as made or missed.
   bool get byPutt => puttsPerSet == 1;
@@ -291,7 +326,7 @@ class LabExperiment {
         (at + _seed('$id/$run/$block')) % 2,
       LabOrder.randomSets when count == 2 =>
         _shuffles[_seed('$id/$run/$block') % _shuffles.length][at],
-      LabOrder.randomSets => _shuffled(count, '$id/$run/$block')[at],
+      LabOrder.randomSets => labShuffled(count, '$id/$run/$block')[at],
       _ => at ~/ each,
     };
     return (option: option, distanceIndex: distances[block % distances.length]);
@@ -303,18 +338,6 @@ class LabExperiment {
   bool get _byRound =>
       options.length > 2 || (parameter == LabParameter.putter && byPutt);
 
-  /// All options in a random order, always the same for the same [seed].
-  static List<int> _shuffled(int count, String seed) {
-    final List<int> all = [for (int i = 0; i < count; i++) i];
-    for (int i = count - 1; i > 0; i--) {
-      final int j = _seed('$seed/$i') % (i + 1);
-      final int moved = all[i];
-      all[i] = all[j];
-      all[j] = moved;
-    }
-    return all;
-  }
-
   /// Every way to put two of A and two of B in a row.
   static const List<List<int>> _shuffles = [
     [0, 0, 1, 1],
@@ -324,16 +347,6 @@ class LabExperiment {
     [1, 0, 1, 0],
     [1, 1, 0, 0],
   ];
-
-  /// FNV-1a: the same on every phone, which hashCode does not promise.
-  static int _seed(String text) {
-    int hash = 0x811c9dc5;
-    for (final int unit in text.codeUnits) {
-      hash = ((hash ^ unit) * 0x01000193) & 0xffffffff;
-    }
-    // The low bits alone are not mixed well enough.
-    return (hash ^ (hash >> 15)) & 0x7fffffff;
-  }
 
   static LabExperiment? fromJson(String id, Object? json, Object? sessions) {
     if (json is! Map) return null;
@@ -389,29 +402,21 @@ class LabExperiment {
 
   LabExperiment copyWith({
     List<LabSession>? sessions,
-    bool? sealed,
     int? guess,
     bool? finished,
   }) => _with(
     sessions: sessions ?? this.sessions,
-    sealed: sealed ?? this.sealed,
     guess: guess ?? this.guess,
     finished: finished ?? this.finished,
     run: run,
   );
 
   /// The same setup from zero. Sessions of earlier runs are kept.
-  LabExperiment nextRun() => _with(
-    sessions: sessions,
-    sealed: sealed,
-    guess: null,
-    finished: false,
-    run: run + 1,
-  );
+  LabExperiment nextRun() =>
+      _with(sessions: sessions, guess: null, finished: false, run: run + 1);
 
   LabExperiment _with({
     required List<LabSession> sessions,
-    required bool sealed,
     required int? guess,
     required bool finished,
     required int run,

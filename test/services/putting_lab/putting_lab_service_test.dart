@@ -90,7 +90,7 @@ void main() {
             expectedRate: 0.7,
             countInProgress: countInProgress,
           )
-          ..toggle('b')
+          ..tapOn('b')
           ..saveRound()
           ..saveRound();
 
@@ -145,14 +145,17 @@ void main() {
         plannedRounds: 20,
         expectedRate: 0.7,
         countInProgress: false,
+        puttsEach: 5,
         parameter: LabParameter.stance,
         names: const {'A': 'Straddle', 'B': 'Knee'},
-      )..saveRound();
+      );
+      [4, 3].forEach(battle.addSet);
       await service.saveBattle('b1', battle);
       final BattleRecord saved = (await service.fetchLab()).battles.single;
       expect(saved.parameter, LabParameter.stance);
       expect(saved.names, {'A': 'Straddle', 'B': 'Knee'});
-      expect(saved.hits, {'A': 1, 'B': 1});
+      expect(saved.hits, {'A': 4, 'B': 3});
+      expect(saved.putts, 5);
 
       // On the phone too, while it is under way.
       final PutterBattle kept = PutterBattle.fromJson(

@@ -44,8 +44,9 @@ class ReliableResultScreen extends StatelessWidget {
       (
         Icons.shuffle,
         'Mix the order',
-        'You warm up and get tired. Switching often makes that count the same '
-            'for all options.',
+        'You warm up and get tired. Mix your putters as you throw them, and '
+            'switch often between other options, so that it counts the same '
+            'for all.',
       ),
       (
         Icons.rule,
@@ -56,8 +57,8 @@ class ReliableResultScreen extends StatelessWidget {
       (
         Icons.visibility_off,
         'Hide the results',
-        'Knowing who leads can change how you putt. A comparison can keep it '
-            'sealed.',
+        'Knowing who leads can change how you putt. The setup has a switch '
+            'that hides it until you ask.',
       ),
     ];
     return Scaffold(

@@ -9,9 +9,17 @@ import 'package:material_ui/material_ui.dart';
 
 /// Picks how the options take turns. Pops with the choice.
 class OrderScreen extends StatelessWidget {
-  const OrderScreen({super.key, required this.selected, this.options = 2});
+  const OrderScreen({
+    super.key,
+    required this.selected,
+    required this.orders,
+    required this.options,
+  });
 
   final LabOrder selected;
+
+  /// To choose from.
+  final List<LabOrder> orders;
 
   /// How many there are.
   final int options;
@@ -23,7 +31,7 @@ class OrderScreen extends StatelessWidget {
       body: SafeArea(
         child: LabPage(
           children: [
-            for (final LabOrder order in LabOrder.values)
+            for (final LabOrder order in orders)
               Padding(
                 padding: EdgeInsets.only(bottom: context.appSpacing.verticalSm),
                 child: _row(context, order),

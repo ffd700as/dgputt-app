@@ -26,8 +26,8 @@ import 'package:dgputt/services/putting_lab/putter_battle.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-/// Sets up an experiment: what to test, as a battle or a comparison, and from
-/// where.
+/// Sets up an experiment: what to test, how many putts at a time, when it ends
+/// and from where.
 class ExperimentSetupScreen extends StatefulWidget {
   const ExperimentSetupScreen({
     super.key,
@@ -164,7 +164,34 @@ class _ExperimentSetupScreenState extends State<ExperimentSetupScreen> {
       const VerticalGap.medium(),
       MatchSetupCard(
         children: [
-          const MatchSetupHeading('How do you want to test?'),
+          const MatchSetupHeading('How do you putt?'),
+          const VerticalGap.small(),
+          AppText.bodySmall(
+            _setup.isPutters
+                ? 'Throw all your putters, then tap what missed.'
+                : 'A set with one ${_setup.parameter.single}, then the next.',
+          ),
+          const VerticalGap.small(),
+          _Stepper(
+            label: _setup.isPutters ? 'Putts per putter' : 'Putts per set',
+            value: _setup.puttsPerSet,
+            less: 'Fewer putts',
+            more: 'More putts',
+            min: LabExperiment.minPuttsPerSet,
+            max: _setup.maxPuttsPerSet,
+            onChange: _setup.changePuttsPerSet,
+          ),
+          if (_setup.isPutters) ...[
+            const VerticalGap.small(),
+            AppText.bodySmall('Use as many as you have of every putter.'),
+          ] else
+            _order(),
+        ],
+      ),
+      const VerticalGap.medium(),
+      MatchSetupCard(
+        children: [
+          const MatchSetupHeading('When does it end?'),
           const VerticalGap.small(),
           FullWidthToggleButtons<LabMode>(
             values: LabMode.values,
@@ -174,6 +201,25 @@ class _ExperimentSetupScreenState extends State<ExperimentSetupScreen> {
           ),
           const VerticalGap.small(),
           AppText.bodySmall(_setup.mode.description),
+          if (_setup.isBattle) ...[
+            const VerticalGap.small(),
+            _Stepper(
+              label: 'Rounds',
+              value: _setup.rounds,
+              less: 'Fewer rounds',
+              more: 'More rounds',
+              min: ExperimentSetupProvider.minRounds,
+              max: ExperimentSetupProvider.maxRounds,
+              onChange: _setup.changeRounds,
+            ),
+          ],
+          const VerticalGap.small(),
+          _switch(
+            'Hide results while you putt',
+            'Seeing the score can affect how you putt',
+            _setup.hidden,
+            _setup.setHidden,
+          ),
         ],
       ),
       const VerticalGap.medium(),
@@ -228,35 +274,6 @@ class _ExperimentSetupScreenState extends State<ExperimentSetupScreen> {
             icon: Icons.add,
             onPressed: () => _setup.addDistance(ladder.length),
           ),
-        const VerticalGap.small(),
-        if (_setup.isBattle)
-          _Stepper(
-            label: 'Rounds',
-            value: _setup.rounds,
-            less: 'Fewer rounds',
-            more: 'More rounds',
-            min: ExperimentSetupProvider.minRounds,
-            max: ExperimentSetupProvider.maxRounds,
-            onChange: _setup.changeRounds,
-          )
-        else ...[
-          _Stepper(
-            label: 'Putts per set',
-            value: _setup.puttsPerSet,
-            less: 'Fewer putts',
-            more: 'More putts',
-            min: LabExperiment.minPuttsPerSet,
-            max: LabExperiment.maxPuttsPerSet,
-            onChange: _setup.changePuttsPerSet,
-          ),
-          _order(),
-          _switch(
-            'Keep results sealed',
-            'Hidden until there is an answer',
-            _setup.sealed,
-            _setup.setSealed,
-          ),
-        ],
         _switch(
           'Count in Progress',
           'Adds these putts to your totals and hit rate',
@@ -298,8 +315,11 @@ class _ExperimentSetupScreenState extends State<ExperimentSetupScreen> {
     final LabOrder? order = await Navigator.push(
       context,
       MaterialPageRoute<LabOrder>(
-        builder: (_) =>
-            OrderScreen(selected: _setup.order, options: _setup.rows.length),
+        builder: (_) => OrderScreen(
+          selected: _setup.order,
+          orders: _setup.orders,
+          options: _setup.rows.length,
+        ),
       ),
     );
     if (order != null && mounted) _setup.setOrder(order);

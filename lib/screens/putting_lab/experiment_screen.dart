@@ -27,12 +27,16 @@ class ExperimentScreen extends StatefulWidget {
     super.key,
     required this.experimentId,
     this.afterSession = false,
+    this.showResult = false,
   });
 
   final String experimentId;
 
   /// Opened from a session that has just ended and must be saved.
   final bool afterSession;
+
+  /// Whether the player has asked for results that are hidden.
+  final bool showResult;
 
   @override
   State<ExperimentScreen> createState() => _ExperimentScreenState();
@@ -51,6 +55,15 @@ class _ExperimentScreenState extends State<ExperimentScreen>
   @override
   void initState() {
     super.initState();
+    if (widget.showResult) {
+      final LabExperiment? e = _lab.experiment(widget.experimentId);
+      // With an answer there is a guess to make first.
+      if (e != null &&
+          e.isUnopened &&
+          LabResult.of(e).verdict == LabVerdict.open) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _open(e));
+      }
+    }
     if (!widget.afterSession) return;
     _save();
     WidgetsBinding.instance.addPostFrameCallback((_) => _replay());
@@ -101,6 +114,11 @@ class _ExperimentScreenState extends State<ExperimentScreen>
       return false;
     }
   }
+
+  /// Shows hidden results before there is an answer.
+  void _open(LabExperiment e) => _change(
+    _lab.saveExperiment(e.copyWith(guess: LabExperiment.openedWithoutGuess)),
+  );
 
   /// Takes the answer back when the player had settled for it.
   Future<void> _puttMore(LabExperiment e) async {
@@ -322,10 +340,9 @@ class _ExperimentScreenState extends State<ExperimentScreen>
       ),
       if (unopened && result.totalPutts > 0)
         AppButton.text(
-          label: 'Show results now',
-          icon: Icons.lock_open,
-          onPressed: () =>
-              _change(_lab.saveExperiment(e.copyWith(sealed: false))),
+          label: 'See result',
+          icon: Icons.visibility,
+          onPressed: () => _open(e),
         ),
       if (!unopened && result.hasAll)
         AppButton.outlined(
@@ -353,12 +370,12 @@ class _ExperimentScreenState extends State<ExperimentScreen>
     }
     if (unopened) {
       return LabHeadline(
-        icon: Icons.lock,
+        icon: Icons.visibility_off,
         color: lab,
-        title: 'Results are sealed',
+        title: 'Results are hidden',
         body:
-            'You will see who won when the answer is clear. About '
-            '${result.puttsLeft} more putts with each should do it.',
+            'About ${result.puttsLeft} more putts with each should give a '
+            'clear answer. You can see the result before that.',
         child: LabProgressBar(result.progress),
       );
     }
@@ -515,7 +532,8 @@ class _ExperimentScreenState extends State<ExperimentScreen>
             children: [
               Expanded(
                 child: AppText.bodySmall(
-                  '${e.order.label}, ${labCount(e.current.length, 'session')}',
+                  '${e.allAtOnce ? 'All at once' : e.order.label}, '
+                  '${labCount(e.current.length, 'session')}',
                 ),
               ),
               AppButton.text(
@@ -531,7 +549,7 @@ class _ExperimentScreenState extends State<ExperimentScreen>
     );
   }
 
-  /// A sealed answer: guess first, then see it.
+  /// A hidden answer: guess first, then see it.
   Widget _reveal(LabExperiment e, LabResult result) {
     void open(int guess) {
       _change(_lab.saveExperiment(e.copyWith(guess: guess))).then((bool ok) {
@@ -545,7 +563,10 @@ class _ExperimentScreenState extends State<ExperimentScreen>
           label: 'No difference',
           onPressed: () => open(e.guessedNone),
         ),
-        AppButton.text(label: 'Just show me', onPressed: () => open(-1)),
+        AppButton.text(
+          label: 'Just show me',
+          onPressed: () => open(LabExperiment.openedWithoutGuess),
+        ),
       ],
       children: [
         LabHeadline(

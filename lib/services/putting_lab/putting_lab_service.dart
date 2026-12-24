@@ -73,6 +73,7 @@ class PuttingLabService {
           'distanceIndex': battle.distanceIndex,
           'plannedRounds': battle.plannedRounds,
           'rounds': battle.rounds,
+          if (battle.puttsEach > 1) 'puttsPerSet': battle.puttsEach,
           'putters': battle.hits,
           if (battle.names.isNotEmpty) ...{
             'parameter': battle.parameter.name,
