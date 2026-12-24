@@ -1,4 +1,5 @@
 import 'package:dgputt/models/recap.dart';
+import 'package:dgputt/services/data/totals_chart_helper.dart';
 
 /// Naming for the recaps.
 ///
@@ -51,6 +52,15 @@ extension RecapLabels on Recap {
 
   /// [activityCount] as a statement, e.g. `18 days putted`.
   String get activityLabel => '$activityCount ${_isDay ? 'played' : 'putted'}';
+
+  /// Heading for a day's hit-rate changes, e.g. `VS 3 MO.` or `VS DEC`. Null
+  /// when there is nothing to compare with.
+  String? get comparisonLabel => switch (dayComparison) {
+    null => null,
+    DayComparison.previousMonths => 'VS $monthlyCompareWindow MO.',
+    DayComparison.thisMonth =>
+      'VS ${_monthNames[start.month - 1].substring(0, 3).toUpperCase()}',
+  };
 
   bool get _isDay => period == RecapPeriod.day;
 }

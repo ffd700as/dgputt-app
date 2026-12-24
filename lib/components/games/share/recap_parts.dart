@@ -257,7 +257,8 @@ class RecapTableRow extends StatelessWidget {
   final Widget putts;
   final Widget hitPct;
 
-  /// The change marker, absent on any distance that didn't clearly move.
+  /// The change marker, absent on any distance that didn't clearly move. On the
+  /// header row, what the changes are measured against.
   final Widget? delta;
 
   /// Space between the hit-rate column and the gain beside it.

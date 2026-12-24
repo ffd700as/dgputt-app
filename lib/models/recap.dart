@@ -29,6 +29,16 @@ enum RecapPeriod {
   };
 }
 
+/// What a day's hit rates are measured against.
+enum DayComparison {
+  /// The months before the day's own.
+  previousMonths,
+
+  /// The earlier days of the day's own month, for a player with no putts in
+  /// the months before it.
+  thisMonth,
+}
+
 /// One distance row of a [Recap].
 ///
 /// [hitPctDelta] is only set when the period moved clearly away from the
@@ -73,6 +83,7 @@ class Recap {
     required this.rows,
     this.puttsDelta,
     this.activityDelta,
+    this.dayComparison,
   });
 
   final RecapPeriod period;
@@ -92,6 +103,10 @@ class Recap {
 
   /// Extra [activity] versus the previous period, when up on it.
   final int? activityDelta;
+
+  /// What the [rows] of a day are measured against. Null for longer periods and
+  /// for a day with nothing to compare with.
+  final DayComparison? dayComparison;
 
   /// Distance breakdown, shortest first.
   final List<RecapRow> rows;

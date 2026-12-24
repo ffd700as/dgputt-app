@@ -121,6 +121,7 @@ class RecapService {
     final previous = period == RecapPeriod.day
         ? null
         : _node(totalUserData, period, period.before(start));
+    final baseline = _baseline(totalUserData, period, start);
     final previousPutts = _int(previous?['putts']);
     final activity = _activity(period, node);
     final previousActivity = previous == null ? 0 : _activity(period, previous);
@@ -139,9 +140,10 @@ class RecapService {
       activityDelta: (previousActivity > 0 && activity > previousActivity)
           ? activity - previousActivity
           : null,
+      dayComparison: baseline.dayComparison,
       rows: _rows(
         node,
-        _baselineNodes(totalUserData, period, start),
+        baseline.nodes,
         dst,
         minPutts: period == RecapPeriod.day
             ? minPuttsPerDistanceInDay
@@ -170,17 +172,37 @@ class RecapService {
 
   /// The nodes hit rates are measured against - the same ones the progress
   /// charts compare with, so a distance the recap calls improved is improved by
-  /// the chart's reckoning too: the preceding months for a day or a month, the
-  /// year before for a year.
-  Iterable<Map<Object?, Object?>> _baselineNodes(
+  /// the chart's reckoning too: see [dayBaseline] for a day, the preceding
+  /// months for a month, the year before for a year.
+  ({Iterable<Map<Object?, Object?>> nodes, DayComparison? dayComparison})
+  _baseline(
     Map<String, dynamic> totalUserData,
     RecapPeriod period,
     DateTime start,
-  ) => switch (period) {
-    RecapPeriod.day ||
-    RecapPeriod.month => previousMonthNodes(totalUserData, start),
-    RecapPeriod.year => [?yearNode(totalUserData, period.before(start))],
-  };
+  ) {
+    switch (period) {
+      case RecapPeriod.day:
+        final (:nodes, :isThisMonth) = dayBaseline(totalUserData, start);
+        return (
+          nodes: nodes,
+          dayComparison: isThisMonth
+              ? DayComparison.thisMonth
+              : nodes.isEmpty
+              ? null
+              : DayComparison.previousMonths,
+        );
+      case RecapPeriod.month:
+        return (
+          nodes: previousMonthNodes(totalUserData, start),
+          dayComparison: null,
+        );
+      case RecapPeriod.year:
+        return (
+          nodes: [?yearNode(totalUserData, period.before(start))],
+          dayComparison: null,
+        );
+    }
+  }
 
   /// See [Recap.activity].
   int _activity(RecapPeriod period, Map<Object?, Object?> node) =>

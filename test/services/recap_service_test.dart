@@ -1,5 +1,6 @@
 import 'package:dgputt/models/recap.dart';
 import 'package:dgputt/services/data/recap_service.dart';
+import 'package:dgputt/utils/recap_format.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// The meter distance list the app uses: index 0 is 4m, index 6 is 10m (the
@@ -693,6 +694,29 @@ void main() {
         },
       )!;
       expect(recap.rows.single.hitPctDelta, closeTo(10, 0.001));
+      expect(recap.dayComparison, DayComparison.previousMonths);
+      expect(recap.comparisonLabel, 'VS 3 MO.');
+    });
+
+    test('falls back to earlier this month', () {
+      final recap = build(
+        [round(putts: 250, hits: 125)],
+        totalUserData: {
+          '2026': {
+            '12': {
+              '9': {'puttsPerDst': at7m(100), 'hitsPerDst': at7m(60)},
+              '23': {'puttsPerDst': at7m(250), 'hitsPerDst': at7m(125)},
+            },
+          },
+        },
+      )!;
+      expect(recap.rows.single.hitPctDelta, closeTo(-10, 0.001));
+      expect(recap.dayComparison, DayComparison.thisMonth);
+      expect(recap.comparisonLabel, 'VS DEC');
+    });
+
+    test('names no comparison without earlier putts', () {
+      expect(build([round(putts: 250)])!.comparisonLabel, isNull);
     });
 
     test('reports a drop, but not one at the threshold', () {

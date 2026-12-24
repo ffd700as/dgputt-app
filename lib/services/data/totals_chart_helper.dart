@@ -3,7 +3,7 @@ import 'package:dgputt/models/date_model.dart';
 import 'package:dgputt/utils/stats_array.dart';
 
 /// Number of preceding months combined into the comparison series of a month or
-/// a day.
+/// a day, see [dayBaseline].
 const int monthlyCompareWindow = 3;
 
 /// The stored node for the year of [date] in the aggregated `_totalStats` tree,
@@ -53,22 +53,33 @@ Iterable<Map<Object?, Object?>> previousMonthNodes(
   }
 }
 
-/// Sums [type] across the [monthlyCompareWindow] months preceding [dateModel].
-/// Stored arrays (hitsPerDst/puttsPerDst) are summed element-wise, numbers are
-/// added. Returns null when none of those months have data.
-dynamic _sumPreviousMonths(
+/// What a day's hit rates are measured against: the [monthlyCompareWindow]
+/// months before its own, or the earlier days of its own month for a player
+/// with no putts in those. [isThisMonth] says which.
+({Iterable<Map<Object?, Object?>> nodes, bool isThisMonth}) dayBaseline(
   Map<String, dynamic>? totalUserData,
-  DateModel dateModel,
-  String type,
+  DateTime day,
 ) {
+  final months = previousMonthNodes(totalUserData, day).toList();
+  if (months.any(_hasPutts)) return (nodes: months, isThisMonth: false);
+
+  final earlier = [
+    for (var number = 1; number < day.day; number++)
+      ?dayNode(totalUserData, DateTime(day.year, day.month, number)),
+  ];
+  return (nodes: earlier, isThisMonth: earlier.any(_hasPutts));
+}
+
+bool _hasPutts(Map<Object?, Object?> node) =>
+    statsArray(node['puttsPerDst']).any((putts) => putts > 0);
+
+/// Sums [type] across [nodes]. Stored arrays (hitsPerDst/puttsPerDst) are summed
+/// element-wise, numbers are added. Returns null when none of them have data.
+dynamic _sumNodes(Iterable<Map<Object?, Object?>> nodes, String type) {
   List<int>? listTotal;
   num numTotal = 0;
   bool found = false;
 
-  final nodes = previousMonthNodes(
-    totalUserData,
-    DateTime(dateModel.year, dateModel.month),
-  );
   for (final node in nodes) {
     final value = node[type];
     if (value == null) continue;
@@ -105,6 +116,7 @@ dynamic getNestedData(
   String year = dateModel.year.toString();
   String month = dateModel.month.toString();
   String day = dateModel.day.toString();
+  final date = DateTime(dateModel.year, dateModel.month, dateModel.day);
 
   switch (level) {
     case 'overall':
@@ -116,7 +128,7 @@ dynamic getNestedData(
       return totalUserData?[year]?[type];
     case 'month':
       if (previous) {
-        return _sumPreviousMonths(totalUserData, dateModel, type);
+        return _sumNodes(previousMonthNodes(totalUserData, date), type);
       }
       if (totalUserData?[year] == null ||
           totalUserData?[year]?[month] == null) {
@@ -125,7 +137,7 @@ dynamic getNestedData(
       return totalUserData?[year]?[month]?[type];
     case 'day':
       if (previous) {
-        return _sumPreviousMonths(totalUserData, dateModel, type);
+        return _sumNodes(dayBaseline(totalUserData, date).nodes, type);
       }
       if (totalUserData?[year] == null ||
           totalUserData?[year]?[month] == null) {

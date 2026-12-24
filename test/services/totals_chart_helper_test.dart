@@ -31,7 +31,42 @@ void main() {
     expect(compare.hitPercentage, 50);
   });
 
-  test('a day without preceding months has nothing to compare with', () {
+  test('a day without preceding months is compared with earlier days', () {
+    Map<String, dynamic> node(int putts, int hits) => {
+      'puttsPerDst': [putts],
+      'hitsPerDst': [hits],
+    };
+    final data = <String, dynamic>{
+      '2026': {
+        // Beyond the three months, and a month without putts: neither counts.
+        '8': node(900, 900),
+        '11': node(0, 0),
+        '12': {
+          ...node(900, 900),
+          '3': node(60, 20),
+          '9': node(40, 30),
+          '23': node(500, 500),
+          '24': node(300, 300),
+        },
+      },
+    };
+    final compare = generateHitPuttChartData(
+      data,
+      'day',
+      DateModel(year: 2026, month: 12, day: 23),
+      ['4m'],
+      previous: true,
+    ).single;
+    expect(compare.putts, 100);
+    expect(compare.hitPercentage, 50);
+    expect(dayBaseline(data, DateTime(2026, 12, 23)).isThisMonth, isTrue);
+    // Nothing before the first day putted.
+    expect(dayBaseline(data, DateTime(2026, 12, 3)).isThisMonth, isFalse);
+    // With putts in the three months, those are used.
+    expect(dayBaseline(data, DateTime(2026, 9, 5)).isThisMonth, isFalse);
+  });
+
+  test('a day with no earlier putts has nothing to compare with', () {
     final compare = generateHitPuttChartData(
       {
         '2026': {
