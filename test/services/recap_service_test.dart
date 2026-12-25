@@ -1,5 +1,6 @@
 import 'package:dgputt/models/recap.dart';
 import 'package:dgputt/services/data/recap_service.dart';
+import 'package:dgputt/utils/recap_format.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// The meter distance list the app uses: index 0 is 4m, index 6 is 10m (the
@@ -422,6 +423,21 @@ void main() {
       expect(recap!.rows.single.hitPctDelta, isNull);
     });
 
+    test('reports a drop', () {
+      final recap = service.buildFor(
+        totalUserData: data(
+          julyPutts: 100,
+          julyHits: 30,
+          baselinePutts: 100,
+          baselineHits: 50,
+        ),
+        dst: dst,
+        date: DateTime(2026, 7),
+      );
+      expect(recap!.rows.single.hitPctDelta, closeTo(-20, 0.001));
+      expect(recap.comparisonLabel, 'VS 3 MO.');
+    });
+
     test('holds a long distance to the same points bar as a short one', () {
       // 30% -> 35% is only a 17% relative gain, but it is five points and
       // counts the same as five points off a high base would.
@@ -579,6 +595,7 @@ void main() {
         '2026': year(putts: 900, puttsPerDst: at7m(100), hitsPerDst: at7m(60)),
       })!;
       expect(recap.rows.single.hitPctDelta, closeTo(10, 0.001));
+      expect(recap.comparisonLabel, 'VS 2025');
     });
 
     test('spans the calendar year', () {
@@ -618,10 +635,10 @@ void main() {
       date: day.add(const Duration(hours: 20)),
     );
 
-    test('needs more than 200 putts', () {
-      expect(build([round(putts: 100), round(putts: 100)]), isNull);
-      final recap = build([round(putts: 100), round(putts: 101)])!;
-      expect(recap.putts, 201);
+    test('needs 200 putts', () {
+      expect(build([round(putts: 100), round(putts: 99)]), isNull);
+      final recap = build([round(putts: 100), round(putts: 100)])!;
+      expect(recap.putts, 200);
       expect(recap.activity, 2);
       expect(recap.start, day);
       expect(recap.endDate, day);
@@ -679,6 +696,42 @@ void main() {
         },
       )!;
       expect(recap.rows.single.hitPctDelta, closeTo(10, 0.001));
+      expect(recap.comparison, RecapComparison.previousMonths);
+      expect(recap.comparisonLabel, 'VS 3 MO.');
+    });
+
+    test('falls back to earlier this month', () {
+      final recap = build(
+        [round(putts: 250, hits: 125)],
+        totalUserData: {
+          '2026': {
+            '12': {
+              '9': {'puttsPerDst': at7m(100), 'hitsPerDst': at7m(60)},
+              '23': {'puttsPerDst': at7m(250), 'hitsPerDst': at7m(125)},
+            },
+          },
+        },
+      )!;
+      expect(recap.rows.single.hitPctDelta, closeTo(-10, 0.001));
+      expect(recap.comparison, RecapComparison.thisMonth);
+      expect(recap.comparisonLabel, 'VS DEC');
+    });
+
+    test('names no comparison without earlier putts', () {
+      expect(build([round(putts: 250)])!.comparisonLabel, isNull);
+    });
+
+    test('reports a drop, but not one at the threshold', () {
+      double? delta(int hits) => build(
+        [round(putts: 250, hits: hits)],
+        totalUserData: {
+          '2026': {
+            '11': {'puttsPerDst': at7m(100), 'hitsPerDst': at7m(60)},
+          },
+        },
+      )!.rows.single.hitPctDelta;
+      expect(delta(125), closeTo(-10, 0.001));
+      expect(delta(140), isNull);
     });
 
     test('makes no comparison with the day before', () {

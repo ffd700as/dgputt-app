@@ -98,12 +98,18 @@ void main() {
     expect(fontOf(tester, '18 days putted'), closeTo(cardDays * scale, 0.01));
   });
 
-  testWidgets('carries a gain only where the month earned one', (tester) async {
-    expect(RecapGain.forHitPct(null), isNull);
-    expect(RecapGain.forHitPct(6), isNotNull);
+  testWidgets('draws a gain up and a drop down, and nothing without a change', (
+    tester,
+  ) async {
+    expect(RecapChange.forHitPct(null), isNull);
+    expect(RecapChange.forHitPct(6), isNotNull);
 
-    await pump(tester, [RecapGain.forHitPct(6.4)!]);
+    await pump(tester, [RecapChange.forHitPct(6.4)!]);
     expect(find.text('6%'), findsOneWidget);
     expect(find.byIcon(Icons.arrow_upward), findsOneWidget);
+
+    await pump(tester, [RecapChange.forHitPct(-14.2)!]);
+    expect(find.text('14%'), findsOneWidget);
+    expect(find.byIcon(Icons.arrow_downward), findsOneWidget);
   });
 }

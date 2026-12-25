@@ -17,8 +17,8 @@ class RecapService {
   static const int minMonthPutts = 100;
   static const int minMonthRounds = 2;
 
-  /// A day has to go above this many putts to be recapped.
-  static const int dayPuttsToBeat = 200;
+  /// A day is recapped from this many putts.
+  static const int minDayPutts = 200;
 
   /// A year has to go above this many putts to be recapped.
   static const int yearPuttsToBeat = 500;
@@ -35,13 +35,13 @@ class RecapService {
   /// The card fits six distance rows.
   static const int maxRows = 6;
 
-  /// Percentage points a distance's hit rate must gain on the rolling baseline
+  /// Percentage points a distance's hit rate must move from the rolling baseline
   /// before the row shows a comparison. Measured in points rather than as a
   /// fraction of the baseline so the bar is the same at every distance - four
   /// points off a 30% long putt is the same achievement as four off an 80%
   /// short one, where a relative test would demand nearly three times as much
   /// from the longer distance.
-  static const double improvementThreshold = 4;
+  static const double changeThreshold = 4;
 
   /// The recap for the [period] containing [date].
   ///
@@ -121,6 +121,7 @@ class RecapService {
     final previous = period == RecapPeriod.day
         ? null
         : _node(totalUserData, period, period.before(start));
+    final baseline = _baseline(totalUserData, period, start);
     final previousPutts = _int(previous?['putts']);
     final activity = _activity(period, node);
     final previousActivity = previous == null ? 0 : _activity(period, previous);
@@ -139,9 +140,10 @@ class RecapService {
       activityDelta: (previousActivity > 0 && activity > previousActivity)
           ? activity - previousActivity
           : null,
+      comparison: baseline.comparison,
       rows: _rows(
         node,
-        _baselineNodes(totalUserData, period, start),
+        baseline.nodes,
         dst,
         minPutts: period == RecapPeriod.day
             ? minPuttsPerDistanceInDay
@@ -152,7 +154,7 @@ class RecapService {
 
   bool _qualifies(RecapPeriod period, int putts, int rounds) =>
       switch (period) {
-        RecapPeriod.day => putts > dayPuttsToBeat,
+        RecapPeriod.day => putts >= minDayPutts,
         RecapPeriod.month => putts >= minMonthPutts && rounds >= minMonthRounds,
         RecapPeriod.year => putts > yearPuttsToBeat,
       };
@@ -169,17 +171,33 @@ class RecapService {
 
   /// The nodes hit rates are measured against - the same ones the progress
   /// charts compare with, so a distance the recap calls improved is improved by
-  /// the chart's reckoning too: the preceding months for a day or a month, the
-  /// year before for a year.
-  Iterable<Map<Object?, Object?>> _baselineNodes(
+  /// the chart's reckoning too: see [dayBaseline] for a day, the preceding
+  /// months for a month, the year before for a year.
+  ({Iterable<Map<Object?, Object?>> nodes, RecapComparison? comparison})
+  _baseline(
     Map<String, dynamic> totalUserData,
     RecapPeriod period,
     DateTime start,
-  ) => switch (period) {
-    RecapPeriod.day ||
-    RecapPeriod.month => previousMonthNodes(totalUserData, start),
-    RecapPeriod.year => [?yearNode(totalUserData, period.before(start))],
-  };
+  ) {
+    final (nodes, comparison) = switch (period) {
+      RecapPeriod.day => switch (dayBaseline(totalUserData, start)) {
+        (:final nodes, isThisMonth: true) => (nodes, RecapComparison.thisMonth),
+        (:final nodes, isThisMonth: false) => (
+          nodes,
+          RecapComparison.previousMonths,
+        ),
+      },
+      RecapPeriod.month => (
+        previousMonthNodes(totalUserData, start),
+        RecapComparison.previousMonths,
+      ),
+      RecapPeriod.year => (
+        [?yearNode(totalUserData, period.before(start))],
+        RecapComparison.previousYear,
+      ),
+    };
+    return (nodes: nodes, comparison: nodes.isEmpty ? null : comparison);
+  }
 
   /// See [Recap.activity].
   int _activity(RecapPeriod period, Map<Object?, Object?> node) =>
@@ -220,7 +238,7 @@ class RecapService {
             distance: dst[i],
             putts: putts[i],
             hitPct: hitPct,
-            hitPctDelta: _hitPctGain(
+            hitPctDelta: _hitPctChange(
               hitPct,
               putts[i],
               i < baselineHits.length ? baselineHits[i] : 0,
@@ -259,9 +277,9 @@ class RecapService {
   static const int _coreStart = 1;
   static const int _coreEnd = 6;
 
-  /// Percentage points gained on the baseline hit rate, when the gain
-  /// clears [improvementThreshold].
-  double? _hitPctGain(
+  /// Percentage points between [hitPct] and the baseline hit rate, when the
+  /// change clears [changeThreshold] either way.
+  double? _hitPctChange(
     double hitPct,
     int putts,
     int windowHits,
@@ -270,8 +288,8 @@ class RecapService {
     if (putts < minPuttsPerDistance || windowPutts < minPuttsPerDistance) {
       return null;
     }
-    final gain = hitPct - windowHits / windowPutts * 100;
-    return gain > improvementThreshold ? gain : null;
+    final change = hitPct - windowHits / windowPutts * 100;
+    return change.abs() > changeThreshold ? change : null;
   }
 
   /// Element-wise sum of [type] across [nodes].

@@ -29,12 +29,24 @@ enum RecapPeriod {
   };
 }
 
+/// What a recap's hit rates are measured against.
+enum RecapComparison {
+  /// The months before the recapped month, or before the day's own.
+  previousMonths,
+
+  /// The earlier days of the day's own month, for a player with no putts in
+  /// the months before it.
+  thisMonth,
+
+  /// The year before the recapped year.
+  previousYear,
+}
+
 /// One distance row of a [Recap].
 ///
-/// [hitPctDelta] is only set when the period improved on the player's baseline
-/// by a clear margin - the recap reports progress, so a flat or worse distance
-/// simply carries no comparison. Putt counts carry none either way: how much
-/// you practised a distance is a choice, not a result.
+/// [hitPctDelta] is only set when the period moved clearly away from the
+/// player's baseline, up or down. Putt counts carry no comparison: how much you
+/// practised a distance is a choice, not a result.
 class RecapRow {
   const RecapRow({
     required this.distance,
@@ -52,8 +64,12 @@ class RecapRow {
   /// Hit rate for the period, 0–100.
   final double hitPct;
 
-  /// Percentage points gained versus the baseline, when clearly up.
+  /// Percentage points versus the baseline, when clearly changed. Negative for
+  /// a drop.
   final double? hitPctDelta;
+
+  /// [hitPctDelta] when it is a gain - all the shared image carries.
+  double? get hitPctGain => (hitPctDelta ?? 0) > 0 ? hitPctDelta : null;
 }
 
 /// A period's putting summary, as shown in the recap popup and on its share
@@ -68,6 +84,7 @@ class Recap {
     required this.rows,
     this.puttsDelta,
     this.activityDelta,
+    this.comparison,
   });
 
   final RecapPeriod period;
@@ -87,6 +104,9 @@ class Recap {
 
   /// Extra [activity] versus the previous period, when up on it.
   final int? activityDelta;
+
+  /// What the [rows] are measured against. Null with nothing to compare with.
+  final RecapComparison? comparison;
 
   /// Distance breakdown, shortest first.
   final List<RecapRow> rows;

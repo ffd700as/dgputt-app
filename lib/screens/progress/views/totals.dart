@@ -211,9 +211,18 @@ class _TotalsCardState extends State<TotalsCard> {
       lineSeriesName = '$curMonthName%';
       compareLineSeriesName = 'last $monthlyCompareWindow months%';
     } else if (widget.level == 'day') {
-      // the day compared with the 3 months before its own combined
+      // the day compared with the 3 months before its own combined, or with
+      // earlier in its own month when those are empty
+      final date = totalsState.dateModel;
+      final day = DateTime(date.year, date.month, date.day);
       lineSeriesName = 'daily%';
-      compareLineSeriesName = 'last $monthlyCompareWindow months%';
+      compareLineSeriesName =
+          dayBaseline(
+            Provider.of<ProgressProvider>(context).totalUserData,
+            day,
+          ).isThisMonth
+          ? 'earlier in ${DateFormat.MMM().format(day)}%'
+          : 'last $monthlyCompareWindow months%';
     } else {
       // fallback for 'overall' or other
       lineSeriesName = '${widget.level}%';
