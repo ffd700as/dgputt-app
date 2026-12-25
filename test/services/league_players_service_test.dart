@@ -26,10 +26,9 @@ void main() {
         player('c', rating: 1500),
       ]);
       expect(order(ranked), ['b', 'c', 'a']);
-      expect(ranked.map((r) => r.position), [1, 2, 3]);
     });
 
-    test('players on the same rating share a position', () {
+    test('on the same rating, more matches comes first', () {
       final ranked = LeaguePlayersService.rank([
         player('a', rating: 1600),
         player('b', rating: 1500, matches: 3),
@@ -37,17 +36,15 @@ void main() {
         player('d', rating: 1400),
       ]);
       expect(order(ranked), ['a', 'c', 'b', 'd']);
-      expect(ranked.map((r) => r.position), [1, 2, 2, 4]);
     });
 
-    test('unrated players come last with no position', () {
+    test('unrated players come last', () {
       final ranked = LeaguePlayersService.rank([
         player('zed'),
         player('a', rating: 1300),
         player('bob'),
       ]);
       expect(order(ranked), ['a', 'bob', 'zed']);
-      expect(ranked.map((r) => r.position), [1, null, null]);
     });
 
     test('an empty list ranks to an empty list', () {
@@ -84,6 +81,26 @@ void main() {
         player('b', rating: 1700, matches: 21),
       ]);
       expect(ranked.map((r) => r.ratedMatches), [21, 7]);
+    });
+  });
+
+  group('PDGA number', () {
+    LeaguePlayerRating row([Object? pdga]) =>
+        LeaguePlayerRating.fromJson('u1', 'Ola', null, pdgaNumber: pdga);
+
+    test('keeps the number, stored as text or not', () {
+      expect(row('75412').pdgaNumber, '75412');
+      expect(row(75412).pdgaNumber, '75412');
+    });
+
+    test('is empty when nothing is set', () {
+      expect(row().pdgaNumber, '');
+      expect(row('').pdgaNumber, '');
+    });
+
+    test('only a number becomes a PDGA number', () {
+      expect(row('../search?x=1').pdgaNumber, '');
+      expect(row('none').pdgaNumber, '');
     });
   });
 

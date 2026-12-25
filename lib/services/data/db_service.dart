@@ -1,3 +1,4 @@
+import 'package:dgputt/utils/push_key.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/foundation.dart';
@@ -52,6 +53,24 @@ class DbService {
         .limitToLast(1)
         .once();
   }
+
+  /// Every round the user has saved.
+  Future<DataSnapshot> fetchUserRounds(String userId) =>
+      FirebaseDatabase.instance.ref('_dgputt2').child(userId).get();
+
+  /// The rounds the user has saved since [since], and possibly a few older
+  /// ones - callers filter on `dateTime`.
+  ///
+  /// Bounded by key rather than by `dateTime`, which has no index per user: a
+  /// push key starts with the time it was made. The extra day covers a device
+  /// clock that disagrees with the server's.
+  Future<DataSnapshot> fetchUserRoundsSince(String userId, DateTime since) =>
+      FirebaseDatabase.instance
+          .ref('_dgputt2')
+          .child(userId)
+          .orderByKey()
+          .startAt(pushKeyAt(since.subtract(const Duration(days: 1))))
+          .get();
 
   Future<DatabaseEvent> fetchJylyList() {
     return FirebaseDatabase.instance

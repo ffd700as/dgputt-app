@@ -19,7 +19,8 @@ import 'package:dgputt/services/league/event_pin_service.dart';
 class ActiveLeagueProvider extends ChangeNotifier {
   static const String standaloneSingleEventsLeagueId = '__single_events__';
 
-  final LeagueEventService _eventService = LeagueEventService();
+  // Late, so a league can be added up without a database behind it.
+  late final LeagueEventService _eventService = LeagueEventService();
 
   // Aktive liga-relaterte variabler
   LeagueInstance? activeLeague;
@@ -31,6 +32,11 @@ class ActiveLeagueProvider extends ChangeNotifier {
   /// not arrived yet, and the page does not flash "No events yet" on the way
   /// in.
   List<LeagueEvent>? eventSummaries;
+
+  /// The raw `matches` node of each event, by event id. Filled together with
+  /// the full events, which leave it out, so that adding up Cornhole and
+  /// bracket putts takes no further reads.
+  Map<String, Object?> eventMatches = const <String, Object?>{};
 
   /// Whether the last attempt to load them failed.
   ///
@@ -190,6 +196,11 @@ class ActiveLeagueProvider extends ChangeNotifier {
       // another league's rounds and scores to add up.
       if (_isStale(generation)) return;
       final Map<dynamic, dynamic> raw = snapshot.value as Map<dynamic, dynamic>;
+      eventMatches = <String, Object?>{
+        for (final MapEntry<dynamic, dynamic> entry in raw.entries)
+          if (entry.value case {'matches': final Object matches})
+            entry.key.toString(): matches,
+      };
       activeLeague!.events = <LeagueEvent>[
         for (final MapEntry<dynamic, dynamic> entry in raw.entries)
           if (entry.value is Map)
