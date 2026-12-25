@@ -21,16 +21,21 @@ import 'package:dgputt/utils/stations_round_label.dart';
 import 'package:provider/provider.dart';
 
 class MyStats extends StatefulWidget {
-  const MyStats({super.key});
+  const MyStats({super.key, this.rounds});
+
+  /// The player's stored rounds; the signed-in player's own by default.
+  final DatabaseReference? rounds;
 
   @override
   State<MyStats> createState() => _RoundsState();
 }
 
 class _RoundsState extends State<MyStats> {
-  DatabaseReference dbPersonalRef = FirebaseDatabase.instance.ref(
-    '_dgputt2/${FirebaseAuth.instance.currentUser!.uid}',
-  );
+  late final DatabaseReference dbPersonalRef =
+      widget.rounds ??
+      FirebaseDatabase.instance.ref(
+        '_dgputt2/${FirebaseAuth.instance.currentUser!.uid}',
+      );
 
   String? chosenFilter = 'all';
 
@@ -212,7 +217,16 @@ class _RoundsState extends State<MyStats> {
                                 value: value,
                                 child: Padding(
                                   padding: const EdgeInsets.all(8.0),
-                                  child: Text(_filterName(value, ownGames)),
+                                  child: ConstrainedBox(
+                                    constraints: const BoxConstraints(
+                                      maxWidth: 140,
+                                    ),
+                                    child: Text(
+                                      _filterName(value, ownGames),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
                                 ),
                               );
                             }).toList(),
@@ -503,20 +517,37 @@ class _RoundsState extends State<MyStats> {
                                                       ),
                                                       const HorizontalGap.tiny(),
                                                     ],
-                                                    AppText.body(
-                                                      own?.name ??
-                                                          convert.convertDbGameString(
-                                                            sortedRounds[index]['game'],
-                                                          ),
-                                                      fontWeight:
-                                                          FontWeight.bold,
-                                                    ),
-                                                    if (own == null)
+                                                    if (own != null)
+                                                      // As wide as the line under it.
+                                                      ConstrainedBox(
+                                                        constraints:
+                                                            const BoxConstraints(
+                                                              maxWidth: 156,
+                                                            ),
+                                                        child: AppText.body(
+                                                          own.name,
+                                                          fontWeight:
+                                                              FontWeight.bold,
+                                                          maxLines: 1,
+                                                          overflow: TextOverflow
+                                                              .ellipsis,
+                                                        ),
+                                                      )
+                                                    else ...[
+                                                      AppText.body(
+                                                        convert.convertDbGameString(
+                                                          sortedRounds[index]['game'],
+                                                        ),
+                                                        fontWeight:
+                                                            FontWeight.bold,
+                                                      ),
+
                                                       AppText.bodySmall(
                                                         convert.convertDstIndexToMeterFeet(
                                                           sortedRounds[index]['game'],
                                                         ),
                                                       ),
+                                                    ],
                                                   ],
                                                 ),
                                                 AppText.label(
@@ -531,7 +562,7 @@ class _RoundsState extends State<MyStats> {
                                                 if (stations != null &&
                                                     notes.isNotEmpty)
                                                   SizedBox(
-                                                    width: 200,
+                                                    width: 180,
                                                     child: AppText.label(
                                                       notes.join(' · '),
                                                       maxLines: 1,
