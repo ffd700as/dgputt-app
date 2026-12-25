@@ -14,19 +14,28 @@ import 'package:lottie/lottie.dart';
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/horizontal_gap.dart';
+import 'package:dgputt/models/custom_game.dart';
+import 'package:dgputt/providers/custom_games_provider.dart';
+import 'package:dgputt/utils/custom_game_round.dart';
 import 'package:dgputt/utils/stations_round_label.dart';
+import 'package:provider/provider.dart';
 
 class MyStats extends StatefulWidget {
-  const MyStats({super.key});
+  const MyStats({super.key, this.rounds});
+
+  /// The player's stored rounds; the signed-in player's own by default.
+  final DatabaseReference? rounds;
 
   @override
   State<MyStats> createState() => _RoundsState();
 }
 
 class _RoundsState extends State<MyStats> {
-  DatabaseReference dbPersonalRef = FirebaseDatabase.instance.ref(
-    '_dgputt2/${FirebaseAuth.instance.currentUser!.uid}',
-  );
+  late final DatabaseReference dbPersonalRef =
+      widget.rounds ??
+      FirebaseDatabase.instance.ref(
+        '_dgputt2/${FirebaseAuth.instance.currentUser!.uid}',
+      );
 
   String? chosenFilter = 'all';
 
@@ -49,6 +58,33 @@ class _RoundsState extends State<MyStats> {
     'streak',
     'stations',
   ];
+
+  /// Start of the filter values for the player's own games; the id follows.
+  static const String _ownGame = 'own:';
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final uid = FirebaseAuth.instance.currentUser?.uid;
+      if (mounted && uid != null) context.read<CustomGamesProvider>().load(uid);
+    });
+  }
+
+  bool _matchesFilter(Map round, String filter) {
+    final own = customGameOfRound(round, const []);
+    if (filter.startsWith(_ownGame)) return '$_ownGame${own?.id}' == filter;
+    if (own != null) return false;
+    return round['game'].contains(filter) ||
+        (filter == 'cornhole' && round['game'].contains('charlotte'));
+  }
+
+  String _filterName(String filter, List<CustomGame> ownGames) {
+    for (final game in ownGames) {
+      if (filter == '$_ownGame${game.id}') return game.name;
+    }
+    return ConvertServices().convertDbGameString(filter);
+  }
 
   bool isDeleting = false;
   bool deleteSuccess = false;
@@ -102,6 +138,7 @@ class _RoundsState extends State<MyStats> {
   @override
   Widget build(BuildContext context) {
     ConvertServices convert = ConvertServices();
+    final ownGames = context.watch<CustomGamesProvider>().games;
     return isDeleting
         ? Scaffold(
             appBar: AppBar(
@@ -171,16 +208,24 @@ class _RoundsState extends State<MyStats> {
                           });
                         },
                         items:
-                            List<String>.generate(
-                              gameData.length,
-                              (index) => gameData[index],
-                            ).map<DropdownMenuItem<String>>((String value) {
+                            [
+                              ...gameData,
+                              for (final game in ownGames)
+                                '$_ownGame${game.id}',
+                            ].map<DropdownMenuItem<String>>((String value) {
                               return DropdownMenuItem<String>(
                                 value: value,
                                 child: Padding(
                                   padding: const EdgeInsets.all(8.0),
-                                  child: Text(
-                                    convert.convertDbGameString(value),
+                                  child: ConstrainedBox(
+                                    constraints: const BoxConstraints(
+                                      maxWidth: 140,
+                                    ),
+                                    child: Text(
+                                      _filterName(value, ownGames),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
                                   ),
                                 ),
                               );
@@ -202,22 +247,17 @@ class _RoundsState extends State<MyStats> {
                   }
                   if (chosenFilter != 'all') {
                     if (data.values.any(
-                          (element) =>
-                              element['game'].contains(chosenFilter) ||
-                              (chosenFilter == 'cornhole' &&
-                                  element['game'].contains('charlotte')),
+                          (element) => _matchesFilter(element, chosenFilter!),
                         ) ==
                         false) {
                       return Center(
                         child: Text(
-                          'No ${convert.convertDbGameString(chosenFilter!)} rounds...',
+                          'No ${_filterName(chosenFilter!, ownGames)} rounds...',
                         ),
                       );
                     }
                     data.forEach((index, data) {
-                      if (data['game'].contains(chosenFilter) ||
-                          (chosenFilter == 'cornhole' &&
-                              data['game'].contains('charlotte'))) {
+                      if (_matchesFilter(data, chosenFilter!)) {
                         item.add({'user': index, ...data});
                       }
                     });
@@ -282,7 +322,8 @@ class _RoundsState extends State<MyStats> {
                           ? Row(
                               children: [
                                 chosenFilter == 'stormputt' ||
-                                        chosenFilter == 'jyly'
+                                        chosenFilter == 'jyly' ||
+                                        chosenFilter!.startsWith(_ownGame)
                                     ? SmallProgressCard(
                                         color: context.appColors.surface,
                                         flex: 1,
@@ -321,7 +362,8 @@ class _RoundsState extends State<MyStats> {
                                       : chosenFilter == 'survival'
                                       ? (totalScore / totalRounds)
                                             .toStringAsFixed(0)
-                                      : chosenFilter == 'madslien'
+                                      : chosenFilter == 'madslien' ||
+                                            chosenFilter!.startsWith(_ownGame)
                                       ? (totalScore / totalRounds)
                                             .toStringAsFixed(0)
                                       : '-',
@@ -337,6 +379,19 @@ class _RoundsState extends State<MyStats> {
                             final stations = stationsRoundLabel(
                               sortedRounds[index],
                             );
+                            final own = customGameOfRound(
+                              sortedRounds[index],
+                              ownGames,
+                            );
+                            final notes = [
+                              if (own == null &&
+                                  stations != null &&
+                                  stations.format.isNotEmpty)
+                                stations.format,
+                              if (!countsInTotals(sortedRounds[index]))
+                                'Not in totals',
+                              ...?sortedRounds[index]['tags'],
+                            ];
                             return Container(
                               margin: const EdgeInsets.symmetric(
                                 horizontal: 2,
@@ -432,8 +487,9 @@ class _RoundsState extends State<MyStats> {
                                             Container(
                                               width: 10,
                                               decoration: BoxDecoration(
-                                                color: context.gameColors
-                                                    .colorForKey(
+                                                color:
+                                                    own?.color.of(context) ??
+                                                    context.gameColors.colorForKey(
                                                       sortedRounds[index]['game'],
                                                     ),
                                                 borderRadius:
@@ -455,18 +511,47 @@ class _RoundsState extends State<MyStats> {
                                               children: [
                                                 Row(
                                                   children: [
-                                                    AppText.body(
-                                                      convert.convertDbGameString(
-                                                        sortedRounds[index]['game'],
+                                                    if (own != null) ...[
+                                                      Icon(
+                                                        own.icon.data,
+                                                        color: own.color.of(
+                                                          context,
+                                                        ),
+                                                        size: 18,
                                                       ),
-                                                      fontWeight:
-                                                          FontWeight.bold,
-                                                    ),
-                                                    AppText.bodySmall(
-                                                      convert.convertDstIndexToMeterFeet(
-                                                        sortedRounds[index]['game'],
+                                                      const HorizontalGap.tiny(),
+                                                    ],
+                                                    if (own != null)
+                                                      // As wide as the line under it.
+                                                      ConstrainedBox(
+                                                        constraints:
+                                                            const BoxConstraints(
+                                                              maxWidth: 156,
+                                                            ),
+                                                        child: AppText.body(
+                                                          own.name,
+                                                          fontWeight:
+                                                              FontWeight.bold,
+                                                          maxLines: 1,
+                                                          overflow: TextOverflow
+                                                              .ellipsis,
+                                                        ),
+                                                      )
+                                                    else ...[
+                                                      AppText.body(
+                                                        convert.convertDbGameString(
+                                                          sortedRounds[index]['game'],
+                                                        ),
+                                                        fontWeight:
+                                                            FontWeight.bold,
                                                       ),
-                                                    ),
+
+                                                      AppText.bodySmall(
+                                                        convert.convertDstIndexToMeterFeet(
+                                                          sortedRounds[index]['game'],
+                                                        ),
+                                                      ),
+                                                    ],
                                                   ],
                                                 ),
                                                 AppText.label(
@@ -478,24 +563,20 @@ class _RoundsState extends State<MyStats> {
                                                     ),
                                                   ),
                                                 ),
-                                                if (stations != null)
+                                                if (stations != null &&
+                                                    notes.isNotEmpty)
                                                   SizedBox(
-                                                    width: 200,
+                                                    width: 180,
                                                     child: AppText.label(
-                                                      [
-                                                        if (stations
-                                                            .format
-                                                            .isNotEmpty)
-                                                          stations.format,
-                                                        ...?sortedRounds[index]['tags'],
-                                                      ].join(' · '),
+                                                      notes.join(' · '),
                                                       maxLines: 1,
                                                       overflow:
                                                           TextOverflow.ellipsis,
                                                     ),
                                                   )
-                                                else if (sortedRounds[index]['tags'] !=
-                                                    null)
+                                                else if (stations == null &&
+                                                    sortedRounds[index]['tags'] !=
+                                                        null)
                                                   AppText.label(
                                                     '${sortedRounds[index]['tags'].reduce((value, element) => '$value, $element')}',
                                                   ),

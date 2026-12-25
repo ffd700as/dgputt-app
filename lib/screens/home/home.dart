@@ -1,3 +1,4 @@
+import 'package:dgputt/models/practice_home.dart';
 import 'package:dgputt/screens/compete/compete_home.dart';
 import 'package:dgputt/screens/more/more_view.dart';
 import 'package:dgputt/screens/progress/progress_root.dart';
@@ -23,11 +24,27 @@ class Home extends StatefulWidget {
 class _HomeState extends State<Home> {
   late int btmNavBarIndex;
 
+  /// Which tab Compete opens on.
+  int _competeTab = CompeteHome.leaguesTab;
+
   void changeBtmNavBarIndex(int index) {
     setState(() {
       btmNavBarIndex = index;
+      _competeTab = CompeteHome.leaguesTab;
     });
   }
+
+  /// Opens the tab [shortcut] on the practice page belongs to.
+  void _openShortcut(HomeShortcut shortcut) => setState(() {
+    btmNavBarIndex = switch (shortcut) {
+      HomeShortcut.c1 || HomeShortcut.week => 0,
+      HomeShortcut.nextEvent || HomeShortcut.challenges => 1,
+      HomeShortcut.round => 3,
+    };
+    _competeTab = shortcut == HomeShortcut.challenges
+        ? CompeteHome.matchesTab
+        : CompeteHome.leaguesTab;
+  });
 
   @override
   void initState() {
@@ -54,8 +71,8 @@ class _HomeState extends State<Home> {
   Widget build(BuildContext context) {
     List<Widget> selectedView = <Widget>[
       const ProgressRoot(),
-      const CompeteHome(),
-      const PuttView(),
+      CompeteHome(initialTab: _competeTab),
+      PuttView(onShortcut: _openShortcut),
       const RoundRoot(),
       const MoreView(),
     ];

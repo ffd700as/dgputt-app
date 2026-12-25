@@ -1,0 +1,264 @@
+import 'dart:math' as math;
+
+import 'package:dgputt/models/format_config.dart';
+import 'package:dgputt/models/round.dart';
+import 'package:dgputt/screens/league/views/event/views/register_score/components/first_last_putts.dart';
+import 'package:dgputt/services/league/stations/stations_stats_round.dart';
+
+/// One player's round of a Stations format, played alone.
+///
+/// Holds what was entered and the clock. Every rule (who is out, which
+/// station is next, what counts) comes from [FormatConfig], so a game plays
+/// the same here as in an event.
+class CustomGameSession {
+  CustomGameSession(this.config, {int Function()? now})
+    : _now = now ?? (() => DateTime.now().millisecondsSinceEpoch);
+
+  final FormatConfig config;
+  final int Function() _now;
+
+  final List<int> _hits = [];
+  final List<int> _putts = [];
+  final List<int> _masks = [];
+
+  /// Each station's share of the clock. Can be longer than [played]: with
+  /// the clock stopped, a station taken back keeps the time it had.
+  final List<int> _times = [];
+  int _bankedMs = 0;
+  int? _startedAt;
+
+  List<int> get hits => List.unmodifiable(_hits);
+  List<int> get putts => List.unmodifiable(_putts);
+
+  /// Stations (or attempts) entered so far.
+  int get played => _hits.length;
+  int get made => _hits.fold(0, (a, b) => a + b);
+  int get taken => _putts.fold(0, (a, b) => a + b);
+  int get missed => taken - made;
+
+  /// Nothing entered and no clock running, so nothing is lost by leaving.
+  bool get isFresh => played == 0 && clockMs == 0 && !running;
+
+  /// Where the player stands when stations repeat; null when every station is
+  /// played once.
+  TargetProgress? get progress => config.isCyclingRound
+      ? config.targetProgress(
+          _hits,
+          _putts,
+          madeMasks: _masks,
+          endAt: config.timeLimitEndAt(_times, clockMs),
+        )
+      : null;
+
+  bool get finished => progress?.complete ?? played >= config.stations.length;
+
+  int get points =>
+      progress?.points ?? config.roundPoints(_hits, madeMasks: _masks);
+
+  /// Station (0-based) to putt from now, or the last one played when the
+  /// round is over.
+  int get stationIndex => config.ownStationAt(_hits, _putts, _sequence);
+
+  /// The station to putt from now, with its distance for this lap.
+  StationDef get station => config.perPlayerStation
+      ? config.stations[stationIndex]
+      : config.stationAtSequence(_sequence);
+
+  int get _sequence => finished && played > 0 ? played - 1 : played;
+
+  /// Lap being played, from 1.
+  int get lap => config.lapForSequence(_sequence);
+
+  /// First sequence of the current lap.
+  int get lapStart => (lap - 1) * config.stations.length;
+
+  /// Putts to take now.
+  int get puttsNow {
+    if (config.isExactTarget) {
+      final walk = config.exactWalk([
+        (hits: _hits, putts: _putts, masks: _masks),
+      ]);
+      return walk.nextPutts;
+    }
+    if (config.isLosePutts) return livesLeft;
+    return station.putts;
+  }
+
+  /// Survival: lives left.
+  int get livesLeft => math.max(0, config.lives - (progress?.misses ?? 0));
+
+  /// Lives [hits] of [puttsNow] would cost.
+  int livesLost(int hits) => math.min(livesLeft, puttsNow - hits);
+
+  /// The first and last putt decide points here, so the player marks them.
+  StationPointsRules? get puttOrderRules {
+    if (config.onePointPerHit || config.isTimeLimit) return null;
+    final rules = station.points;
+    return rules.needsPuttOrder && puttsNow > 1 ? rules : null;
+  }
+
+  /// Why [hits] can't go with the marked putts, or null when it can.
+  String? problemWith(int hits, FirstLastPutts marked) {
+    final rules = puttOrderRules;
+    return rules == null
+        ? null
+        : marked.problem(
+            askFirst: rules.firstBonus.enabled,
+            askLast: rules.lastBonus.enabled,
+            hits: hits,
+            putts: puttsNow,
+          );
+  }
+
+  /// Enters [hits] of [puttsNow].
+  void enter(
+    int hits, {
+    FirstLastPutts marked = const FirstLastPutts(first: false, last: false),
+  }) {
+    final putts = puttsNow;
+    _add(
+      hits: hits,
+      putts: putts,
+      mask: marked.toMask(hits: hits, putts: putts),
+    );
+  }
+
+  /// Survival where the putts are made in the end: enters [misses] on the
+  /// way. When they cost the last life, [made] is how many went in first.
+  void enterMisses(int misses, {int made = 0}) {
+    final out = misses >= livesLeft;
+    final hits = out ? made : station.putts;
+    _add(hits: hits, putts: hits + math.min(misses, livesLeft), mask: 0);
+  }
+
+  void _add({required int hits, required int putts, required int mask}) {
+    if (finished) return;
+    if (config.isTimed) _bankStation();
+    _hits.add(hits);
+    _putts.add(putts);
+    _masks.add(mask);
+  }
+
+  /// Takes back the last thing done: a clock started for this station, or
+  /// else the station before.
+  void undo() {
+    if (config.isTimed && _clockIsForThisStation) {
+      _bankedMs = 0;
+      _startedAt = null;
+      return;
+    }
+    if (played == 0) return;
+    _hits.removeLast();
+    _putts.removeLast();
+    _masks.removeLast();
+    if (!config.isTimed) return;
+    if (config.isContinuousTime) {
+      if (running) _dropLeftoverTimes();
+    } else {
+      // The station has its time; only the hits are entered again.
+      _bankedMs = _times.removeLast();
+    }
+  }
+
+  bool get _clockIsForThisStation =>
+      (running || _bankedMs > 0) && (!config.isContinuousTime || played == 0);
+
+  // --- Clock -----------------------------------------------------------------
+
+  bool get running => _startedAt != null;
+
+  /// What the clock shows: the whole round on one clock, else this station.
+  int get clockMs {
+    final started = _startedAt;
+    final int ms = started == null
+        ? _bankedMs
+        : _bankedMs + math.max(0, _now() - started);
+    return config.isTimeLimit ? math.min(ms, config.timeLimitMs) : ms;
+  }
+
+  /// Time putted so far, without penalties.
+  int get timeMs => config.isContinuousTime
+      ? clockMs
+      : _times.fold(0, (a, b) => a + b) + clockMs;
+
+  /// The result of a timed round: [timeMs] plus the penalty for misses.
+  int get resultMs => config.adjustedTimeMs(timeMs, missed);
+
+  int get penaltySeconds => missed * config.effectiveMissPenaltySeconds;
+
+  /// Time each played station took.
+  int? timeAt(int sequence) =>
+      sequence < played && sequence < _times.length ? _times[sequence] : null;
+
+  bool get timeIsUp => config.isTimeLimit && clockMs >= config.timeLimitMs;
+
+  /// The clock has to be started before anything is entered.
+  bool get needsStart =>
+      config.isTimed && !finished && !running && clockMs == 0;
+
+  /// The clock has to be stopped before the hits are entered: at every
+  /// station when each has its own clock, else at the last one.
+  bool get needsStop =>
+      running &&
+      !config.isTimeLimit &&
+      (!config.isContinuousTime || played == config.stations.length - 1);
+
+  /// One clock can be paused between stations.
+  bool get canPause => config.isContinuousTime && !finished && !timeIsUp;
+
+  /// Paused between stations. A station being entered again after the clock
+  /// was stopped isn't: it already has its time.
+  bool get paused =>
+      canPause &&
+      !running &&
+      clockMs > 0 &&
+      _times.length <= played &&
+      (config.isTimeLimit || played < config.stations.length - 1);
+
+  void startClock() {
+    if (running || finished || timeIsUp) return;
+    _dropLeftoverTimes();
+    _startedAt = _now();
+  }
+
+  /// Stops or pauses the clock, keeping the time so far.
+  void stopClock() {
+    _bankedMs = clockMs;
+    _startedAt = null;
+  }
+
+  void _dropLeftoverTimes() {
+    if (_times.length > played) _times.removeRange(played, _times.length);
+  }
+
+  void _bankStation() {
+    if (!config.isContinuousTime) {
+      stopClock();
+      _times.add(_bankedMs);
+      _bankedMs = 0;
+      return;
+    }
+    if (_times.length > played) return;
+    final before = _times.fold(0, (a, b) => a + b);
+    _times.add(math.max(0, clockMs - before));
+  }
+
+  // --- Result ----------------------------------------------------------------
+
+  /// The round as the statistics store it.
+  StationsStatsRound? get statsRound => StationsStatsRound.from(
+    cfg: config,
+    round: Round(
+      hitsPerSequence: _hits,
+      puttsPerSequence: _putts,
+      madePerSequence:
+          !config.onePointPerHit &&
+              config.stations.any((s) => s.points.needsPuttOrder)
+          ? List<int>.of(_masks)
+          : null,
+    ),
+    roundIndex: 0,
+    progress: progress,
+    timeMs: config.isTimeRound || config.isScoreTiesOnTime ? timeMs : null,
+  );
+}

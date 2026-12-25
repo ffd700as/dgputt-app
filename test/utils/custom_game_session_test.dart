@@ -1,0 +1,334 @@
+import 'package:dgputt/models/format_config.dart';
+import 'package:dgputt/screens/league/views/event/views/register_score/components/first_last_putts.dart';
+import 'package:dgputt/utils/custom_game_session.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  int now = 0;
+  setUp(() => now = 1000);
+
+  StationDef st(
+    int i, {
+    int putts = 5,
+    int weight = 1,
+    StationPointsRules points = const StationPointsRules(),
+  }) => StationDef(
+    key: 'S$i',
+    distanceIndex: i,
+    putts: putts,
+    weight: weight,
+    points: points,
+  );
+
+  final FormatConfig base = FormatConfig.starter(name: 'Mine')
+      .copyWith(saveToStats: true, stations: [st(1), st(2)]);
+
+  CustomGameSession play(FormatConfig cfg) {
+    expect(cfg.validate(), isNull);
+    return CustomGameSession(cfg, now: () => now);
+  }
+
+  group('score', () {
+    test('every station once', () {
+      final s = play(base)
+        ..enter(3)
+        ..enter(5);
+      expect(s.finished, isTrue);
+      expect(s.points, 8);
+      expect(s.statsRound!.score, 8);
+      expect(s.statsRound!.incomplete, isFalse);
+    });
+
+    test('escalating points and bonuses count as in stations', () {
+      final s = play(
+        base.copyWith(
+          stations: [
+            st(
+              1,
+              points: const StationPointsRules(
+                scoring: StationScoring.escalating,
+              ),
+            ),
+            st(
+              2,
+              points: const StationPointsRules(
+                firstBonus: StationBonus(enabled: true, points: 2),
+                allBonus: StationBonus(enabled: true, points: 5),
+              ),
+            ),
+          ],
+        ),
+      );
+      expect(s.puttOrderRules, isNull);
+      s.enter(4);
+      expect(s.points, 10);
+      expect(s.puttOrderRules, isNotNull);
+      const first = FirstLastPutts(first: true, last: false);
+      expect(s.problemWith(0, first), isNotNull);
+      s.enter(3, marked: first);
+      expect(s.points, 15);
+      expect(s.statsRound!.details['madePerSequence'], isNotNull);
+      s
+        ..undo()
+        ..enter(5);
+      expect(s.points, 10 + 5 + 2 + 5);
+    });
+
+    test('by makes picks the next station', () {
+      final s = play(
+        base.copyWith(
+          stationOrder: StationOrder.byMakes,
+          byMakesAttempts: 5,
+          stations: [for (int i = 0; i < 3; i++) st(i, putts: 2)],
+        ),
+      );
+      expect(s.stationIndex, 2);
+      s.enter(0);
+      expect(s.stationIndex, 0);
+      s.enter(1);
+      expect(s.stationIndex, 1);
+      for (int i = 0; i < 3; i++) {
+        s.enter(2);
+      }
+      expect(s.finished, isTrue);
+    });
+  });
+
+  group('target score', () {
+    final target = base.copyWith(
+      roundEnd: RoundEnd.targetScore,
+      targetScore: 12,
+      maxLaps: 2,
+    );
+
+    test('repeats the stations until the target', () {
+      final s = play(target)
+        ..enter(5)
+        ..enter(4);
+      expect(s.finished, isFalse);
+      expect(s.lap, 2);
+      s.enter(3);
+      expect(s.finished, isTrue);
+      expect(s.statsRound!.score, 3);
+      expect(s.statsRound!.incomplete, isFalse);
+    });
+
+    test('out of laps is not a result', () {
+      final s = play(target);
+      for (int i = 0; i < 4; i++) {
+        s.enter(1);
+      }
+      expect(s.finished, isTrue);
+      expect(s.statsRound!.incomplete, isTrue);
+    });
+
+    test('exact: fewer putts near the target, too many scores nothing', () {
+      final s = play(
+        target.copyWith(targetExact: true, stations: [st(1), st(2, weight: 2)]),
+      )..enter(5);
+      expect(s.puttsNow, 4);
+      s.enter(4);
+      expect(s.points, 5);
+      s.enter(5);
+      expect(s.points, 10);
+      expect(s.puttsNow, 1);
+      s.enter(1);
+      expect(s.points, 12);
+      expect(s.finished, isTrue);
+    });
+  });
+
+  group('survival', () {
+    final survival = base.copyWith(
+      roundEnd: RoundEnd.survival,
+      survivalLivesStyle: SurvivalLivesStyle.count,
+      survivalLives: 3,
+      survivalPutting: SurvivalPutting.fixedPutts,
+      stations: [st(1, putts: 3)],
+      maxLaps: FormatConfig.unlimitedLaps,
+    );
+
+    test('every miss costs a life', () {
+      final s = play(survival)..enter(2);
+      expect(s.livesLeft, 2);
+      expect(s.livesLost(0), 2);
+      s.enter(1);
+      expect(s.finished, isTrue);
+      expect(s.statsRound!.score, 2);
+      expect(s.statsRound!.incomplete, isFalse);
+      s.undo();
+      expect(s.livesLeft, 2);
+    });
+
+    test('make them all: misses on the way are entered', () {
+      final s = play(
+        survival.copyWith(survivalPutting: SurvivalPutting.makeAll),
+      )..enterMisses(2);
+      expect(s.livesLeft, 1);
+      expect(s.putts, [5]);
+      s.enterMisses(1, made: 2);
+      expect(s.finished, isTrue);
+      expect(s.made, 5);
+      expect(s.missed, 3);
+    });
+
+    test('lose missed putts: one putt per life left', () {
+      final s = play(
+        survival.copyWith(survivalPutting: SurvivalPutting.losePutts),
+      );
+      expect(s.puttsNow, 3);
+      s.enter(2);
+      expect(s.puttsNow, 2);
+      s.enter(0);
+      expect(s.finished, isTrue);
+    });
+
+    test('increasing distance steps out every time', () {
+      final s = play(survival.copyWith(survivalIncreasing: true))..enter(3);
+      expect(s.station.distanceIndex, 2);
+      s.enter(3);
+      expect(s.station.distanceIndex, 3);
+    });
+
+    test('getting through the last lap finishes', () {
+      final s = play(survival.copyWith(maxLaps: 1))..enter(3);
+      expect(s.finished, isTrue);
+      expect(s.statsRound!.incomplete, isFalse);
+    });
+  });
+
+  group('time', () {
+    final time = base.copyWith(
+      roundEnd: RoundEnd.time,
+      timeMode: TimeMode.perStation,
+      missPenaltySeconds: 5,
+    );
+
+    test('a clock per station, plus a penalty per miss', () {
+      final s = play(time);
+      expect(s.needsStart, isTrue);
+      s.startClock();
+      expect(s.needsStop, isTrue);
+      now += 10000;
+      s.stopClock();
+      now += 60000;
+      s.enter(4);
+      expect(s.needsStart, isTrue);
+      expect(s.timeAt(0), 10000);
+      s.startClock();
+      now += 20000;
+      s
+        ..stopClock()
+        ..enter(5);
+      expect(s.finished, isTrue);
+      expect(s.timeMs, 30000);
+      expect(s.statsRound!.score, 35);
+    });
+
+    test('taking a station back keeps its time', () {
+      final s = play(time)..startClock();
+      now += 10000;
+      s
+        ..stopClock()
+        ..enter(4)
+        ..undo();
+      expect(s.needsStart, isFalse);
+      s.enter(5);
+      expect(s.timeAt(0), 10000);
+    });
+
+    test('taking back a started clock starts the station again', () {
+      final s = play(time)..startClock();
+      now += 10000;
+      s.undo();
+      expect(s.needsStart, isTrue);
+      expect(s.isFresh, isTrue);
+    });
+
+    test('one clock runs until the last station', () {
+      final s = play(time.copyWith(timeMode: TimeMode.continuous))
+        ..startClock();
+      now += 10000;
+      expect(s.needsStop, isFalse);
+      s.enter(5);
+      now += 5000;
+      expect(s.needsStop, isTrue);
+      s.stopClock();
+      now += 9000;
+      s.enter(5);
+      expect(s.timeMs, 15000);
+      s
+        ..undo()
+        ..undo()
+        ..enter(4)
+        ..enter(5);
+      expect(s.timeMs, 15000);
+      expect([s.timeAt(0), s.timeAt(1)], [10000, 5000]);
+      expect(s.resultMs, 20000);
+    });
+  });
+
+  group('time limit', () {
+    final limit = base.copyWith(
+      roundEnd: RoundEnd.allStations,
+      timeLimitSeconds: 60,
+    );
+
+    test('the station putted at the buzzer counts, nothing after it', () {
+      final s = play(limit)..startClock();
+      for (int i = 0; i < 2; i++) {
+        now += 25000;
+        s.enter(3);
+      }
+      expect(s.lap, 2);
+      now += 25000;
+      expect(s.timeIsUp, isTrue);
+      s.stopClock();
+      expect(s.finished, isFalse);
+      s.enter(2);
+      expect(s.finished, isTrue);
+      expect(s.points, 8);
+      expect(s.statsRound!.score, 8);
+      // Corrected after the buzzer, all three stations still count.
+      s
+        ..undo()
+        ..undo()
+        ..enter(5);
+      expect(s.finished, isFalse);
+      s.enter(5);
+      expect(s.finished, isTrue);
+      expect(s.points, 13);
+    });
+  });
+
+  group('gauntlet', () {
+    final gauntlet = base.copyWith(
+      roundEnd: RoundEnd.gauntlet,
+      gauntletRoute: GauntletRoute.oneWay,
+      gauntletAfterMiss: GauntletMiss.backOne,
+      stations: [for (int i = 0; i < 3; i++) st(i, putts: 2)],
+    );
+
+    test('clear a station to move on, miss and go back', () {
+      final s = play(gauntlet)..enter(2);
+      expect(s.stationIndex, 1);
+      s.enter(0);
+      expect(s.stationIndex, 0);
+      for (int i = 0; i < 3; i++) {
+        s.enter(2);
+      }
+      expect(s.finished, isTrue);
+      expect(s.statsRound!.score, 10);
+      expect(s.statsRound!.incomplete, isFalse);
+    });
+
+    test('out of attempts is not a result', () {
+      final s = play(gauntlet.copyWith(gauntletMaxAttempts: 10));
+      while (!s.finished) {
+        s.enter(1);
+      }
+      expect(s.played, 10);
+      expect(s.statsRound!.incomplete, isTrue);
+    });
+  });
+}

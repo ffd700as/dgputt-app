@@ -1,0 +1,99 @@
+import 'package:dgputt/models/custom_game.dart';
+import 'package:dgputt/models/format_config.dart';
+import 'package:dgputt/services/league/stations/format_config_service.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  CustomGame withStations(CustomGame game, List<StationDef> stations) =>
+      game.copyWith(config: game.config.copyWith(stations: stations));
+
+  final CustomGame ladder = withStations(
+    CustomGame.draft().withName('Garage ladder'),
+    [
+      for (int i = 1; i <= 3; i++)
+        StationDef(key: 'S$i', distanceIndex: i, putts: 5),
+    ],
+  );
+
+  test('a new game only needs a name', () {
+    expect(
+      CustomGame.isPlayable(CustomGame.draft().withName('A').config),
+      true,
+    );
+  });
+
+  test('the score is the hits only when every hit is one point', () {
+    expect(ladder.scoreIsHits, true);
+    final weighted = withStations(ladder, [
+      const StationDef(key: 'S1', distanceIndex: 1, putts: 5, weight: 2),
+    ]);
+    expect(weighted.scoreIsHits, false);
+    final target = ladder.copyWith(
+      config: ladder.config.copyWith(roundEnd: RoundEnd.targetScore),
+    );
+    expect(target.scoreIsHits, false);
+  });
+
+  test('a target out of reach has to be changed', () {
+    // 3 stations of 5 putts, 3 laps: 45 points at most.
+    CustomGame target(int score) => ladder.copyWith(
+      config: ladder.config.copyWith(
+        roundEnd: RoundEnd.targetScore,
+        targetScore: score,
+        maxLaps: 3,
+      ),
+    );
+    expect(target(45).problem, isNull);
+    expect(target(46).problem, contains('at most 45 points'));
+  });
+
+  test('survives being stored', () {
+    final stored = formatConfigToFlatDoc(
+      name: ladder.name,
+      config: ladder.config,
+    );
+    final read = formatConfigFromFlatDoc({
+      ...stored,
+      'stations': [
+        for (final s in stored['stations'] as List)
+          Map<String, dynamic>.from(s as Map),
+      ],
+      'practiceGame': true,
+    });
+    expect(CustomGame.isPlayable(read), true);
+    expect(read.name, 'Garage ladder');
+    expect(read.stations.map((s) => s.distanceIndex), [1, 2, 3]);
+  });
+
+  test('every way to play can be played alone', () {
+    for (final end in RoundEnd.values) {
+      expect(
+        CustomGame.isPlayable(ladder.config.copyWith(roundEnd: end)),
+        true,
+        reason: end.name,
+      );
+    }
+  });
+
+  test('leaves out formats that cannot be played or saved', () {
+    final cfg = ladder.config;
+    expect(CustomGame.isPlayable(cfg.copyWith(saveToStats: false)), false);
+    expect(
+      CustomGame.isPlayable(
+        withStations(ladder, [
+          const StationDef(key: 'S1', distanceIndex: -1, putts: 2),
+        ]).config,
+      ),
+      false,
+    );
+    expect(
+      CustomGame.isPlayable(
+        cfg.copyWith(
+          roundEnd: RoundEnd.survival,
+          survivalPutting: SurvivalPutting.losePutts,
+        ),
+      ),
+      false,
+    );
+  });
+}

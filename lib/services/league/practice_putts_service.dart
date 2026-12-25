@@ -2,6 +2,7 @@ import 'package:dgputt/models/league_models.dart';
 import 'package:dgputt/models/season_mode.dart';
 import 'package:dgputt/services/league/league_stats_totals_service.dart';
 import 'package:dgputt/services/league/season_service.dart';
+import 'package:dgputt/utils/custom_game_round.dart';
 
 /// One round the player saved outside leagues and events.
 class PracticeRound {
@@ -31,6 +32,7 @@ class PracticePuttsService {
     final List<PracticeRound> out = [];
     for (final Object? round in node.values) {
       if (round is! Map || round['isDeleted'] == true) continue;
+      if (!countsInTotals(round)) continue;
       final Object? tags = round['tags'];
       final Iterable<Object?> tagList = switch (tags) {
         final List<Object?> list => list,

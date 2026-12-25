@@ -91,6 +91,7 @@ class ShareCardData {
     this.highlight,
     this.iconAsset,
     this.iconData,
+    this.color,
     this.stat,
     this.secondaryStat,
     this.flag,
@@ -99,6 +100,10 @@ class ShareCardData {
   /// Game identifier used to resolve the accent colour + icon
   /// (see [GameIdentity]). E.g. `stormputt`, `jyly`, `cornhole`.
   final String gameKey;
+
+  /// Overrides the accent colour [gameKey] resolves to, for a game the player
+  /// made.
+  final Color? color;
 
   /// Drill/game display name. Rendered uppercase in the game's accent colour.
   final String title;
