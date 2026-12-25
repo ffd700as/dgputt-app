@@ -1,9 +1,11 @@
 import 'package:dgputt/components/game_listtile.dart';
+import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/models/custom_game.dart';
 import 'package:dgputt/models/practice_home.dart';
 import 'package:dgputt/providers/custom_games_provider.dart';
 import 'package:dgputt/providers/home_screen_provider.dart';
 import 'package:dgputt/providers/practice_home_provider.dart';
+import 'package:dgputt/screens/compete/matches/widgets/match_setup_widgets.dart';
 import 'package:dgputt/screens/putt/components/practice_home_view.dart';
 import 'package:dgputt/screens/putt/components/shortcut_card.dart';
 import 'package:dgputt/services/custom_game/custom_game_service.dart';
@@ -193,6 +195,49 @@ void main() {
     await tester.pumpAndSettle();
     expect(service.remote!.games, ['streak', 'jyly', 'twenty', 'fifty']);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('All games can be filtered on win condition', (tester) async {
+    await pump(tester, home: chosen([]));
+    await tester.tap(find.text('All games'));
+    await tester.pumpAndSettle();
+
+    Future<void> expectGames(String condition, List<String> games) async {
+      final chip = find.widgetWithText(MatchChoiceChip, condition);
+      await tester.ensureVisible(chip);
+      await tester.pumpAndSettle();
+      await tester.tap(chip);
+      await tester.pumpAndSettle();
+      final shown = [
+        for (final tile in tester.widgetList<ListTile>(
+          find.descendant(
+            of: find.byType(BottomSheet),
+            matching: find.byType(ListTile),
+          ),
+        ))
+          (tile.title! as AppText).text,
+      ];
+      expect(shown, games, reason: condition);
+    }
+
+    await expectGames('Score', [
+      'garage ladder',
+      'stormputt',
+      'twenty',
+      'fifty',
+      'jyly',
+      'frøysa',
+      'shuffle',
+      'aim',
+    ]);
+    await expectGames('Target score', ['hundred', 'cornhole']);
+    await expectGames('Survival', ['survival', 'streak']);
+    await expectGames('Gauntlet', ['runsjø']);
+    await expectGames('Time', []);
+    expect(find.textContaining('No games with this'), findsOneWidget);
+    await tester.tap(find.widgetWithText(MatchChoiceChip, 'All'));
+    await tester.pumpAndSettle();
+    expect(find.text('garage ladder'), findsOneWidget);
   });
 
   testWidgets('no more than four shortcuts', (tester) async {

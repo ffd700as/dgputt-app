@@ -1,4 +1,5 @@
 import 'package:dgputt/models/custom_game.dart';
+import 'package:dgputt/models/format_config.dart';
 import 'package:dgputt/models/game.dart';
 import 'package:dgputt/models/station_variant.dart';
 import 'package:flutter/foundation.dart';
@@ -88,6 +89,7 @@ class PracticeGame {
     : id = game.dbString,
       tile = game,
       own = null,
+      winCondition = _winConditionOf(gameTypeFromKey(game.dbString)),
       locked = !fullAccess && !game.free;
 
   PracticeGame.own(CustomGame game, {required bool fullAccess})
@@ -108,6 +110,7 @@ class PracticeGame {
         free: false,
       ),
       own = game,
+      winCondition = game.config.roundEnd,
       locked = !fullAccess;
 
   static String ownId(CustomGame game) => 'own:${game.id}';
@@ -118,6 +121,30 @@ class PracticeGame {
   final Game tile;
 
   final CustomGame? own;
+
+  /// How the game is won, in the same terms as own games.
+  final RoundEnd winCondition;
+
+  /// The win condition each built-in game comes closest to.
+  static RoundEnd _winConditionOf(GameType? type) => switch (type) {
+    // 100 hits, and first to 11 or 7 points.
+    GameType.hundred ||
+    GameType.cornhole ||
+    GameType.sevens => RoundEnd.targetScore,
+    // Streak is survival with a single life.
+    GameType.survival || GameType.streak => RoundEnd.survival,
+    // Up and down the distances, where hits decide when to move on.
+    GameType.runsjo => RoundEnd.gauntlet,
+    GameType.stormputt ||
+    GameType.twenty ||
+    GameType.fifty ||
+    GameType.froysa ||
+    GameType.shuffle ||
+    GameType.aim ||
+    GameType.jyly ||
+    GameType.jylylong ||
+    null => RoundEnd.allStations,
+  };
 
   /// Whether it takes a subscription the player doesn't have.
   final bool locked;

@@ -4,10 +4,12 @@ import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/models/custom_game.dart';
+import 'package:dgputt/models/format_config.dart';
 import 'package:dgputt/models/practice_home.dart';
 import 'package:dgputt/providers/custom_games_provider.dart';
 import 'package:dgputt/providers/home_screen_provider.dart';
 import 'package:dgputt/providers/practice_home_provider.dart';
+import 'package:dgputt/screens/compete/matches/widgets/match_setup_widgets.dart';
 import 'package:dgputt/screens/custom_game/delete_game.dart';
 import 'package:dgputt/screens/putt/components/practice_game_actions.dart';
 import 'package:dgputt/utils/show_subscribe_bodysheet.dart';
@@ -68,6 +70,9 @@ class _AllGamesSheet extends StatefulWidget {
 class _AllGamesSheetState extends State<_AllGamesSheet> {
   late PracticeSheetTab _tab = widget.initialTab;
 
+  /// The only win condition shown, or null for every game.
+  RoundEnd? _winCondition;
+
   @override
   Widget build(BuildContext context) {
     final home = context.watch<PracticeHomeProvider>();
@@ -120,7 +125,7 @@ class _AllGamesSheetState extends State<_AllGamesSheet> {
     final sorted = [
       ...all.where((g) => g.own != null),
       ...all.where((g) => g.own == null),
-    ];
+    ].where((g) => _winCondition == null || g.winCondition == _winCondition);
     void toggle(PracticeGame game) => home.setGames([
       for (final id in onPage)
         if (id != game.id) id,
@@ -143,9 +148,18 @@ class _AllGamesSheetState extends State<_AllGamesSheet> {
           },
         ),
         const VerticalGap.small(),
+        _filter(),
+        const VerticalGap.small(),
         Expanded(
           child: ListView(
+            // A new list starts at the top.
+            key: ValueKey(_winCondition),
             children: [
+              if (sorted.isEmpty)
+                AppText.body(
+                  'No games with this win condition yet.',
+                  color: context.appColors.textMuted,
+                ),
               for (final game in sorted)
                 _Entry(
                   icon: game.tile.icon,
@@ -172,6 +186,21 @@ class _AllGamesSheetState extends State<_AllGamesSheet> {
       ],
     );
   }
+
+  Widget _filter() => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    child: Row(
+      spacing: context.appSpacing.verticalXs,
+      children: [
+        for (final condition in <RoundEnd?>[null, ...RoundEnd.values])
+          MatchChoiceChip(
+            label: condition?.label ?? 'All',
+            selected: _winCondition == condition,
+            onTap: () => setState(() => _winCondition = condition),
+          ),
+      ],
+    ),
+  );
 
   Widget _shortcuts(PracticeHomeProvider home) {
     final chosen = home.home.shortcuts;
