@@ -7,6 +7,7 @@ import 'package:dgputt/models/custom_game.dart';
 import 'package:dgputt/models/format_config.dart';
 import 'package:dgputt/providers/custom_games_provider.dart';
 import 'package:dgputt/providers/setting_provider.dart';
+import 'package:dgputt/screens/custom_game/delete_game.dart';
 import 'package:dgputt/screens/custom_game/widgets/icon_picker.dart';
 import 'package:dgputt/screens/league/views/event/components/stations_editor.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -70,17 +71,20 @@ class _EditGameScreenState extends State<EditGameScreen> {
   }
 
   Future<void> _delete() async {
-    final games = context.read<CustomGamesProvider>();
-    final ok = await _confirm(
-      title: 'Delete ${_game.name}?',
-      message: 'Rounds you have played stay in your statistics.',
-      action: 'Delete',
+    final deleted = await deleteCustomGame(
+      context,
+      // As it is stored, not with changes that aren't saved.
+      widget.game!,
+      onConfirmed: () {
+        if (mounted) setState(() => _busy = true);
+      },
     );
-    if (!ok || !mounted) return;
-    await _run(() async {
-      await games.delete(_uid, _game);
-      return (game: null);
-    });
+    if (!mounted) return;
+    if (deleted) {
+      Navigator.of(context).pop<EditGameResult>((game: null));
+    } else {
+      setState(() => _busy = false);
+    }
   }
 
   String get _uid => FirebaseAuth.instance.currentUser!.uid;
@@ -104,37 +108,14 @@ class _EditGameScreenState extends State<EditGameScreen> {
   }
 
   Future<void> _leave() async {
-    final ok = await _confirm(
+    final ok = await confirmDialog(
+      context,
       title: 'Leave without saving?',
       message: 'Your changes will be lost.',
       action: 'Leave',
     );
     if (ok && mounted) Navigator.of(context).pop();
   }
-
-  Future<bool> _confirm({
-    required String title,
-    required String message,
-    required String action,
-  }) async =>
-      await showDialog<bool>(
-        context: context,
-        builder: (dialog) => AlertDialog(
-          title: AppText.heading2(title),
-          content: AppText.body(message),
-          actions: [
-            AppButton.text(
-              label: 'Cancel',
-              onPressed: () => Navigator.of(dialog).pop(false),
-            ),
-            AppButton.destructive(
-              label: action,
-              onPressed: () => Navigator.of(dialog).pop(true),
-            ),
-          ],
-        ),
-      ) ??
-      false;
 
   @override
   Widget build(BuildContext context) {
@@ -148,14 +129,6 @@ class _EditGameScreenState extends State<EditGameScreen> {
       child: Scaffold(
         appBar: AppBar(
           title: AppText.heading2(_isNew ? 'Create game' : 'Edit game'),
-          actions: [
-            if (!_isNew)
-              IconButton(
-                tooltip: 'Delete game',
-                icon: const Icon(Icons.delete_outline),
-                onPressed: _busy ? null : _delete,
-              ),
-          ],
         ),
         body: ListView(
           padding: context.appDimensions.paddingPage,
@@ -205,6 +178,14 @@ class _EditGameScreenState extends State<EditGameScreen> {
               availableTags: const [],
               onChanged: _setConfig,
             ),
+            if (!_isNew) ...[
+              const VerticalGap.large(),
+              AppButton.destructive(
+                label: 'Delete game',
+                icon: Icons.delete_outline,
+                onPressed: _busy ? null : _delete,
+              ),
+            ],
           ],
         ),
         bottomNavigationBar: SafeArea(

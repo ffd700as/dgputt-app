@@ -1,3 +1,4 @@
+import 'package:dgputt/models/custom_game.dart';
 import 'package:dgputt/models/practice_home.dart';
 import 'package:dgputt/providers/practice_home_provider.dart';
 import 'package:dgputt/screens/custom_game/edit_game_screen.dart';
@@ -26,6 +27,21 @@ Future<void> openPracticeGame(BuildContext context, PracticeGame game) async {
     screenClass: 'Game',
     // Never an own game's name: players write those themselves.
     screenName: own == null ? game.tile.title : 'Custom game',
+  );
+}
+
+/// Lets the player change or delete a game they made.
+Future<void> editPracticeGame(
+  BuildContext context,
+  CustomGame game, {
+  required bool locked,
+}) async {
+  if (locked) {
+    showSubscribebodySheet(context);
+    return;
+  }
+  await Navigator.of(context).push<EditGameResult>(
+    MaterialPageRoute(builder: (_) => EditGameScreen(game: game)),
   );
 }
 

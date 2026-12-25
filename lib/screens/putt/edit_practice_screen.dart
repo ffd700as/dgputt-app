@@ -9,6 +9,7 @@ import 'package:dgputt/providers/home_screen_provider.dart';
 import 'package:dgputt/providers/practice_home_provider.dart';
 import 'package:dgputt/screens/putt/components/add_tile.dart';
 import 'package:dgputt/screens/putt/components/all_games_sheet.dart';
+import 'package:dgputt/screens/putt/components/practice_game_actions.dart';
 import 'package:dgputt/screens/putt/components/practice_home_view.dart';
 import 'package:dgputt/screens/putt/components/reorderable_tiles.dart';
 import 'package:dgputt/screens/putt/components/shortcut_card.dart';
@@ -115,6 +116,14 @@ class EditPracticeScreen extends StatelessWidget {
                 onMove: (moved, target) =>
                     provider.setGames(_move(ids, moved, target), save: false),
                 onMoved: provider.saveChanges,
+                onEdit: (id) => switch (games[id]!.own) {
+                  null => null,
+                  final own => () => editPracticeGame(
+                    context,
+                    own,
+                    locked: games[id]!.locked,
+                  ),
+                },
                 onRemove: (id) => provider.setGames([
                   for (final other in ids)
                     if (other != id) other,

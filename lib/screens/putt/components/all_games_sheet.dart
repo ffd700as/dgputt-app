@@ -3,10 +3,12 @@ import 'package:dgputt/design_system/app_button.dart';
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
+import 'package:dgputt/models/custom_game.dart';
 import 'package:dgputt/models/practice_home.dart';
 import 'package:dgputt/providers/custom_games_provider.dart';
 import 'package:dgputt/providers/home_screen_provider.dart';
 import 'package:dgputt/providers/practice_home_provider.dart';
+import 'package:dgputt/screens/custom_game/delete_game.dart';
 import 'package:dgputt/screens/putt/components/practice_game_actions.dart';
 import 'package:dgputt/utils/show_subscribe_bodysheet.dart';
 import 'package:material_ui/material_ui.dart';
@@ -153,6 +155,10 @@ class _AllGamesSheetState extends State<_AllGamesSheet> {
                   added: onPage.contains(game.id),
                   locked: game.locked && !onPage.contains(game.id),
                   onToggle: () => toggle(game),
+                  menu: switch (game.own) {
+                    null => null,
+                    final own => _OwnGameMenu(game: own, locked: game.locked),
+                  },
                   onTap: widget.editing
                       ? null
                       : () {
@@ -201,6 +207,37 @@ class _AllGamesSheetState extends State<_AllGamesSheet> {
   }
 }
 
+enum _OwnGameAction { edit, delete }
+
+/// What can be done with a game the player made. Deleting needs no
+/// subscription.
+class _OwnGameMenu extends StatelessWidget {
+  const _OwnGameMenu({required this.game, required this.locked});
+
+  final CustomGame game;
+  final bool locked;
+
+  @override
+  Widget build(BuildContext context) => PopupMenuButton<_OwnGameAction>(
+    tooltip: 'Edit or delete ${game.name}',
+    icon: Icon(Icons.more_vert, color: context.appColors.textMuted),
+    onSelected: (action) => switch (action) {
+      _OwnGameAction.edit => editPracticeGame(context, game, locked: locked),
+      _OwnGameAction.delete => deleteCustomGame(context, game),
+    },
+    itemBuilder: (_) => [
+      PopupMenuItem(
+        value: _OwnGameAction.edit,
+        child: AppText.body('Edit game'),
+      ),
+      PopupMenuItem(
+        value: _OwnGameAction.delete,
+        child: AppText.body('Delete game', color: context.appColors.error),
+      ),
+    ],
+  );
+}
+
 class _Entry extends StatelessWidget {
   const _Entry({
     required this.icon,
@@ -211,6 +248,7 @@ class _Entry extends StatelessWidget {
     required this.locked,
     required this.onToggle,
     this.onTap,
+    this.menu,
   });
 
   final IconData icon;
@@ -226,6 +264,8 @@ class _Entry extends StatelessWidget {
   /// What a tap outside the button does, if not the same as the button.
   final VoidCallback? onTap;
 
+  final Widget? menu;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
@@ -236,21 +276,27 @@ class _Entry extends StatelessWidget {
       title: AppText.body(title, fontWeight: FontWeight.bold),
       subtitle: AppText.bodySmall(summary, color: colors.textMuted),
       onTap: onTap ?? toggle,
-      trailing: IconButton(
-        tooltip: locked
-            ? 'Needs a subscription'
-            : added
-            ? 'Remove $title from practice'
-            : 'Add $title to practice',
-        onPressed: toggle,
-        color: added ? colors.success : colors.ctaPrimary,
-        icon: Icon(
-          locked
-              ? Icons.lock
-              : added
-              ? Icons.check_circle
-              : Icons.add_circle,
-        ),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ?menu,
+          IconButton(
+            tooltip: locked
+                ? 'Needs a subscription'
+                : added
+                ? 'Remove $title from practice'
+                : 'Add $title to practice',
+            onPressed: toggle,
+            color: added ? colors.success : colors.ctaPrimary,
+            icon: Icon(
+              locked
+                  ? Icons.lock
+                  : added
+                  ? Icons.check_circle
+                  : Icons.add_circle,
+            ),
+          ),
+        ],
       ),
     );
   }

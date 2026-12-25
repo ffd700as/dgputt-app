@@ -90,6 +90,17 @@ class PracticeHomeProvider extends ChangeNotifier {
     if (games != null && !games.contains(id)) setGames([...games, id]);
   }
 
+  /// Takes a deleted game off the page.
+  void removeGame(String id) {
+    final games = _home.games;
+    if (games != null && games.contains(id)) {
+      setGames([
+        for (final other in games)
+          if (other != id) other,
+      ]);
+    }
+  }
+
   void _change(PracticeHome home, bool save) {
     _home = home.copyWith(updatedAt: DateTime.now().millisecondsSinceEpoch);
     notifyListeners();

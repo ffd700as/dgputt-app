@@ -13,6 +13,7 @@ class ReorderableTiles extends StatefulWidget {
     required this.onMove,
     required this.onMoved,
     required this.onRemove,
+    this.onEdit,
     this.last,
   });
 
@@ -28,6 +29,9 @@ class ReorderableTiles extends StatefulWidget {
   /// Called when a move is done.
   final VoidCallback onMoved;
   final ValueChanged<String> onRemove;
+
+  /// How to change what a tile stands for, or null when it can't be.
+  final VoidCallback? Function(String id)? onEdit;
 
   /// Shown after the tiles. Can't be moved.
   final Widget? last;
@@ -131,6 +135,16 @@ class _ReorderableTilesState extends State<ReorderableTiles> {
             ),
           ),
         ),
+        if (widget.onEdit?.call(id) case final edit?)
+          Positioned(
+            top: -8,
+            left: -8,
+            child: IconButton(
+              tooltip: 'Edit $name',
+              onPressed: edit,
+              icon: Icon(Icons.edit, color: context.appColors.ctaPrimary),
+            ),
+          ),
         Positioned(
           top: -8,
           right: -8,

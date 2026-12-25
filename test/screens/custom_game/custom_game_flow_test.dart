@@ -45,7 +45,10 @@ class _Games extends Fake implements CustomGameService {
   }
 
   @override
-  Future<void> delete(String uid, String id) async => stored.remove(id);
+  Future<void> delete(String uid, String id) async {
+    if (offline) throw StateError('offline');
+    stored.remove(id);
+  }
 }
 
 class _Profile extends ChangeNotifier implements ProfileProvider {
@@ -136,6 +139,64 @@ void main() {
       ],
     ),
   );
+
+  Future<void> ownGameMenu(WidgetTester tester, String action) async {
+    await tester.tap(
+      find.byWidgetPredicate(
+        (w) => w is Tooltip && (w.message ?? '').startsWith('Edit or delete'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tapText(tester, action);
+  }
+
+  testWidgets('a game is edited and deleted from All games', (tester) async {
+    games.stored['g1'] = game();
+    await pump(tester, page());
+    await tapText(tester, 'All games');
+    await ownGameMenu(tester, 'Edit game');
+    await tester.enterText(find.byType(TextField).first, 'Shed ladder');
+    await tapText(tester, 'Save game');
+    expect(games.stored['g1']!.name, 'Shed ladder');
+    expect(find.text('shed ladder'), findsWidgets);
+
+    await ownGameMenu(tester, 'Delete game');
+    await tapText(tester, 'Cancel');
+    expect(games.stored, hasLength(1));
+
+    games.offline = true;
+    await ownGameMenu(tester, 'Delete game');
+    await tapText(tester, 'Delete');
+    expect(find.text('Not deleted'), findsOneWidget);
+    await tapText(tester, 'OK');
+    expect(games.stored, hasLength(1));
+
+    games.offline = false;
+    await ownGameMenu(tester, 'Delete game');
+    await tapText(tester, 'Delete');
+    expect(games.stored, isEmpty);
+    expect(find.text('shed ladder'), findsNothing);
+  });
+
+  testWidgets('a game is deleted from Edit practice', (tester) async {
+    games.stored['g1'] = game();
+    await pump(tester, page());
+    await tapText(tester, 'Edit');
+    await tester.ensureVisible(find.byTooltip('Edit Garage ladder'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Edit Garage ladder'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Delete game'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tapText(tester, 'Delete game');
+    await tapText(tester, 'Delete');
+    expect(games.stored, isEmpty);
+    expect(find.text('Edit practice'), findsOneWidget);
+    expect(find.text('garage ladder'), findsNothing);
+  });
 
   testWidgets('a game needs a name before it is saved', (tester) async {
     await pump(tester, page());

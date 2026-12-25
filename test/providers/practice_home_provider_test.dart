@@ -65,6 +65,8 @@ void main() {
     home.setGames(['jyly']);
     home.addNewGame('own:1');
     expect(home.home.games, ['jyly', 'own:1']);
+    home.removeGame('own:1');
+    expect(home.home.games, ['jyly']);
   });
 
   test('an emptied page stays empty after a trip to the database', () async {
