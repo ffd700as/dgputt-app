@@ -4,6 +4,8 @@ import 'package:dgputt/components/games/share/year_recap_card.dart';
 import 'package:dgputt/components/progress/recap_dialog.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/models/recap.dart';
+import 'package:dgputt/providers/setting_provider.dart';
+import 'package:dgputt/screens/recap/widgets/year_recap_circle_page.dart';
 import 'package:dgputt/screens/recap/widgets/year_recap_days_page.dart';
 import 'package:dgputt/screens/recap/widgets/year_recap_distances_page.dart';
 import 'package:dgputt/screens/recap/widgets/year_recap_games_page.dart';
@@ -11,6 +13,7 @@ import 'package:dgputt/screens/recap/widgets/year_recap_months_page.dart';
 import 'package:dgputt/screens/recap/widgets/year_recap_overview_page.dart';
 import 'package:dgputt/screens/recap/widgets/year_recap_summary_page.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 /// The yearly recap: full-screen pages to swipe or tap through, each in a
 /// color of its own, ending on the summary that can be shared.
@@ -90,6 +93,14 @@ class _YearRecapScreenState extends State<YearRecapScreen> {
         (
           color: colors.success,
           child: YearRecapDaysPage(year: year, start: recap.start),
+        ),
+      if (YearRecapCirclePage.hasContent(year))
+        (
+          color: context.gameColors.fifty,
+          child: YearRecapCirclePage(
+            year: year,
+            dst: context.read<SettingsProvider>().dst,
+          ),
         ),
       if (recap.rows.isNotEmpty)
         (color: colors.secondary, child: YearRecapDistancesPage(recap: recap)),

@@ -143,7 +143,7 @@ class RecapService {
           : null,
       comparison: baseline.comparison,
       year: period == RecapPeriod.year
-          ? const YearRecapService().build(totalUserData, start)
+          ? const YearRecapService().build(totalUserData, start, dst)
           : null,
       rows: _rows(
         node,

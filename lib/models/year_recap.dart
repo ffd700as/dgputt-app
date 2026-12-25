@@ -13,7 +13,11 @@ class YearRecap {
     required this.bests,
     this.hitPct,
     this.hitPctDelta,
-    this.bestHitMonth,
+    this.c1x,
+    this.c1Core,
+    this.c1Edge,
+    this.ninetyPctDistance,
+    this.bestMonth,
     this.favoriteWeekday,
   });
 
@@ -43,12 +47,32 @@ class YearRecap {
   /// year had too little putting, or nothing changed.
   final int? hitPctDelta;
 
-  /// The month with the best hit rate, among those with enough putts to say.
-  final ({int month, double hitPct})? bestHitMonth;
+  /// The C1 scores of the Progress tab. Each is null without enough putts from
+  /// every distance it is made of.
+  final YearRecapScore? c1x;
+  final YearRecapScore? c1Core;
+  final YearRecapScore? c1Edge;
+
+  /// How far out nine of ten putts go in. Null without enough putts from the
+  /// C1 core.
+  final YearRecapDistance? ninetyPctDistance;
+
+  /// The month with the best C1X, or with the best hit rate when too few
+  /// months have a C1X to choose between.
+  final ({int month, double pct, bool isC1x})? bestMonth;
 
   /// The weekday ([DateTime.weekday]) with most putting days. Null when no
   /// single one stands out.
   final int? favoriteWeekday;
+
+  /// The year's key figure: the C1X, or the plain hit rate for a player
+  /// without enough putts for one. A hit rate says as much about where a player
+  /// putted from as about how well; C1X weighs every distance the same.
+  YearRecapScore? get keyScore {
+    final hitPct = this.hitPct;
+    return c1x ??
+        (hitPct == null ? null : YearRecapScore(hitPct, delta: hitPctDelta));
+  }
 
   /// The month with most putts, 1-12.
   int get topMonth {
@@ -73,6 +97,28 @@ class YearRecap {
     final listed = games.fold(0, (sum, game) => sum + game.rounds);
     return rounds > listed ? rounds - listed : 0;
   }
+}
+
+/// A percentage of the year, and its change in points on the year before.
+class YearRecapScore {
+  const YearRecapScore(this.pct, {this.delta});
+
+  /// 0-100.
+  final double pct;
+
+  /// Negative for a drop. Null with nothing to compare with, or no change.
+  final int? delta;
+}
+
+/// A distance in the player's own unit, and its change on the year before.
+class YearRecapDistance {
+  const YearRecapDistance(this.value, {required this.isFeet, this.delta});
+
+  final double value;
+  final bool isFeet;
+
+  /// Negative for a drop. Null with nothing to compare with, or no change.
+  final double? delta;
 }
 
 /// How much one game was played in the year, all its setups together.

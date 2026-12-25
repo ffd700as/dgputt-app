@@ -1,4 +1,5 @@
 import 'package:dgputt/models/recap.dart';
+import 'package:dgputt/models/year_recap.dart';
 import 'package:dgputt/services/data/totals_chart_helper.dart';
 
 /// Naming for the recaps.
@@ -43,6 +44,22 @@ String recapNumber(int value) => value.toString().replaceAllMapped(
   RegExp(r'(?<=\d)(?=(\d{3})+$)'),
   (_) => '\u00A0',
 );
+
+extension YearRecapLabels on YearRecap {
+  /// What [keyScore] is.
+  String get keyScoreName => c1x == null ? 'Hits' : 'C1X';
+}
+
+extension YearRecapDistanceLabels on YearRecapDistance {
+  /// E.g. `5.8m` or `19ft`, as Progress Totals writes it.
+  String get label => _format(value);
+
+  /// The size of [delta], e.g. `0.4m`.
+  String? get deltaLabel => delta == null ? null : _format(delta!.abs());
+
+  String _format(double value) =>
+      isFeet ? '${value.toStringAsFixed(0)}ft' : '${value.toStringAsFixed(1)}m';
+}
 
 /// Name of the [period] starting at [start], e.g. `23 December`, `July` or
 /// `2026`.
@@ -107,20 +124,26 @@ extension RecapLabels on Recap {
   }
 
   /// The year in a few lines, for the last page of the yearly recap and its
-  /// shared image. [gain] is a rise in percentage points.
-  List<({String label, String value, double? gain})> get yearHighlights {
+  /// shared image. [gain] is how much it rose, if it did.
+  List<({String label, String value, String? gain})> get yearHighlights {
     final year = this.year;
     if (year == null) return const [];
-    final hitPct = year.hitPct;
-    final hitPctDelta = year.hitPctDelta ?? 0;
+    final score = year.keyScore;
+    final ninetyPct = year.ninetyPctDistance;
     final improved = mostImproved;
     return [
       (label: 'Days putted', value: '$activity', gain: null),
-      if (hitPct != null)
+      if (score != null)
         (
-          label: 'Hits',
-          value: '${hitPct.round()}%',
-          gain: hitPctDelta > 0 ? hitPctDelta.toDouble() : null,
+          label: year.keyScoreName,
+          value: '${score.pct.round()}%',
+          gain: (score.delta ?? 0) > 0 ? '${score.delta}%' : null,
+        ),
+      if (ninetyPct != null)
+        (
+          label: '90% distance',
+          value: ninetyPct.label,
+          gain: (ninetyPct.delta ?? 0) > 0 ? ninetyPct.deltaLabel : null,
         ),
       if (year.longestStreak > 1)
         (
@@ -135,7 +158,7 @@ extension RecapLabels on Recap {
         (
           label: 'Most improved',
           value: improved.distance,
-          gain: improved.hitPctGain,
+          gain: '${improved.hitPctGain!.round()}%',
         ),
     ];
   }

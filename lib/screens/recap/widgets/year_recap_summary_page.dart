@@ -70,16 +70,13 @@ class YearRecapSummaryPage extends StatelessWidget {
     );
   }
 
-  Widget _line(String label, String value, {double? gain}) => Padding(
+  Widget _line(String label, String value, {String? gain}) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 6),
     child: Row(
       children: [
         Expanded(child: AppText.body(label)),
         AppText.heading2(value),
-        if (gain != null) ...[
-          const HorizontalGap.small(),
-          ?RecapChange.forHitPct(gain),
-        ],
+        if (gain != null) ...[const HorizontalGap.small(), RecapChange(gain)],
       ],
     ),
   );

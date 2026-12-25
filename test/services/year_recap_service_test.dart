@@ -3,11 +3,14 @@ import 'package:dgputt/models/recap.dart';
 import 'package:dgputt/models/year_recap.dart';
 import 'package:dgputt/services/data/recap_service.dart';
 import 'package:dgputt/services/data/year_recap_service.dart';
+import 'package:dgputt/utils/recap_format.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  YearRecap build(Map<String, dynamic> totals) =>
-      const YearRecapService().build(totals, DateTime(2026));
+  YearRecap build(
+    Map<String, dynamic> totals, {
+    List<String> dst = const ['4m', '5m'],
+  }) => const YearRecapService().build(totals, DateTime(2026), dst);
 
   /// A year node with putts on [days], a map of month -> day -> putts.
   Map<String, dynamic> year(
@@ -82,7 +85,7 @@ void main() {
         9: {1: 99},
       }),
     });
-    expect(recap.bestHitMonth, (month: 5, hitPct: 50.0));
+    expect(recap.bestMonth, (month: 5, pct: 50.0, isC1x: false));
   });
 
   test('streaks run across months but not into other years', () {
@@ -142,6 +145,96 @@ void main() {
 
     test('not against a year with few putts', () {
       expect(delta(560, before: 99), isNull);
+    });
+  });
+
+  group('C1', () {
+    Map<String, dynamic> node(List<int> hits, {List<int>? putts}) => {
+      'putts': 700,
+      'hits': 490,
+      'puttsPerDst': putts ?? List.filled(7, 100),
+      'hitsPerDst': hits,
+    };
+    const hits = [98, 94, 86, 76, 64, 52, 40];
+
+    test('scores by the formulas of the Progress tab', () {
+      final recap = build({'2026': node(hits)});
+      expect(recap.c1Core!.pct, closeTo((94 + 86 + 76) / 3, 0.001));
+      expect(recap.c1Edge!.pct, closeTo((64 + 52 + 40) / 3, 0.001));
+      expect(
+        recap.c1x!.pct,
+        closeTo((20 + 98 + 94 + 86 + 76 + 64 + 52 + 20) / 6.7, 0.001),
+      );
+      expect(recap.keyScore, same(recap.c1x));
+      expect(recap.c1x!.delta, isNull);
+    });
+
+    test('needs 20 putts from every distance', () {
+      final recap = build({
+        '2026': node(
+          [98, 94, 86, 76, 64, 52, 10],
+          putts: [100, 100, 100, 100, 100, 100, 19],
+        ),
+      });
+      expect(recap.c1Core, isNotNull);
+      expect(recap.c1Edge, isNull);
+      expect(recap.c1x, isNull);
+      expect(recap.keyScore!.pct, 70);
+    });
+
+    test('a few misses at 4m do not decide the C1X', () {
+      double c1x(int hitsAt4m, int puttsAt4m) => build({
+        '2026': node(
+          [hitsAt4m, ...hits.skip(1)],
+          putts: [puttsAt4m, 100, 100, 100, 100, 100, 100],
+        ),
+      }).c1x!.pct;
+      expect(c1x(0, 2), c1x(0, 0));
+    });
+
+    test('changes on the year before', () {
+      final recap = build({
+        '2025': node(const [98, 90, 80, 70, 70, 60, 50]),
+        '2026': node(hits),
+      });
+      expect(recap.c1Core!.delta, 5);
+      expect(recap.c1Edge!.delta, -8);
+      expect(recap.ninetyPctDistance!.delta, closeTo(0.5, 0.001));
+    });
+
+    test('90% distance in the unit of the player', () {
+      // 94% at 5m and 86% at 6m: half way.
+      final meters = build({'2026': node(hits)}).ninetyPctDistance!;
+      expect(meters.label, '5.5m');
+      final feet = build(
+        {'2026': node(hits)},
+        dst: const ['13ft', '16ft'],
+      ).ninetyPctDistance!;
+      expect(feet.label, '18ft');
+    });
+
+    test('no 90% distance without the core', () {
+      final recap = build({
+        '2026': node(
+          const [0, 0, 0, 0, 90, 0, 0],
+          putts: const [0, 0, 0, 0, 100, 0, 0],
+        ),
+      });
+      expect(recap.ninetyPctDistance, isNull);
+    });
+
+    test('best month by C1X when there are months to choose between', () {
+      final recap = build({
+        '2026': {
+          ...node(hits),
+          '3': node(hits),
+          '6': node([for (final h in hits) h + 1]),
+          // The best hit rate, but all from short range.
+          '9': {'putts': 200, 'hits': 200},
+        },
+      });
+      expect(recap.bestMonth!.month, 6);
+      expect(recap.bestMonth!.isC1x, isTrue);
     });
   });
 

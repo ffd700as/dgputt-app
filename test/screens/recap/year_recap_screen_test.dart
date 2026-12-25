@@ -188,7 +188,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('swipes through all six pages', (tester) async {
+  testWidgets('swipes through all seven pages', (tester) async {
     phone(tester);
     await tester.pumpWidget(
       app(tester, YearRecapScreen(recap: yearRecap(fullTotals()))),
@@ -197,7 +197,8 @@ void main() {
     expect(find.text('2026 recap'), findsOneWidget);
     expect(find.text('8\u00A0640'), findsOneWidget);
     expect(find.text('1\u00A0210 vs 2025'), findsOneWidget);
-    expect(find.text('71%'), findsOneWidget);
+    expect(find.text('C1X'), findsOneWidget);
+    expect(find.text('hits'), findsNothing);
 
     await swipe(tester);
     expect(find.text('Month by month'), findsOneWidget);
@@ -206,6 +207,13 @@ void main() {
     await swipe(tester);
     expect(find.text('Your putting days'), findsOneWidget);
     expect(find.text('biggest day, 14 May'), findsOneWidget);
+
+    await swipe(tester);
+    expect(find.text('Your circle 1'), findsOneWidget);
+    expect(find.text('C1X, 4m to 10m'), findsOneWidget);
+    expect(find.text('C1 core, 5m to 7m'), findsOneWidget);
+    expect(find.text('C1 edge, 8m to 10m'), findsOneWidget);
+    expect(find.text('90% distance'), findsOneWidget);
 
     await swipe(tester);
     expect(find.text('Your distances'), findsOneWidget);
@@ -267,6 +275,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.textContaining('vs'), findsNothing);
+    expect(find.text('hits'), findsOneWidget);
     await swipe(tester);
     expect(find.text('Your putting days'), findsOneWidget);
     await swipe(tester);
@@ -286,7 +295,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    for (var page = 1; page < 6; page++) {
+    for (var page = 1; page < 7; page++) {
       await swipe(tester);
     }
     expect(tester.takeException(), isNull);
@@ -295,12 +304,13 @@ void main() {
   testWidgets('the shared image carries gains only', (tester) async {
     phone(tester, size: const Size(800, 1000));
     final totals = fullTotals();
-    (totals['2025'] as Map)['hits'] = 7000;
+    // Better than 2026 at every distance but 6m.
+    (totals['2025'] as Map)['hitsPerDst'] = [0, 880, 600, 880, 880, 880, 880];
     await tester.pumpWidget(
       app(tester, YearRecapCard(recap: yearRecap(totals), flag: '🇳🇴')),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Hits'), findsOneWidget);
+    expect(find.text('C1X'), findsOneWidget);
     expect(find.text('Most improved'), findsOneWidget);
     expect(find.byIcon(Icons.arrow_downward), findsNothing);
   });

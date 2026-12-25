@@ -2,9 +2,10 @@ import 'package:dgputt/components/games/share/recap_parts.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/models/recap.dart';
 import 'package:dgputt/screens/recap/widgets/year_recap_parts.dart';
+import 'package:dgputt/utils/recap_format.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The first page: the year's putts, days and hit rate against the year
+/// The first page: the year's putts, days and key score against the year
 /// before.
 class YearRecapOverviewPage extends StatelessWidget {
   const YearRecapOverviewPage({super.key, required this.recap});
@@ -16,8 +17,8 @@ class YearRecapOverviewPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hitPct = recap.year!.hitPct;
-    final hitPctDelta = recap.year!.hitPctDelta;
+    final year = recap.year!;
+    final score = year.keyScore;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -43,11 +44,11 @@ class YearRecapOverviewPage extends StatelessWidget {
                   ? null
                   : RecapChange('${recap.activityDelta}'),
             ),
-            if (hitPct != null)
+            if (score != null)
               YearRecapStat(
-                value: '${hitPct.round()}%',
-                label: 'hits',
-                change: RecapChange.forHitPct(hitPctDelta?.toDouble()),
+                value: '${score.pct.round()}%',
+                label: year.c1x == null ? 'hits' : year.keyScoreName,
+                change: RecapChange.forHitPct(score.delta?.toDouble()),
               ),
           ],
         ),

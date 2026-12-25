@@ -18,7 +18,7 @@ class YearRecapMonthsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.appColors;
     final top = year.monthPutts[year.topMonth - 1];
-    final best = year.bestHitMonth;
+    final best = year.bestMonth;
     return YearRecapPage(
       title: 'Month by month',
       children: [
@@ -70,7 +70,9 @@ class YearRecapMonthsPage extends StatelessWidget {
             if (best != null)
               YearRecapStat(
                 value: recapMonthName(best.month),
-                label: 'best hit rate, ${best.hitPct.round()}%',
+                label:
+                    'best ${best.isC1x ? 'C1X' : 'hit rate'}, '
+                    '${best.pct.round()}%',
               ),
           ],
         ),

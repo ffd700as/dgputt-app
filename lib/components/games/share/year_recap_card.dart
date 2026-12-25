@@ -75,9 +75,9 @@ class YearRecapCard extends StatelessWidget {
                           color: colors.textPrimary,
                         ),
                       ),
-                      if (highlight.gain != null) ...[
+                      if (highlight.gain case final gain?) ...[
                         const HorizontalGap.medium(),
-                        ?RecapChange.forHitPct(highlight.gain, fontSize: 34),
+                        RecapChange(gain, fontSize: 34),
                       ],
                     ],
                   ),

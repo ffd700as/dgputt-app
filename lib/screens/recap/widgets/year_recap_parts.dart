@@ -47,11 +47,15 @@ class YearRecapStat extends StatelessWidget {
     required this.value,
     required this.label,
     this.change,
+    this.isLarge = false,
   });
 
   final String value;
   final String label;
   final Widget? change;
+
+  /// For the figure a page is about.
+  final bool isLarge;
 
   @override
   Widget build(BuildContext context) => YearRecapPanel(
@@ -60,7 +64,9 @@ class YearRecapStat extends StatelessWidget {
       children: [
         FittedBox(
           fit: BoxFit.scaleDown,
-          child: AppText.heading2(value, fontWeight: FontWeight.bold),
+          child: isLarge
+              ? AppText.heading1(value, fontWeight: FontWeight.bold)
+              : AppText.heading2(value, fontWeight: FontWeight.bold),
         ),
         AppText.bodySmall(label, textAlign: TextAlign.center),
         ?change,
