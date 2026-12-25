@@ -244,6 +244,13 @@ void main() {
         expect(find.textContaining(word), findsNothing, reason: word);
       }
       await tapText(tester, 'Save game');
+      if (end == RoundEnd.targetScore) {
+        // The suggested target is out of reach with one station.
+        expect(games.stored, isEmpty);
+        expect(find.textContaining('You can reach at most'), findsOneWidget);
+        await tester.enterText(find.byType(TextField).last, '5');
+        await tapText(tester, 'Save game');
+      }
       expect(games.stored.values.single.config.roundEnd, end);
       await tapText(tester, 'mine');
       expect(find.byType(PlayGameScreen), findsOneWidget);
@@ -368,6 +375,7 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       await tester.tap(find.text('Stop'));
       await tester.pump(const Duration(seconds: 1));
+      expect(find.textContaining(RegExp(r'^\+\d+ s$')), findsWidgets);
       await score(tester, '3');
     }
     expect(find.text('Save & Finish'), findsOneWidget);

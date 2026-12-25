@@ -67,12 +67,15 @@ class ScoreButtons extends StatelessWidget {
     if (caption == null) return number;
     return FittedBox(
       fit: BoxFit.scaleDown,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          number,
-          AppText.bodySmall(caption, context: context, color: color),
-        ],
+      child: Padding(
+        padding: EdgeInsets.symmetric(vertical: context.appSpacing.verticalXs),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            number,
+            AppText.bodySmall(caption, context: context, color: color),
+          ],
+        ),
       ),
     );
   }

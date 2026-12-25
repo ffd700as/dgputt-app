@@ -129,7 +129,9 @@ class ScoreBoard extends StatelessWidget {
           value: (points / target).clamp(0, 1).toDouble(),
           minHeight: 8,
           color: context.appColors.ctaPrimary,
-          backgroundColor: context.appColors.surfaceMuted,
+          backgroundColor: context.appColors.textPrimary.withValues(
+            alpha: 0.08,
+          ),
         ),
       ),
       const VerticalGap.tiny(),

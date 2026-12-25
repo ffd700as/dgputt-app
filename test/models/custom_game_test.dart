@@ -34,6 +34,19 @@ void main() {
     expect(target.scoreIsHits, false);
   });
 
+  test('a target out of reach has to be changed', () {
+    // 3 stations of 5 putts, 3 laps: 45 points at most.
+    CustomGame target(int score) => ladder.copyWith(
+      config: ladder.config.copyWith(
+        roundEnd: RoundEnd.targetScore,
+        targetScore: score,
+        maxLaps: 3,
+      ),
+    );
+    expect(target(45).problem, isNull);
+    expect(target(46).problem, contains('at most 45 points'));
+  });
+
   test('survives being stored', () {
     final stored = formatConfigToFlatDoc(
       name: ladder.name,

@@ -59,6 +59,17 @@ class CustomGame {
   static bool isPlayable(FormatConfig config) =>
       config.savesToStats && config.validate() == null;
 
+  /// What has to change before the game can be saved, or null.
+  String? get problem {
+    final invalid = config.validate();
+    if (invalid != null) return invalid;
+    if (config.roundEnd != RoundEnd.targetScore) return null;
+    final reachable = config.maxPoints * config.lapLimit;
+    if (config.targetScore <= reachable) return null;
+    return 'You can reach at most $reachable points here. Lower the target '
+        'score, or add laps, putts or stations.';
+  }
+
   /// Every station once for points, with every hit worth one: the score is the
   /// number of hits.
   bool get scoreIsHits =>

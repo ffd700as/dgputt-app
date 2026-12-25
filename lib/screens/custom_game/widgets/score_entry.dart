@@ -8,7 +8,7 @@ import 'package:dgputt/utils/custom_game_session.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The score buttons for the station being putted at. They say what a score
-/// does where that isn't points: lives lost, or where to go next.
+/// does where that isn't points: lives lost, time added, or where to go next.
 ///
 /// Give it a new key for every station, so nothing marked carries over.
 class ScoreEntry extends StatefulWidget {
@@ -97,6 +97,8 @@ class _ScoreEntryState extends State<ScoreEntry> {
           ? _livesLost
           : _config.isGauntlet
           ? _nextStation
+          : _config.isTimeRound
+          ? _timeAdded
           : null,
       rules: rules,
     );
@@ -147,14 +149,23 @@ class _ScoreEntryState extends State<ScoreEntry> {
     return '-$lost ${lost == 1 ? 'life' : 'lives'}';
   }
 
-  String _nextStation(int hits) {
+  /// The seconds the misses cost.
+  String? _timeAdded(int hits) {
+    final seconds =
+        (_session.puttsNow - hits) * _config.effectiveMissPenaltySeconds;
+    return seconds == 0 ? null : '+$seconds s';
+  }
+
+  /// Where [hits] leads. Staying is only said once, on 0, to keep the
+  /// buttons quiet.
+  String? _nextStation(int hits) {
     final before = _session.stationIndex;
     final after = _config.gauntletState(
       [..._session.hits, hits],
       [..._session.putts, _session.puttsNow],
     );
     if (after.finishedAt != null) return 'Finish';
-    if (after.station == before) return 'Try again';
+    if (after.station == before) return hits == 0 ? 'Try again' : null;
     return 'To station ${after.station + 1}';
   }
 }

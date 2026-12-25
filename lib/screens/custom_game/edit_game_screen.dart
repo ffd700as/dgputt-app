@@ -60,7 +60,7 @@ class _EditGameScreenState extends State<EditGameScreen> {
         ? 'Give the game a name'
         : games.nameTaken(name, except: _game.id)
         ? 'You already have a game with this name'
-        : _game.withName(name).config.validate();
+        : _game.withName(name).problem;
     setState(() => _error = error);
     if (error != null) return;
     await _run(() async {
