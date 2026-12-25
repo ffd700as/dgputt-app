@@ -1,7 +1,8 @@
 import 'package:dgputt/components/games/share/recap_parts.dart';
+import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/models/recap.dart';
-import 'package:dgputt/screens/recap/widgets/year_recap_parts.dart';
+import 'package:dgputt/screens/recap/widgets/year_recap_gauge.dart';
 import 'package:dgputt/screens/recap/widgets/year_recap_ring.dart';
 import 'package:dgputt/utils/recap_format.dart';
 import 'package:material_ui/material_ui.dart';
@@ -20,6 +21,9 @@ class YearRecapOverviewPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final year = recap.year!;
     final score = year.keyScore;
+    final daysInYear = DateTime.utc(recap.start.year + 1)
+        .difference(DateTime.utc(recap.start.year))
+        .inDays;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -36,20 +40,29 @@ class YearRecapOverviewPage extends StatelessWidget {
           ),
         ),
         const VerticalGap.large(),
-        YearRecapStatRow(
-          stats: [
-            YearRecapStat(
-              value: '${recap.activity}',
-              label: recap.activity == 1 ? 'day putted' : 'days putted',
-              change: recap.activityDelta == null
-                  ? null
-                  : RecapChange('${recap.activityDelta}'),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: YearRecapGauge(
+                value: '${recap.activity}',
+                label: recap.activity == 1 ? 'day putted' : 'days putted',
+                share: recap.activity / daysInYear,
+                color: context.appColors.textPrimary,
+                change: recap.activityDelta == null
+                    ? null
+                    : RecapChange('${recap.activityDelta}'),
+              ),
             ),
             if (score != null)
-              YearRecapStat(
-                value: '${score.pct.round()}%',
-                label: year.c1x == null ? 'hits' : year.keyScoreName,
-                change: RecapChange.forHitPct(score.delta?.toDouble()),
+              Expanded(
+                child: YearRecapGauge(
+                  value: '${score.pct.round()}%',
+                  label: year.c1x == null ? 'hits' : year.keyScoreName,
+                  share: score.pct / 100,
+                  color: context.gameColors.twenty,
+                  change: RecapChange.forHitPct(score.delta?.toDouble()),
+                ),
               ),
           ],
         ),

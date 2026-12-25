@@ -37,7 +37,7 @@ class YearRecapCirclePage extends StatelessWidget {
           YearRecapPanel(
             child: Row(
               children: [
-                const _Dashes(),
+                const _Dots(),
                 const HorizontalGap.small(),
                 Expanded(child: AppText.body('90% distance')),
                 AppText.heading2(ninetyPct.label, fontWeight: FontWeight.bold),
@@ -59,20 +59,23 @@ class YearRecapCirclePage extends StatelessWidget {
   );
 }
 
-/// The target's dashed ring, for its legend.
-class _Dashes extends StatelessWidget {
-  const _Dashes();
+/// The target's dotted ring, for its legend.
+class _Dots extends StatelessWidget {
+  const _Dots();
 
   @override
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      for (var i = 0; i < 3; i++)
+      for (var i = 0; i < 4; i++)
         Container(
-          width: 6,
-          height: 2.5,
-          margin: const EdgeInsets.only(right: 3),
-          color: context.appColors.textPrimary,
+          width: YearRecapTarget.dotSize,
+          height: YearRecapTarget.dotSize,
+          margin: const EdgeInsets.only(right: 4.5),
+          decoration: BoxDecoration(
+            color: context.appColors.textPrimary,
+            shape: BoxShape.circle,
+          ),
         ),
     ],
   );
