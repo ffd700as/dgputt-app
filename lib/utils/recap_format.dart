@@ -26,6 +26,18 @@ const List<String> _monthNames = [
 /// Full name of [month], 1-12.
 String recapMonthName(int month) => _monthNames[month - 1];
 
+/// The months from [first] to [last], e.g. `January to April`, with the years
+/// when they differ.
+String recapMonthSpan(DateTime first, DateTime last) {
+  if (first.year != last.year) {
+    return '${recapMonthName(first.month)} ${first.year} to '
+        '${recapMonthName(last.month)} ${last.year}';
+  }
+  return first.month == last.month
+      ? recapMonthName(first.month)
+      : '${recapMonthName(first.month)} to ${recapMonthName(last.month)}';
+}
+
 const List<String> _weekdayNames = [
   'Monday',
   'Tuesday',

@@ -3,14 +3,17 @@ import 'package:dgputt/components/games/share/share_sheet.dart';
 import 'package:dgputt/components/games/share/year_recap_card.dart';
 import 'package:dgputt/components/progress/recap_dialog.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
+import 'package:dgputt/models/league_season_recap.dart';
 import 'package:dgputt/models/recap.dart';
 import 'package:dgputt/screens/recap/widgets/year_recap_circle_page.dart';
 import 'package:dgputt/screens/recap/widgets/year_recap_days_page.dart';
 import 'package:dgputt/screens/recap/widgets/year_recap_distances_page.dart';
 import 'package:dgputt/screens/recap/widgets/year_recap_games_page.dart';
+import 'package:dgputt/screens/recap/widgets/year_recap_league_page.dart';
 import 'package:dgputt/screens/recap/widgets/year_recap_months_page.dart';
 import 'package:dgputt/screens/recap/widgets/year_recap_overview_page.dart';
 import 'package:dgputt/screens/recap/widgets/year_recap_summary_page.dart';
+import 'package:dgputt/services/league/league_season_recap_service.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -19,10 +22,20 @@ import 'package:material_ui/material_ui.dart';
 ///
 /// Pages without anything to tell are left out.
 class YearRecapScreen extends StatefulWidget {
-  const YearRecapScreen({super.key, required this.recap});
+  const YearRecapScreen({
+    super.key,
+    required this.recap,
+    this.loadLeagueSeasons = _loadLeagueSeasons,
+  });
 
   /// A recap with [Recap.year] set.
   final Recap recap;
+
+  /// The league seasons the player finished in a year.
+  final Future<List<LeagueSeasonRecap>> Function(int year) loadLeagueSeasons;
+
+  static Future<List<LeagueSeasonRecap>> _loadLeagueSeasons(int year) =>
+      const LeagueSeasonRecapService().load(year);
 
   static Future<void> show(BuildContext context, Recap recap) =>
       Navigator.of(context).push<void>(
@@ -45,11 +58,38 @@ class _YearRecapScreenState extends State<YearRecapScreen> {
   final PageController _controller = PageController();
   int _page = 0;
   String _flag = '';
+  List<LeagueSeasonRecap> _leagueSeasons = const [];
 
   @override
   void initState() {
     super.initState();
     _loadFlag();
+    _loadLeagues();
+  }
+
+  /// League results take a moment to read, so the recap opens without them and
+  /// their page joins when it is ready. The recap is whole without it, so a
+  /// failed read is not worth an error.
+  Future<void> _loadLeagues() async {
+    final List<LeagueSeasonRecap> seasons;
+    try {
+      seasons = await widget.loadLeagueSeasons(widget.recap.start.year);
+    } catch (error) {
+      debugPrint('Yearly recap: league seasons not loaded: $error');
+      return;
+    }
+    if (!mounted || seasons.isEmpty) return;
+    // It goes in before the last page. A player already there stays there.
+    final isOnLast = _page == _pages(context).length - 1;
+    setState(() {
+      _leagueSeasons = seasons;
+      if (isOnLast) _page++;
+    });
+    if (isOnLast) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_controller.hasClients) _controller.jumpToPage(_page);
+      });
+    }
   }
 
   Future<void> _loadFlag() async {
@@ -102,6 +142,11 @@ class _YearRecapScreenState extends State<YearRecapScreen> {
         (color: colors.secondary, child: YearRecapDistancesPage(recap: recap)),
       if (year.games.isNotEmpty)
         (color: colors.roundHighlight, child: YearRecapGamesPage(year: year)),
+      if (_leagueSeasons.isNotEmpty)
+        (
+          color: context.gameColors.runsjo,
+          child: YearRecapLeaguePage(seasons: _leagueSeasons),
+        ),
       (
         color: colors.primary,
         child: YearRecapSummaryPage(recap: recap, onShare: _share),

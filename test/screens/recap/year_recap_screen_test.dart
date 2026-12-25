@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:dgputt/components/games/share/year_recap_card.dart';
 import 'package:dgputt/design_system/app_colors_theme.dart';
 import 'package:dgputt/design_system/app_dimensions_theme.dart';
 import 'package:dgputt/design_system/app_spacing_theme.dart';
 import 'package:dgputt/design_system/app_text_theme.dart';
 import 'package:dgputt/models/entitlement.dart';
+import 'package:dgputt/models/league_season_recap.dart';
 import 'package:dgputt/models/recap.dart';
 import 'package:dgputt/providers/profile_provider.dart';
 import 'package:dgputt/providers/revenuecat_provider.dart';
@@ -109,6 +112,23 @@ Recap yearRecap(Map<String, dynamic> totals) => const RecapService().buildFor(
   date: DateTime(2026),
   period: RecapPeriod.year,
 )!;
+
+LeagueSeasonRecap leagueSeason({String league = 'Tuesday Putting League'}) =>
+    LeagueSeasonRecap(
+      league: league,
+      season: '2025/2026',
+      place: 3,
+      players: 42,
+      points: 214,
+      events: [
+        for (var i = 0; i < 30; i++)
+          i % 5 == 3
+              ? SeasonEventResult.missed
+              : i == 14 || i == 27
+              ? SeasonEventResult.won
+              : SeasonEventResult.played,
+      ],
+    );
 
 /// The app's sizes in the bundled font: its own come from google_fonts, which
 /// can't load them in a test.
@@ -285,6 +305,78 @@ void main() {
     }
   });
 
+  group('league seasons', () {
+    Future<void> open(
+      WidgetTester tester,
+      Future<List<LeagueSeasonRecap>> Function(int) load,
+    ) async {
+      phone(tester);
+      await tester.pumpWidget(
+        app(
+          tester,
+          YearRecapScreen(
+            recap: yearRecap(fullTotals()),
+            loadLeagueSeasons: load,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('get a page before the last', (tester) async {
+      int? asked;
+      await open(tester, (year) async {
+        asked = year;
+        return [leagueSeason()];
+      });
+      expect(asked, 2026);
+      for (var i = 0; i < 6; i++) {
+        await swipe(tester);
+      }
+      expect(find.text('Your league season'), findsOneWidget);
+      expect(find.text('3rd'), findsOneWidget);
+      expect(find.text('of 42 players'), findsOneWidget);
+      expect(find.text('event wins'), findsOneWidget);
+      expect(find.text('24 of 30 events'), findsOneWidget);
+      await swipe(tester);
+      expect(find.text('Share my 2026'), findsOneWidget);
+    });
+
+    testWidgets('share the page when there are more', (tester) async {
+      await open(
+        tester,
+        (_) async => [leagueSeason(), leagueSeason(league: 'Winter Series')],
+      );
+      for (var i = 0; i < 6; i++) {
+        await swipe(tester);
+      }
+      expect(find.text('Your league seasons'), findsOneWidget);
+      expect(find.text('Winter Series'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('arriving late leave the player on the last page', (
+      tester,
+    ) async {
+      final loading = Completer<List<LeagueSeasonRecap>>();
+      await open(tester, (_) => loading.future);
+      for (var i = 0; i < 6; i++) {
+        await swipe(tester);
+      }
+      expect(find.text('Share my 2026'), findsOneWidget);
+      loading.complete([leagueSeason()]);
+      await tester.pumpAndSettle();
+      expect(find.text('Share my 2026'), findsOneWidget);
+      expect(find.bySemanticsLabel('Page 8 of 8'), findsOneWidget);
+    });
+
+    testWidgets('that fail to load are left out', (tester) async {
+      await open(tester, (_) async => throw Exception('offline'));
+      expect(find.bySemanticsLabel('Page 1 of 7'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
   testWidgets('leaves out pages with nothing to tell', (tester) async {
     phone(tester);
     await tester.pumpWidget(
@@ -324,12 +416,15 @@ void main() {
     await tester.pumpWidget(
       app(
         tester,
-        YearRecapScreen(recap: yearRecap(fullTotals())),
+        YearRecapScreen(
+          recap: yearRecap(fullTotals()),
+          loadLeagueSeasons: (_) async => [leagueSeason()],
+        ),
         brightness: Brightness.dark,
       ),
     );
     await tester.pumpAndSettle();
-    for (var page = 1; page < 7; page++) {
+    for (var page = 1; page < 8; page++) {
       await swipe(tester);
     }
     expect(tester.takeException(), isNull);
