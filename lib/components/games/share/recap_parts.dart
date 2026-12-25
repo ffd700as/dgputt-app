@@ -101,7 +101,7 @@ class RecapHeadline extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          '${recap.putts}',
+          recap.puttsText,
           style: context.appText.heading1.copyWith(
             fontWeight: FontWeight.w700,
             fontSize: puttsFontSize,
@@ -121,7 +121,7 @@ class RecapHeadline extends StatelessWidget {
         if (recap.puttsDelta != null) ...[
           VerticalGap.custom(8 * scale),
           RecapChange(
-            '${recap.puttsDelta} vs ${recap.previousName}',
+            '${recap.puttsDeltaText} vs ${recap.previousName}',
             fontSize: RecapType.puttsGain * scale,
           ),
         ],

@@ -1,4 +1,4 @@
-import 'package:dgputt/components/progress/recap_dialog.dart';
+import 'package:dgputt/components/progress/show_recap.dart';
 import 'package:dgputt/models/recap.dart';
 import 'package:dgputt/providers/progress_provider.dart';
 import 'package:dgputt/providers/setting_provider.dart';
@@ -62,7 +62,7 @@ class RecapTrigger {
     final recap = await loadToday(context, now: now);
     if (recap == null || !context.mounted) return;
     if (FirebaseAuth.instance.currentUser?.uid != uid) return;
-    await RecapDialog.show(context, recap);
+    await showRecap(context, recap);
     await prefs.setString(prefsKey, key);
   }
 
@@ -101,7 +101,7 @@ class RecapTrigger {
     // would spend the period's one showing on a screen the player never saw -
     // if the app was dismissed while the stats loaded, say.
     if (!context.mounted) return;
-    await RecapDialog.show(context, recap);
+    await showRecap(context, recap);
     await prefs.setString(prefsKey, key);
   }
 

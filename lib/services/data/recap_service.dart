@@ -1,5 +1,6 @@
 import 'package:dgputt/models/recap.dart';
 import 'package:dgputt/services/data/totals_chart_helper.dart';
+import 'package:dgputt/services/data/year_recap_service.dart';
 import 'package:dgputt/utils/custom_game_round.dart';
 import 'package:dgputt/utils/stats_array.dart';
 
@@ -143,6 +144,9 @@ class RecapService {
           ? activity - previousActivity
           : null,
       comparison: baseline.comparison,
+      year: period == RecapPeriod.year
+          ? const YearRecapService().build(totalUserData, start, dst)
+          : null,
       rows: _rows(
         node,
         baseline.nodes,
@@ -236,16 +240,16 @@ class RecapService {
       for (final i in indices)
         () {
           final hitPct = i < hits.length ? hits[i] / putts[i] * 100 : 0.0;
+          final previousHitPct = _baselineHitPct(
+            i < baselineHits.length ? baselineHits[i] : 0,
+            i < baselinePutts.length ? baselinePutts[i] : 0,
+          );
           return RecapRow(
             distance: dst[i],
             putts: putts[i],
             hitPct: hitPct,
-            hitPctDelta: _hitPctChange(
-              hitPct,
-              putts[i],
-              i < baselineHits.length ? baselineHits[i] : 0,
-              i < baselinePutts.length ? baselinePutts[i] : 0,
-            ),
+            previousHitPct: previousHitPct,
+            hitPctDelta: _hitPctChange(hitPct, putts[i], previousHitPct),
           );
         }(),
     ];
@@ -281,18 +285,14 @@ class RecapService {
 
   /// Percentage points between [hitPct] and the baseline hit rate, when the
   /// change clears [changeThreshold] either way.
-  double? _hitPctChange(
-    double hitPct,
-    int putts,
-    int windowHits,
-    int windowPutts,
-  ) {
-    if (putts < minPuttsPerDistance || windowPutts < minPuttsPerDistance) {
-      return null;
-    }
-    final change = hitPct - windowHits / windowPutts * 100;
+  double? _hitPctChange(double hitPct, int putts, double? previous) {
+    if (putts < minPuttsPerDistance || previous == null) return null;
+    final change = hitPct - previous;
     return change.abs() > changeThreshold ? change : null;
   }
+
+  double? _baselineHitPct(int hits, int putts) =>
+      putts < minPuttsPerDistance ? null : hits / putts * 100;
 
   /// Element-wise sum of [type] across [nodes].
   List<int> _sum(Iterable<Map<Object?, Object?>> nodes, String type) {

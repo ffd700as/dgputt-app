@@ -37,6 +37,8 @@ class _Board extends ChangeNotifier implements LeaderboardProvider {
     LeaderboardFormatFilter? formatFilter,
     bool rankByMatchWins = false,
     ValidRoundsShare? validRoundsShare,
+    bool withNames = true,
+    Map<String, Object?>? matches,
   }) async => [
     {
       'uid': 'kari',

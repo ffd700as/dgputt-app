@@ -19,7 +19,8 @@ import 'package:dgputt/services/league/event_pin_service.dart';
 class ActiveLeagueProvider extends ChangeNotifier {
   static const String standaloneSingleEventsLeagueId = '__single_events__';
 
-  final LeagueEventService _eventService = LeagueEventService();
+  // Late, so a league can be added up without a database behind it.
+  late final LeagueEventService _eventService = LeagueEventService();
 
   // Aktive liga-relaterte variabler
   LeagueInstance? activeLeague;

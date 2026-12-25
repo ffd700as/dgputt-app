@@ -45,6 +45,15 @@ class LeaderboardProvider with ChangeNotifier {
 
   LeaderboardProvider({required this.activeLeagueProvider});
 
+  /// The formats played in [events].
+  static Set<LeaderboardFormatFilter> formatsIn(Iterable<LeagueEvent> events) =>
+      {
+        for (final LeagueEvent event in events)
+          for (final LeaderboardFormatFilter filter
+              in LeaderboardFormatFilter.values)
+            if (matchesFormatFilter(event, filter)) filter,
+      };
+
   /// Whether [event] belongs in the leaderboard under [filter].
   ///
   /// Static because it reads nothing but its arguments, which is also what
@@ -346,10 +355,6 @@ class LeaderboardProvider with ChangeNotifier {
     }
   }
 
-  /// Overall standings across all finished events in the active league.
-  /// For each finished event, rank players by **total hits across valid rounds**
-  /// (skipping DNS/DNF). Award points per placing from the league's points system.
-  /// Then sum points per player and return a sorted leaderboard.
   /// Fetch the matches tree for a given event directly from the database.
   Future<dynamic> _fetchMatchesTree({
     required String leagueId,
@@ -376,12 +381,23 @@ class LeaderboardProvider with ChangeNotifier {
     }
   }
 
+  /// Overall standings across all finished events in the active league.
+  /// For each finished event, rank players by **total hits across valid rounds**
+  /// (skipping DNS/DNF). Award points per placing from the league's points system.
+  /// Then sum points per player and return a sorted leaderboard.
+  ///
+  /// Each row's `eventPlaces` holds the player's place in every event they
+  /// completed, by event id. Without [withNames] the names are left as uids,
+  /// which saves a read per player. [matches] are the events' raw `matches`
+  /// nodes by event id, when the caller already has them.
   Future<List<Map<String, dynamic>>> getOverallStandings({
     String? divisionFilter,
     String? seasonFilter,
     LeaderboardFormatFilter? formatFilter,
     bool rankByMatchWins = false,
     ValidRoundsShare? validRoundsShare,
+    bool withNames = true,
+    Map<String, Object?>? matches,
   }) async {
     // Standings add up every event in the league, so they need the events
     // themselves. This is the leaderboard's default view, and without this it
@@ -442,11 +458,13 @@ class LeaderboardProvider with ChangeNotifier {
       });
     }
     final Map<String, String> displayNames = {};
-    await Future.wait(
-      allUids.map((uid) async {
-        displayNames[uid] = await _convert.getDisplayNameFromUid(uid);
-      }),
-    );
+    if (withNames) {
+      await Future.wait(
+        allUids.map((uid) async {
+          displayNames[uid] = await _convert.getDisplayNameFromUid(uid);
+        }),
+      );
+    }
     // Override/seed names for dummies from event data (uid or provided displayName)
     dummyNames.forEach((uid, dn) {
       displayNames[uid] = dn;
@@ -458,6 +476,7 @@ class LeaderboardProvider with ChangeNotifier {
     // Points per event, kept apart so the lowest can drop out of the total.
     final Map<String, List<int>> pointsPerEvent = {};
     final Map<String, int> eventWinsTotal = {};
+    final Map<String, Map<String, int>> placesPerEvent = {};
     final Map<String, int> hitsTotal = {};
     final Map<String, int> attemptsTotal = {};
     final Map<String, int> matchesPlayedTotal = {};
@@ -557,10 +576,9 @@ class LeaderboardProvider with ChangeNotifier {
 
         // Fetch matches using direct DB fetch helper
         final String eventId = (ev['event'] as String);
-        final dynamic matchesRoot = await _fetchMatchesTree(
-          leagueId: league.id!,
-          eventId: eventId,
-        );
+        final dynamic matchesRoot = matches != null
+            ? matches[eventId]
+            : await _fetchMatchesTree(leagueId: league.id!, eventId: eventId);
         if (kDebugMode && matchesRoot == null) {
           // ignore: avoid_print
           print(
@@ -1054,6 +1072,8 @@ class LeaderboardProvider with ChangeNotifier {
         if (completed) {
           pointsTotal[uid] = (pointsTotal[uid] ?? 0) + pts;
           (pointsPerEvent[uid] ??= <int>[]).add(pts);
+          (placesPerEvent[uid] ??= <String, int>{})[ev['event'] as String] =
+              place;
         }
 
         // Overall "wins": we count 1st-place finishes as event wins
@@ -1117,6 +1137,7 @@ class LeaderboardProvider with ChangeNotifier {
         'points': e.value,
         'events': eventsPlayed[uid] ?? 0,
         'eventWins': eventWins,
+        'eventPlaces': placesPerEvent[uid] ?? const <String, int>{},
         'wins': eventWins, // backwards compat
         'matches': matches,
         'matchWins': matchWins,

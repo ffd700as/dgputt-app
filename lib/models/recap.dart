@@ -1,3 +1,5 @@
+import 'package:dgputt/models/year_recap.dart';
+
 /// The span a [Recap] covers.
 enum RecapPeriod {
   day,
@@ -53,6 +55,7 @@ class RecapRow {
     required this.putts,
     required this.hitPct,
     this.hitPctDelta,
+    this.previousHitPct,
   });
 
   /// Distance label in the player's unit setting, e.g. `7m` or `23ft`.
@@ -67,6 +70,9 @@ class RecapRow {
   /// Percentage points versus the baseline, when clearly changed. Negative for
   /// a drop.
   final double? hitPctDelta;
+
+  /// The baseline's own hit rate, 0–100. Null without enough putts to say.
+  final double? previousHitPct;
 
   /// [hitPctDelta] when it is a gain - all the shared image carries.
   double? get hitPctGain => (hitPctDelta ?? 0) > 0 ? hitPctDelta : null;
@@ -85,6 +91,7 @@ class Recap {
     this.puttsDelta,
     this.activityDelta,
     this.comparison,
+    this.year,
   });
 
   final RecapPeriod period;
@@ -107,6 +114,9 @@ class Recap {
 
   /// What the [rows] are measured against. Null with nothing to compare with.
   final RecapComparison? comparison;
+
+  /// The rest of the yearly recap's story. Only set for a year.
+  final YearRecap? year;
 
   /// Distance breakdown, shortest first.
   final List<RecapRow> rows;

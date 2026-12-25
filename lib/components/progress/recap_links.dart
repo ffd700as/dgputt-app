@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:dgputt/components/progress/recap_dialog.dart';
+import 'package:dgputt/components/progress/show_recap.dart';
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/horizontal_gap.dart';
@@ -135,7 +135,7 @@ class RecapLink extends StatelessWidget {
         borderRadius: BorderRadius.circular(dimensions.radiusCard),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: () => RecapDialog.show(context, recap),
+          onTap: () => showRecap(context, recap),
           child: Padding(
             padding: dimensions.paddingCard,
             child: Row(
@@ -154,7 +154,7 @@ class RecapLink extends StatelessWidget {
                         fontWeight: FontWeight.bold,
                       ),
                       AppText.bodySmall(
-                        '${recap.putts} putts over ${recap.activityCount}',
+                        '${recap.puttsText} putts over ${recap.activityCount}',
                       ),
                     ],
                   ),

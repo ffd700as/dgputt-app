@@ -83,7 +83,7 @@ void main() {
               date: now,
             )
             ?.putts,
-        100,
+        400,
       );
     },
   );
