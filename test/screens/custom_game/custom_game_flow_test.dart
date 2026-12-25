@@ -221,7 +221,16 @@ void main() {
     await pump(tester, page());
     await create(tester);
     await tester.enterText(find.byType(TextField).first, 'Garage ladder');
-    await tester.tap(find.byIcon(Icons.emoji_events));
+    await tester.tap(find.byTooltip('Change icon'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byTooltip('trophy'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.tap(find.byTooltip('trophy'));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose icon'), findsNothing);
     await tester.tap(find.byType(Switch).first);
     await tapText(tester, 'Save game');
     expect(games.stored.values.single.icon, CustomGameIcon.trophy);

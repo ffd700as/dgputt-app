@@ -2,6 +2,7 @@ import 'package:dgputt/components/error_snackbar.dart';
 import 'package:dgputt/design_system/app_button.dart';
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
+import 'package:dgputt/design_system/horizontal_gap.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/models/custom_game.dart';
 import 'package:dgputt/models/format_config.dart';
@@ -133,26 +134,31 @@ class _EditGameScreenState extends State<EditGameScreen> {
         body: ListView(
           padding: context.appDimensions.paddingPage,
           children: [
-            TextField(
-              controller: _name,
-              maxLength: CustomGame.maxNameLength,
-              maxLengthEnforcement: MaxLengthEnforcement.enforced,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(labelText: 'Name'),
-              onChanged: (_) => setState(() {
-                _changed = true;
-                _error = null;
-              }),
-            ),
-            const VerticalGap.small(),
-            AppText.body('Icon', fontWeight: FontWeight.bold),
-            const VerticalGap.small(),
-            IconPicker(
-              selected: _game.icon,
-              onChanged: (icon) => setState(() {
-                _game = _game.copyWith(icon: icon);
-                _changed = true;
-              }),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                IconPicker(
+                  selected: _game.icon,
+                  onChanged: (icon) => setState(() {
+                    _game = _game.copyWith(icon: icon);
+                    _changed = true;
+                  }),
+                ),
+                const HorizontalGap.small(),
+                Expanded(
+                  child: TextField(
+                    controller: _name,
+                    maxLength: CustomGame.maxNameLength,
+                    maxLengthEnforcement: MaxLengthEnforcement.enforced,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: const InputDecoration(labelText: 'Name'),
+                    onChanged: (_) => setState(() {
+                      _changed = true;
+                      _error = null;
+                    }),
+                  ),
+                ),
+              ],
             ),
             const VerticalGap.small(),
             SwitchListTile.adaptive(
