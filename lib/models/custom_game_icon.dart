@@ -1,3 +1,4 @@
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// How the icons are grouped where the player chooses one.
@@ -6,6 +7,7 @@ enum IconGroup {
   sport('Sport'),
   goals('Goals and scores'),
   nature('Nature and weather'),
+  animals('Animals'),
   places('Places and travel'),
   things('Food and things'),
   fun('Faces and symbols');
@@ -162,15 +164,38 @@ enum CustomGameIcon {
   rainbow(Icons.looks, IconGroup.nature),
   thermometer(Icons.thermostat, IconGroup.nature),
   planet(Icons.public, IconGroup.nature),
-  paw(Icons.pets, IconGroup.nature),
-  bug(Icons.bug_report, IconGroup.nature),
-  beehive(Icons.hive, IconGroup.nature),
-  egg(Icons.egg, IconGroup.nature),
-  friedEgg(Icons.egg_alt, IconGroup.nature),
-  mouse(Icons.pest_control_rodent, IconGroup.nature),
-  rabbit(Icons.cruelty_free, IconGroup.nature),
-  fish(Icons.set_meal, IconGroup.nature),
-  bird(Icons.flutter_dash, IconGroup.nature),
+
+  // Animals.
+  dog.fa(FontAwesomeIcons.dog, IconGroup.animals),
+  cat.fa(FontAwesomeIcons.cat, IconGroup.animals),
+  horse.fa(FontAwesomeIcons.horse, IconGroup.animals),
+  horseHead.fa(FontAwesomeIcons.horseHead, IconGroup.animals),
+  cow.fa(FontAwesomeIcons.cow, IconGroup.animals),
+  hippo.fa(FontAwesomeIcons.hippo, IconGroup.animals),
+  otter.fa(FontAwesomeIcons.otter, IconGroup.animals),
+  frog.fa(FontAwesomeIcons.frog, IconGroup.animals),
+  dragon.fa(FontAwesomeIcons.dragon, IconGroup.animals),
+  dove.fa(FontAwesomeIcons.dove, IconGroup.animals),
+  crow.fa(FontAwesomeIcons.crow, IconGroup.animals),
+  kiwi.fa(FontAwesomeIcons.kiwiBird, IconGroup.animals),
+  feather.fa(FontAwesomeIcons.feather, IconGroup.animals),
+  bone.fa(FontAwesomeIcons.bone, IconGroup.animals),
+  fish.fa(FontAwesomeIcons.fish, IconGroup.animals),
+  tropicalFish.fa(FontAwesomeIcons.fishFins, IconGroup.animals),
+  shrimp.fa(FontAwesomeIcons.shrimp, IconGroup.animals),
+  spider.fa(FontAwesomeIcons.spider, IconGroup.animals),
+  bugs.fa(FontAwesomeIcons.bugs, IconGroup.animals),
+  mosquito.fa(FontAwesomeIcons.mosquito, IconGroup.animals),
+  grasshopper.fa(FontAwesomeIcons.locust, IconGroup.animals),
+  worm.fa(FontAwesomeIcons.worm, IconGroup.animals),
+  paw(Icons.pets, IconGroup.animals),
+  rabbit(Icons.cruelty_free, IconGroup.animals),
+  mouse(Icons.pest_control_rodent, IconGroup.animals),
+  bird(Icons.flutter_dash, IconGroup.animals),
+  egg(Icons.egg, IconGroup.animals),
+  bug(Icons.bug_report, IconGroup.animals),
+  beetle(Icons.pest_control, IconGroup.animals),
+  beehive(Icons.hive, IconGroup.animals),
 
   // Places and travel.
   home(Icons.home, IconGroup.places),
@@ -209,6 +234,8 @@ enum CustomGameIcon {
   luggage(Icons.luggage, IconGroup.places),
 
   // Food and things.
+  friedEgg(Icons.egg_alt, IconGroup.things),
+  fishMeal(Icons.set_meal, IconGroup.things),
   coffee(Icons.coffee, IconGroup.things),
   beer(Icons.sports_bar, IconGroup.things),
   wine(Icons.wine_bar, IconGroup.things),
@@ -298,9 +325,15 @@ enum CustomGameIcon {
   power(Icons.power_settings_new, IconGroup.fun),
   fingerprint(Icons.fingerprint, IconGroup.fun);
 
-  const CustomGameIcon(this.data, this.group);
+  const CustomGameIcon(IconData this._material, this.group) : _fa = null;
 
-  final IconData data;
+  /// One from Font Awesome, which has the animals Material lacks.
+  const CustomGameIcon.fa(FaIconData this._fa, this.group) : _material = null;
+
+  final IconData? _material;
+  final FaIconData? _fa;
+
+  IconData get data => _material ?? _fa!.data;
   final IconGroup group;
 
   /// [name] as words, for screen readers and tooltips.
