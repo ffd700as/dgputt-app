@@ -12,6 +12,7 @@ import 'package:dgputt/screens/recap/widgets/year_recap_games_page.dart';
 import 'package:dgputt/screens/recap/widgets/year_recap_months_page.dart';
 import 'package:dgputt/screens/recap/widgets/year_recap_overview_page.dart';
 import 'package:dgputt/screens/recap/widgets/year_recap_summary_page.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -117,55 +118,61 @@ class _YearRecapScreenState extends State<YearRecapScreen> {
   Widget build(BuildContext context) {
     final colors = context.appColors;
     final pages = _pages(context);
-    return Scaffold(
-      backgroundColor: colors.background,
-      body: AnimatedContainer(
-        duration: _turn,
-        color: Color.alphaBlend(
-          pages[_page].color.withValues(alpha: 0.2),
-          colors.background,
-        ),
-        child: SafeArea(
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                child: _progress(context, pages.length),
-              ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  IconButton(
-                    tooltip: 'Share',
-                    onPressed: _share,
-                    icon: Icon(Icons.ios_share, color: colors.textPrimary),
-                  ),
-                  IconButton(
-                    tooltip: 'Close',
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: Icon(Icons.close, color: colors.textPrimary),
-                  ),
-                ],
-              ),
-              Expanded(
-                child: LayoutBuilder(
-                  builder: (context, constraints) => GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    excludeFromSemantics: true,
-                    onTapUp: (details) =>
-                        _onTapUp(details, constraints.maxWidth, pages.length),
-                    child: PageView(
-                      controller: _controller,
-                      onPageChanged: (page) => setState(() => _page = page),
-                      children: [
-                        for (final page in pages)
-                          _scrollable(context, constraints, page.child),
-                      ],
+    // There is no app bar to set the status bar's color.
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: Theme.of(context).brightness == Brightness.dark
+          ? SystemUiOverlayStyle.light
+          : SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: colors.background,
+        body: AnimatedContainer(
+          duration: _turn,
+          color: Color.alphaBlend(
+            pages[_page].color.withValues(alpha: 0.2),
+            colors.background,
+          ),
+          child: SafeArea(
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  child: _progress(context, pages.length),
+                ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    IconButton(
+                      tooltip: 'Share',
+                      onPressed: _share,
+                      icon: Icon(Icons.ios_share, color: colors.textPrimary),
+                    ),
+                    IconButton(
+                      tooltip: 'Close',
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: Icon(Icons.close, color: colors.textPrimary),
+                    ),
+                  ],
+                ),
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) => GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      excludeFromSemantics: true,
+                      onTapUp: (details) =>
+                          _onTapUp(details, constraints.maxWidth, pages.length),
+                      child: PageView(
+                        controller: _controller,
+                        onPageChanged: (page) => setState(() => _page = page),
+                        children: [
+                          for (final page in pages)
+                            _scrollable(context, constraints, page.child),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

@@ -11,7 +11,7 @@ import 'package:dgputt/providers/setting_provider.dart';
 import 'package:dgputt/screens/paywall/subscribe_body.dart';
 import 'package:dgputt/screens/recap/year_recap_screen.dart';
 import 'package:dgputt/services/data/recap_service.dart';
-import 'package:flutter/services.dart' show FontLoader, rootBundle;
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -249,6 +249,38 @@ void main() {
     await tester.tapAt(const Offset(30, 500));
     await tester.pumpAndSettle();
     expect(find.text('days putted'), findsOneWidget);
+  });
+
+  testWidgets('status bar icons stand out in light and dark', (tester) async {
+    phone(tester);
+    for (final (brightness, style) in [
+      (Brightness.light, SystemUiOverlayStyle.dark),
+      (Brightness.dark, SystemUiOverlayStyle.light),
+    ]) {
+      await tester.pumpWidget(
+        app(
+          tester,
+          YearRecapScreen(recap: yearRecap(fullTotals())),
+          brightness: brightness,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<AnnotatedRegion<SystemUiOverlayStyle>>(
+              find
+                  .descendant(
+                    of: find.byType(YearRecapScreen),
+                    matching: find.byType(
+                      AnnotatedRegion<SystemUiOverlayStyle>,
+                    ),
+                  )
+                  .first,
+            )
+            .value,
+        style,
+      );
+    }
   });
 
   testWidgets('leaves out pages with nothing to tell', (tester) async {
