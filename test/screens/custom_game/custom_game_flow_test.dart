@@ -171,6 +171,7 @@ void main() {
   testWidgets('plays every station and adds up the points', (tester) async {
     await pump(tester, PlayGameScreen(game: game(weight: 2)));
     expect(find.text('Station 1 of 2'), findsOneWidget);
+    expect(tester.widget<AppBar>(find.byType(AppBar)).backgroundColor!.a, 1);
     await tester.tap(find.widgetWithText(ScoreButton, '3'));
     await tester.pumpAndSettle();
     expect(find.text('3 / 15'), findsOneWidget);

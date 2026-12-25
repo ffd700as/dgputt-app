@@ -41,6 +41,8 @@ class StationCard extends StatelessWidget {
     final colors = context.appColors;
     final dimensions = context.appDimensions;
     return Card(
+      // Keeps the rounded corners when the station is open.
+      clipBehavior: Clip.antiAlias,
       child: ExpansionTile(
         key: PageStorageKey('custom_game_station_$index'),
         shape: const Border(),

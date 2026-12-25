@@ -154,7 +154,11 @@ class _PlayGameScreenState extends State<PlayGameScreen>
       },
       child: Scaffold(
         appBar: AppBar(
-          backgroundColor: colors.ctaPrimary.withAlpha(20),
+          // Solid, so the status bar gets dark icons in light mode.
+          backgroundColor: Color.alphaBlend(
+            colors.ctaPrimary.withAlpha(20),
+            colors.background,
+          ),
           centerTitle: true,
           leading: IconButton(
             icon: Icon(Icons.adaptive.arrow_back, color: colors.textPrimary),
