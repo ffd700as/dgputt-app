@@ -1,5 +1,6 @@
 import 'package:dgputt/components/games/score_buttons.dart';
 import 'package:dgputt/models/custom_game.dart';
+import 'package:dgputt/models/custom_game_icon.dart';
 import 'package:dgputt/models/format_config.dart';
 import 'package:dgputt/providers/custom_games_provider.dart';
 import 'package:dgputt/providers/home_screen_provider.dart';
@@ -36,7 +37,7 @@ class _Games extends Fake implements CustomGameService {
   Future<CustomGame> save(String uid, CustomGame game) async {
     if (offline) throw StateError('offline');
     final id = game.id ?? 'g${stored.length + 1}';
-    return stored[id] = CustomGame(id: id, config: game.config);
+    return stored[id] = game.copyWith(id: id);
   }
 
   @override
@@ -138,6 +139,18 @@ void main() {
     expect(games.stored.values.single.config.stations, hasLength(2));
     expect(games.stored.values.single.config.savesToStats, isTrue);
     expect(find.text('garage ladder'), findsOneWidget);
+  });
+
+  testWidgets('keeps the chosen icon and statistics choice', (tester) async {
+    await pump(tester, section());
+    await tapText(tester, 'create game');
+    await tester.enterText(find.byType(TextField).first, 'Garage ladder');
+    await tester.tap(find.byIcon(Icons.emoji_events));
+    await tester.tap(find.byType(Switch));
+    await tapText(tester, 'Save game');
+    expect(games.stored.values.single.icon, CustomGameIcon.trophy);
+    expect(games.stored.values.single.countInTotals, isFalse);
+    expect(find.byIcon(Icons.emoji_events), findsOneWidget);
   });
 
   testWidgets('two games cannot have the same name', (tester) async {

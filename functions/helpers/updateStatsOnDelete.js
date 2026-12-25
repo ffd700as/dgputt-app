@@ -14,7 +14,11 @@
  */
 
 const admin = require("./firebaseAdmin");
-const { isLowestBest, countsForGame } = require("./statsGameRules");
+const {
+  isLowestBest,
+  countsForGame,
+  countsInTotals,
+} = require("./statsGameRules");
 
 
 const num = (v) => {
@@ -149,6 +153,7 @@ const findNewPB = async (uid, gameType, excludedKey) => {
       return (
         key !== excludedKey &&
         round.isDeleted !== true &&
+        countsInTotals(round) &&
         !tags.includes("Incomplete") &&
         Number.isFinite(Number(round.score))
       );
@@ -347,8 +352,11 @@ const updateStatsOnDelete = async (change, context) => {
       console.log('Calling updateStats for ref:', ref.toString());
     });
     // Run in order: day -> month -> year -> total
-    for (const ref of refs.slice().reverse()) {
-      await updateStats(ref, round, uid, roundId);
+    // A round that never counted has nothing to take back.
+    if (countsInTotals(round)) {
+      for (const ref of refs.slice().reverse()) {
+        await updateStats(ref, round, uid, roundId);
+      }
     }
 
     if (statsGameKey(round.game) === GAME.AIM) {

@@ -1,5 +1,9 @@
 const admin = require("./firebaseAdmin");
-const { isLowestBest, globalGameKey } = require("./statsGameRules");
+const {
+  isLowestBest,
+  globalGameKey,
+  countsInTotals,
+} = require("./statsGameRules");
 
 /**
  * Initialize or update statistics for a given category and key based on a round.
@@ -365,6 +369,10 @@ async function updateStats(root, snapshot, context, operation) {
 
   if (!round || !round.putts) {
     console.log("Round not found or putts not found. Ignoring.");
+    return null;
+  }
+
+  if (!countsInTotals(round)) {
     return null;
   }
 

@@ -76,7 +76,7 @@ class _MyGamesSectionState extends State<MyGamesSection> {
     short: '',
     description: const [],
     putters: '',
-    icon: Icons.sports_golf,
+    icon: game.icon.data,
     time: 0,
     game: const SizedBox.shrink(),
     free: false,

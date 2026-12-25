@@ -7,6 +7,7 @@ import 'package:dgputt/models/custom_game.dart';
 import 'package:dgputt/models/format_config.dart';
 import 'package:dgputt/providers/custom_games_provider.dart';
 import 'package:dgputt/providers/setting_provider.dart';
+import 'package:dgputt/screens/custom_game/widgets/icon_picker.dart';
 import 'package:dgputt/screens/custom_game/widgets/station_card.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/services.dart';
@@ -178,9 +179,32 @@ class _EditGameScreenState extends State<EditGameScreen> {
               }),
             ),
             const VerticalGap.small(),
+            AppText.body('Icon', fontWeight: FontWeight.bold),
+            const VerticalGap.small(),
+            IconPicker(
+              selected: _game.icon,
+              onChanged: (icon) => setState(() {
+                _game = _game.copyWith(icon: icon);
+                _changed = true;
+              }),
+            ),
+            const VerticalGap.small(),
+            SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              title: AppText.body('Count in Progress totals'),
+              subtitle: AppText.bodySmall(
+                'Rounds are always listed in your profile.',
+                color: colors.textMuted,
+              ),
+              value: _game.countInTotals,
+              onChanged: (v) => setState(() {
+                _game = _game.copyWith(countInTotals: v);
+                _changed = true;
+              }),
+            ),
+            const VerticalGap.small(),
             AppText.bodySmall(
-              'Play every station once and get as many points as you can. '
-              'Your rounds count in your statistics.',
+              'Play every station once and get as many points as you can.',
               color: colors.textMuted,
             ),
             const VerticalGap.medium(),

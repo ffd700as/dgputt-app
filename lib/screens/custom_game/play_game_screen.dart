@@ -21,6 +21,7 @@ import 'package:dgputt/services/data/finish_round.dart';
 import 'package:dgputt/services/data/round_summary_service.dart';
 import 'package:dgputt/services/data/session_highlight_service.dart';
 import 'package:dgputt/services/league/stations/stations_stats_round.dart';
+import 'package:dgputt/utils/custom_game_round.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -113,7 +114,10 @@ class _PlayGameScreenState extends State<PlayGameScreen>
       puttsPerSequence: [for (final s in _stations) s.putts],
       percentHits: _made / _taken * 100,
       chosenTags: _tags,
-      extraFields: {StationsStatsRound.detailsField: stats.details},
+      extraFields: {
+        StationsStatsRound.detailsField: stats.details,
+        ...customGameRoundFields(_game),
+      },
       context: context,
     );
   }
@@ -135,6 +139,7 @@ class _PlayGameScreenState extends State<PlayGameScreen>
   ShareCardData buildShareData() => ShareCardData(
     gameKey: _statsKey,
     title: _game.name,
+    iconData: _game.icon.data,
     score: '$_score',
     scoreUnit: '/ ${_game.maxScore}',
     stat: ShareStat('MADE', '${(_made / _taken * 100).round()}%'),
@@ -246,6 +251,7 @@ class _PlayGameScreenState extends State<PlayGameScreen>
         hits: stats.hits,
         putts: stats.putts,
         gameKey: _statsKey,
+        gameIcon: _game.icon.data,
       ),
       summaryContent: SessionSummaryView(
         summary: const RoundSummaryService().build(
@@ -268,6 +274,7 @@ class _PlayGameScreenState extends State<PlayGameScreen>
         gameKey: _statsKey,
         gameName: _game.name,
         highlight: _highlight(),
+        showMilestones: _game.countInTotals,
       ),
     );
   }

@@ -1,3 +1,4 @@
+import 'package:dgputt/models/custom_game_icon.dart';
 import 'package:dgputt/models/format_config.dart';
 import 'package:flutter/foundation.dart';
 
@@ -7,12 +8,23 @@ import 'package:flutter/foundation.dart';
 /// same rules, statistics and scoring as Stations rounds in a league.
 @immutable
 class CustomGame {
-  const CustomGame({required this.id, required this.config});
+  const CustomGame({
+    required this.id,
+    required this.config,
+    this.icon = CustomGameIcon.golf,
+    this.countInTotals = true,
+  });
 
   /// Document id, or null for a game that isn't saved yet.
   final String? id;
 
   final FormatConfig config;
+
+  final CustomGameIcon icon;
+
+  /// Whether rounds count in the player's statistics. They are saved and
+  /// listed either way.
+  final bool countInTotals;
 
   String get name => config.name;
 
@@ -28,7 +40,10 @@ class CustomGame {
   static const int _firstDistance = 1;
   static const int _firstPutts = 5;
 
-  /// Starting point for a new game: one station, saved to the statistics.
+  /// Starting point for a new game: one station.
+  ///
+  /// `saveToStats` is what lets a round be stored at all, so it is always on.
+  /// [countInTotals] is the player's own choice.
   factory CustomGame.draft() => CustomGame(
     id: null,
     config: FormatConfig.starter(name: '').copyWith(
@@ -63,14 +78,23 @@ class CustomGame {
   /// Every hit is one point, so the score is the number of hits.
   bool get scoreIsHits => config.stations.every((s) => s.weight == 1);
 
-  CustomGame withName(String name) => CustomGame(
-    id: id,
-    config: config.copyWith(name: name),
+  CustomGame copyWith({
+    String? id,
+    FormatConfig? config,
+    CustomGameIcon? icon,
+    bool? countInTotals,
+  }) => CustomGame(
+    id: id ?? this.id,
+    config: config ?? this.config,
+    icon: icon ?? this.icon,
+    countInTotals: countInTotals ?? this.countInTotals,
   );
 
+  CustomGame withName(String name) =>
+      copyWith(config: config.copyWith(name: name));
+
   /// The same game with [stations], numbered in order.
-  CustomGame withStations(List<StationDef> stations) => CustomGame(
-    id: id,
+  CustomGame withStations(List<StationDef> stations) => copyWith(
     config: config.copyWith(
       stations: [
         for (int i = 0; i < stations.length; i++)
