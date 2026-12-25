@@ -1,5 +1,6 @@
 import 'package:dgputt/models/recap.dart';
 import 'package:dgputt/services/data/totals_chart_helper.dart';
+import 'package:dgputt/services/data/year_recap_service.dart';
 import 'package:dgputt/utils/stats_array.dart';
 
 /// Builds a [Recap] from the aggregated `_totalStats` tree the progress
@@ -141,6 +142,9 @@ class RecapService {
           ? activity - previousActivity
           : null,
       comparison: baseline.comparison,
+      year: period == RecapPeriod.year
+          ? const YearRecapService().build(totalUserData, start)
+          : null,
       rows: _rows(
         node,
         baseline.nodes,

@@ -1,3 +1,5 @@
+import 'package:dgputt/models/year_recap.dart';
+
 /// The span a [Recap] covers.
 enum RecapPeriod {
   day,
@@ -85,6 +87,7 @@ class Recap {
     this.puttsDelta,
     this.activityDelta,
     this.comparison,
+    this.year,
   });
 
   final RecapPeriod period;
@@ -107,6 +110,9 @@ class Recap {
 
   /// What the [rows] are measured against. Null with nothing to compare with.
   final RecapComparison? comparison;
+
+  /// The rest of the yearly recap's story. Only set for a year.
+  final YearRecap? year;
 
   /// Distance breakdown, shortest first.
   final List<RecapRow> rows;
