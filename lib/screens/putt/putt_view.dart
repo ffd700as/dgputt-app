@@ -17,6 +17,7 @@ import 'package:dgputt/screens/profile/views/settings.dart';
 import 'package:dgputt/screens/measure/measure_screen.dart';
 import 'package:dgputt/screens/putt/components/about_dgputt.dart';
 import 'package:dgputt/screens/putt/components/admin_entrance.dart';
+import 'package:dgputt/screens/putt/components/my_games_section.dart';
 import 'package:dgputt/services/measure_ar_support.dart';
 import 'package:dgputt/providers/watch_connectivity_provider.dart';
 import 'package:dgputt/utils/check_connection.dart';
@@ -74,42 +75,53 @@ class _PuttViewState extends State<PuttView> {
     _syncWatchUserState(context, fullAccess);
     final spacing = context.appSpacing;
     final padding = context.appDimensions.paddingPage;
+    final gridDelegate = SliverGridDelegateWithFixedCrossAxisCount(
+      crossAxisCount: 2,
+      crossAxisSpacing: spacing.verticalSm,
+      mainAxisSpacing: spacing.verticalSm,
+      childAspectRatio: 2.2,
+    );
     return Scaffold(
       appBar: PuttAppBar(isDev: isDev),
-      body: Padding(
-        padding: padding,
-        child: GridView.builder(
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
-            crossAxisSpacing: spacing.verticalSm,
-            mainAxisSpacing: spacing.verticalSm,
-            childAspectRatio: 2.2,
-          ),
-          shrinkWrap: true,
-          itemCount: games.length,
-          itemBuilder: (context, index) {
-            Game game = games[index];
-            return GameListTile(
-              games: games,
-              index: index,
-              press: () async {
-                await Future.delayed(const Duration(milliseconds: 200));
-                if (!context.mounted) return;
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => game.game),
-                );
-                await FirebaseAnalytics.instance.logScreenView(
-                  screenClass: 'Game',
-                  screenName: game.title,
+      body: CustomScrollView(
+        slivers: [
+          SliverPadding(
+            padding: padding,
+            sliver: SliverGrid.builder(
+              gridDelegate: gridDelegate,
+              itemCount: games.length,
+              itemBuilder: (context, index) {
+                Game game = games[index];
+                return GameListTile(
+                  games: games,
+                  index: index,
+                  press: () async {
+                    await Future.delayed(const Duration(milliseconds: 200));
+                    if (!context.mounted) return;
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => game.game),
+                    );
+                    await FirebaseAnalytics.instance.logScreenView(
+                      screenClass: 'Game',
+                      screenName: game.title,
+                    );
+                  },
+                  locked: fullAccess
+                      ? false
+                      : !games[index].free, // FIX før ny versjon
                 );
               },
-              locked: fullAccess
-                  ? false
-                  : !games[index].free, // FIX før ny versjon
-            );
-          },
-        ),
+            ),
+          ),
+          SliverPadding(
+            padding: padding,
+            sliver: MyGamesSection(
+              locked: !fullAccess,
+              gridDelegate: gridDelegate,
+            ),
+          ),
+        ],
       ),
     );
   }

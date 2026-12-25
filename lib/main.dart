@@ -4,6 +4,7 @@ import 'package:dgputt/components/database_reconnector.dart';
 import 'package:dgputt/components/app_version/app_version_gate.dart';
 import 'package:dgputt/components/keyboard_dismiss_scope.dart';
 import 'package:dgputt/providers/league_event_provider.dart';
+import 'package:dgputt/providers/custom_games_provider.dart';
 import 'package:dgputt/providers/home_screen_provider.dart';
 import 'package:dgputt/providers/league/active_league/active_league_provider.dart';
 import 'package:dgputt/providers/notification_settings_provider.dart';
@@ -207,6 +208,9 @@ class DGPuttState extends State<DGPutt> {
         ),
         ChangeNotifierProvider<HomeScreenProvider>(
           create: (BuildContext context) => HomeScreenProvider(),
+        ),
+        ChangeNotifierProvider<CustomGamesProvider>(
+          create: (BuildContext context) => CustomGamesProvider(),
         ),
         ChangeNotifierProvider<WatchConnectivityProvider>(
           create: (_) => WatchConnectivityProvider()..initialize(),

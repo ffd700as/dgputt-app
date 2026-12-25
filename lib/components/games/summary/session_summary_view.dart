@@ -23,6 +23,7 @@ class SessionSummaryView extends StatelessWidget {
     required this.summary,
     required this.score,
     required this.gameKey,
+    this.gameName,
     this.highlight,
     this.formatScore,
   });
@@ -35,6 +36,10 @@ class SessionSummaryView extends StatelessWidget {
   /// The game this round was. Names the level ladder ("Stormputt level 3") and
   /// tints it, from the one identity the rest of the session reads.
   final String gameKey;
+
+  /// Names the level ladder for a game [gameKey] has no name for: one the
+  /// player made.
+  final String? gameName;
 
   /// The session's [SessionHighlightService] badge text, if any. When it
   /// names a personal achievement, the compare row shows that instead of the
@@ -68,6 +73,7 @@ class SessionSummaryView extends StatelessWidget {
           level: summary.level,
           dailyGoal: summary.dailyGoal,
           gameKey: gameKey,
+          gameName: gameName,
         ),
       ],
     );

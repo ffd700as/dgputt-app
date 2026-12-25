@@ -18,6 +18,7 @@ class SummaryMilestonesCard extends StatelessWidget {
     required this.level,
     required this.dailyGoal,
     required this.gameKey,
+    this.gameName,
   });
 
   final GameLevel level;
@@ -29,6 +30,9 @@ class SummaryMilestonesCard extends StatelessWidget {
   /// The game this round was - names its level ladder and tints the card,
   /// both resolved from the one identity the session reads.
   final String gameKey;
+
+  /// Used instead of [gameKey]'s name for a game the player made.
+  final String? gameName;
 
   /// Whether the round just played is the exact one that crossed into
   /// [level] - round 500 unlocking level 6, say, rather than round 501 still
@@ -63,7 +67,7 @@ class SummaryMilestonesCard extends StatelessWidget {
             ],
             _MilestoneRow(
               label:
-                  '${GameIdentity.forKey(gameKey)?.name ?? gameKey} '
+                  '${gameName ?? GameIdentity.forKey(gameKey)?.name ?? gameKey} '
                   'level ${level.level}',
               value: level.nextLevelAt == null
                   ? '${level.rounds} rounds'
