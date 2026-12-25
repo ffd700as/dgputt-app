@@ -17,8 +17,8 @@ class RecapService {
   static const int minMonthPutts = 100;
   static const int minMonthRounds = 2;
 
-  /// A day has to go above this many putts to be recapped.
-  static const int dayPuttsToBeat = 200;
+  /// A day is recapped from this many putts.
+  static const int minDayPutts = 200;
 
   /// A year has to go above this many putts to be recapped.
   static const int yearPuttsToBeat = 500;
@@ -154,7 +154,7 @@ class RecapService {
 
   bool _qualifies(RecapPeriod period, int putts, int rounds) =>
       switch (period) {
-        RecapPeriod.day => putts > dayPuttsToBeat,
+        RecapPeriod.day => putts >= minDayPutts,
         RecapPeriod.month => putts >= minMonthPutts && rounds >= minMonthRounds,
         RecapPeriod.year => putts > yearPuttsToBeat,
       };

@@ -635,10 +635,10 @@ void main() {
       date: day.add(const Duration(hours: 20)),
     );
 
-    test('needs more than 200 putts', () {
-      expect(build([round(putts: 100), round(putts: 100)]), isNull);
-      final recap = build([round(putts: 100), round(putts: 101)])!;
-      expect(recap.putts, 201);
+    test('needs 200 putts', () {
+      expect(build([round(putts: 100), round(putts: 99)]), isNull);
+      final recap = build([round(putts: 100), round(putts: 100)])!;
+      expect(recap.putts, 200);
       expect(recap.activity, 2);
       expect(recap.start, day);
       expect(recap.endDate, day);
