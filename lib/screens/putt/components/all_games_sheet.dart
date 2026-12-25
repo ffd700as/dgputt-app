@@ -9,7 +9,6 @@ import 'package:dgputt/models/practice_home.dart';
 import 'package:dgputt/providers/custom_games_provider.dart';
 import 'package:dgputt/providers/home_screen_provider.dart';
 import 'package:dgputt/providers/practice_home_provider.dart';
-import 'package:dgputt/screens/compete/matches/widgets/match_setup_widgets.dart';
 import 'package:dgputt/screens/custom_game/delete_game.dart';
 import 'package:dgputt/screens/putt/components/practice_game_actions.dart';
 import 'package:dgputt/utils/show_subscribe_bodysheet.dart';
@@ -147,7 +146,7 @@ class _AllGamesSheetState extends State<_AllGamesSheet> {
             }
           },
         ),
-        const VerticalGap.small(),
+        const VerticalGap.medium(),
         _filter(),
         const VerticalGap.small(),
         Expanded(
@@ -163,7 +162,7 @@ class _AllGamesSheetState extends State<_AllGamesSheet> {
               for (final game in sorted)
                 _Entry(
                   icon: game.tile.icon,
-                  color: context.gameColors.colorForKey(game.tile.dbString),
+                  color: game.color(context),
                   title: game.tile.title.toLowerCase(),
                   summary: game.summary,
                   added: onPage.contains(game.id),
@@ -187,19 +186,22 @@ class _AllGamesSheetState extends State<_AllGamesSheet> {
     );
   }
 
-  Widget _filter() => SingleChildScrollView(
-    scrollDirection: Axis.horizontal,
-    child: Row(
-      spacing: context.appSpacing.verticalXs,
-      children: [
-        for (final condition in <RoundEnd?>[null, ...RoundEnd.values])
-          MatchChoiceChip(
-            label: condition?.label ?? 'All',
-            selected: _winCondition == condition,
-            onTap: () => setState(() => _winCondition = condition),
-          ),
-      ],
+  Widget _filter() => DropdownButtonFormField<RoundEnd?>(
+    initialValue: _winCondition,
+    isExpanded: true,
+    decoration: const InputDecoration(
+      labelText: 'Win condition',
+      border: OutlineInputBorder(),
+      isDense: true,
     ),
+    items: [
+      for (final condition in <RoundEnd?>[null, ...RoundEnd.values])
+        DropdownMenuItem(
+          value: condition,
+          child: AppText.body(condition?.label ?? 'All'),
+        ),
+    ],
+    onChanged: (condition) => setState(() => _winCondition = condition),
   );
 
   Widget _shortcuts(PracticeHomeProvider home) {

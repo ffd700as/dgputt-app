@@ -17,11 +17,15 @@ class ScoreBoard extends StatelessWidget {
   const ScoreBoard({
     super.key,
     required this.session,
+    required this.color,
     required this.distances,
     required this.best,
   });
 
   final CustomGameSession session;
+
+  /// The game's colour.
+  final Color color;
 
   /// Standard distance labels in the player's own unit.
   final List<String> distances;
@@ -128,7 +132,7 @@ class ScoreBoard extends StatelessWidget {
         child: LinearProgressIndicator(
           value: (points / target).clamp(0, 1).toDouble(),
           minHeight: 8,
-          color: context.appColors.ctaPrimary,
+          color: color,
           backgroundColor: context.appColors.textPrimary.withValues(
             alpha: 0.08,
           ),
@@ -162,6 +166,7 @@ class ScoreBoard extends StatelessWidget {
       const VerticalGap.medium(),
     ],
     _Hint(switch (_config.survivalPutting) {
+      _ when _config.lives == 1 => 'The first miss ends the round.',
       SurvivalPutting.fixedPutts => 'Every miss costs a life.',
       SurvivalPutting.makeAll =>
         'Putt until they are all in. Every miss costs a life.',

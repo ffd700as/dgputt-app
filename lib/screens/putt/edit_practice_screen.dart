@@ -108,6 +108,7 @@ class EditPracticeScreen extends StatelessWidget {
                 tileOf: (id) => IgnorePointer(
                   child: GameListTile(
                     games: [games[id]!.tile],
+                    color: games[id]!.color(context),
                     index: 0,
                     locked: false,
                     press: () {},

@@ -182,6 +182,7 @@ class _PracticeHomeViewState extends State<PracticeHomeView> {
               games: [game.tile],
               index: 0,
               own: game.own != null,
+              color: game.color(context),
               locked: game.locked,
               press: () => openPracticeGame(context, game),
             ),

@@ -24,6 +24,7 @@ class SessionSummaryView extends StatelessWidget {
     required this.score,
     required this.gameKey,
     this.gameName,
+    this.gameColor,
     this.highlight,
     this.formatScore,
     this.showMilestones = true,
@@ -45,6 +46,9 @@ class SessionSummaryView extends StatelessWidget {
   /// Names the level ladder for a game [gameKey] has no name for: one the
   /// player made.
   final String? gameName;
+
+  /// Tints the level ladder for such a game.
+  final Color? gameColor;
 
   /// The session's [SessionHighlightService] badge text, if any. When it
   /// names a personal achievement, the compare row shows that instead of the
@@ -80,6 +84,7 @@ class SessionSummaryView extends StatelessWidget {
             dailyGoal: summary.dailyGoal,
             gameKey: gameKey,
             gameName: gameName,
+            gameColor: gameColor,
           ),
       ],
     );

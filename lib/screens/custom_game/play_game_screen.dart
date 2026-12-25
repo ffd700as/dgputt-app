@@ -209,6 +209,7 @@ class _PlayGameScreenState extends State<PlayGameScreen>
       gameKey: _statsKey,
       title: _game.name,
       iconData: _game.icon.data,
+      color: _game.color.of(context),
       score: result.text ?? '${result.value}',
       scoreUnit: result.outOf != null
           ? '/ ${result.outOf}'
@@ -223,6 +224,7 @@ class _PlayGameScreenState extends State<PlayGameScreen>
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
+    final gameColor = _game.color.of(context);
     final distances = context.watch<SettingsProvider>().dst;
     return PopScope(
       canPop: _session.isFresh,
@@ -233,7 +235,7 @@ class _PlayGameScreenState extends State<PlayGameScreen>
         appBar: AppBar(
           // Solid, so the status bar gets dark icons in light mode.
           backgroundColor: Color.alphaBlend(
-            colors.ctaPrimary.withAlpha(20),
+            gameColor.withAlpha(20),
             colors.background,
           ),
           centerTitle: true,
@@ -244,12 +246,12 @@ class _PlayGameScreenState extends State<PlayGameScreen>
           title: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(_game.icon.data, color: colors.ctaPrimary),
+              Icon(_game.icon.data, color: gameColor),
               const HorizontalGap.small(),
               Flexible(
                 child: AppText.heading2(
                   _game.name.toLowerCase(),
-                  color: colors.ctaPrimary,
+                  color: gameColor,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -266,7 +268,7 @@ class _PlayGameScreenState extends State<PlayGameScreen>
             if (_session.finished)
               GameDescriptionSheet(
                 summaryGuide: SummaryGuideKind.range,
-                gameColor: colors.ctaPrimary,
+                gameColor: gameColor,
               ),
             TagSheet(update: (tags) => _tags = tags ?? []),
           ],
@@ -283,6 +285,7 @@ class _PlayGameScreenState extends State<PlayGameScreen>
           padding: context.appDimensions.paddingPage,
           child: ScoreBoard(
             session: _session,
+            color: _game.color.of(context),
             distances: distances,
             best: _best,
           ),
@@ -342,6 +345,7 @@ class _PlayGameScreenState extends State<PlayGameScreen>
         putts: stats.putts,
         gameKey: _statsKey,
         gameIcon: _game.icon.data,
+        gameColor: _game.color.of(context),
       ),
       summaryContent: SessionSummaryView(
         summary: const RoundSummaryService().build(
@@ -363,6 +367,7 @@ class _PlayGameScreenState extends State<PlayGameScreen>
         score: result.value,
         gameKey: _statsKey,
         gameName: _game.name,
+        gameColor: _game.color.of(context),
         highlight: _highlight(result),
         showMilestones: _game.countInTotals,
       ),

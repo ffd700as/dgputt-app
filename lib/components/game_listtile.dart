@@ -19,6 +19,9 @@ class GameListTile extends StatelessWidget {
   /// Marks a game the player made.
   final bool own;
 
+  /// Used instead of the colour of a built-in game.
+  final Color? color;
+
   const GameListTile({
     required this.games,
     required this.index,
@@ -28,12 +31,14 @@ class GameListTile extends StatelessWidget {
     this.onLockedPress,
     this.selected = false,
     this.own = false,
+    this.color,
   });
 
   @override
   Widget build(BuildContext context) {
     final game = games[index];
-    final colorBase = context.gameColors.colorForKey(game.dbString);
+    final colorBase =
+        this.color ?? context.gameColors.colorForKey(game.dbString);
     final opacity = locked ? 0.2 : 1.0;
     final color = colorBase.withValues(alpha: opacity);
     final spacing = context.appSpacing;

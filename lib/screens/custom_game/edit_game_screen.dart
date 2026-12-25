@@ -66,7 +66,7 @@ class _EditGameScreenState extends State<EditGameScreen> {
     setState(() => _error = error);
     if (error != null) return;
     await _run(() async {
-      final saved = await games.save(_uid, _game.withName(name));
+      final saved = await games.save(_uid, _game.withName(name).simplified());
       return (game: saved);
     });
   }
@@ -138,9 +138,14 @@ class _EditGameScreenState extends State<EditGameScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 IconPicker(
-                  selected: _game.icon,
-                  onChanged: (icon) => setState(() {
+                  icon: _game.icon,
+                  color: _game.color,
+                  onIcon: (icon) => setState(() {
                     _game = _game.copyWith(icon: icon);
+                    _changed = true;
+                  }),
+                  onColor: (color) => setState(() {
+                    _game = _game.copyWith(color: color);
                     _changed = true;
                   }),
                 ),

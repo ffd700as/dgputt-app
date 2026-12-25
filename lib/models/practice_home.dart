@@ -1,9 +1,10 @@
+import 'package:dgputt/design_system/game_colors.dart';
 import 'package:dgputt/models/custom_game.dart';
 import 'package:dgputt/models/format_config.dart';
 import 'package:dgputt/models/game.dart';
 import 'package:dgputt/models/station_variant.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart' show SizedBox;
+import 'package:flutter/widgets.dart' show BuildContext, Color, SizedBox;
 import 'package:material_ui/material_ui.dart' show IconData, Icons;
 
 /// A card on the practice page that shows something from another tab.
@@ -148,6 +149,9 @@ class PracticeGame {
 
   /// Whether it takes a subscription the player doesn't have.
   final bool locked;
+
+  Color color(BuildContext context) =>
+      own?.color.of(context) ?? context.gameColors.colorForKey(tile.dbString);
 
   /// The first line of what the game is about.
   String get summary => tile.subtitle.split(RegExp(r'\n|\\n')).first;

@@ -1,5 +1,6 @@
 import 'package:dgputt/components/games/score_buttons.dart';
 import 'package:dgputt/models/custom_game.dart';
+import 'package:dgputt/models/custom_game_color.dart';
 import 'package:dgputt/models/custom_game_icon.dart';
 import 'package:dgputt/models/format_config.dart';
 import 'package:dgputt/providers/custom_games_provider.dart';
@@ -221,21 +222,64 @@ void main() {
     await pump(tester, page());
     await create(tester);
     await tester.enterText(find.byType(TextField).first, 'Garage ladder');
-    await tester.tap(find.byTooltip('Change icon'));
+    await tester.tap(find.byTooltip('Change icon and colour'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.byTooltip('trophy'),
       200,
       scrollable: find.byType(Scrollable).last,
     );
+    await tester.ensureVisible(find.byTooltip('trophy'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('trophy'));
     await tester.pumpAndSettle();
-    expect(find.text('Choose icon'), findsNothing);
+    expect(find.text('Colour and icon'), findsNothing);
     await tester.tap(find.byType(Switch).first);
     await tapText(tester, 'Save game');
     expect(games.stored.values.single.icon, CustomGameIcon.trophy);
     expect(games.stored.values.single.countInTotals, isFalse);
     expect(find.byIcon(Icons.emoji_events), findsOneWidget);
+  });
+
+  testWidgets('keeps the chosen colour', (tester) async {
+    await pump(tester, page());
+    await create(tester);
+    await tester.enterText(find.byType(TextField).first, 'Garage ladder');
+    await tester.tap(find.byTooltip('Change icon and colour'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Purple'));
+    await tester.pumpAndSettle();
+    // Stays open, so the icon can be chosen too.
+    expect(find.text('Colour and icon'), findsOneWidget);
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+    await tapText(tester, 'Save game');
+    expect(games.stored.values.single.color, CustomGameColor.purple);
+  });
+
+  testWidgets('Survival with one life has no putting choice', (tester) async {
+    games.stored['g1'] = game().copyWith(
+      config: game().config.copyWith(
+        roundEnd: RoundEnd.survival,
+        survivalLivesStyle: SurvivalLivesStyle.count,
+        survivalLives: 2,
+        survivalPutting: SurvivalPutting.losePutts,
+      ),
+    );
+    await pump(tester, EditGameScreen(game: games.stored['g1']));
+    expect(find.text('Putting'), findsOneWidget);
+    final lives = find.byWidgetPredicate(
+      (w) => w is DropdownButton<int> && w.value == 2,
+    );
+    await tester.ensureVisible(lives.first);
+    await tester.tap(lives.first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('1').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Putting'), findsNothing);
+    await tapText(tester, 'Save game');
+    expect(games.stored['g1']!.config.lives, 1);
+    expect(games.stored['g1']!.config.survivalPutting, SurvivalPutting.makeAll);
   });
 
   testWidgets('two games cannot have the same name', (tester) async {

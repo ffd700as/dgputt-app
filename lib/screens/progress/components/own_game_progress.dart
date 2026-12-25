@@ -129,7 +129,7 @@ class _OwnGameProgressState extends State<OwnGameProgress> {
             PuttsHitsCard(
               data: stats.perDistance(widget.dst),
               compareData: widget.compareData,
-              color: context.gameColors.colorForKey(_gameKey),
+              color: widget.game.color.of(context),
             ),
           ],
         );

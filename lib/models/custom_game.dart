@@ -1,3 +1,4 @@
+import 'package:dgputt/models/custom_game_color.dart';
 import 'package:dgputt/models/custom_game_icon.dart';
 import 'package:dgputt/models/format_config.dart';
 import 'package:flutter/foundation.dart';
@@ -12,6 +13,7 @@ class CustomGame {
     required this.id,
     required this.config,
     this.icon = CustomGameIcon.golf,
+    this.color = CustomGameColor.blue,
     this.countInTotals = true,
   });
 
@@ -21,6 +23,8 @@ class CustomGame {
   final FormatConfig config;
 
   final CustomGameIcon icon;
+
+  final CustomGameColor color;
 
   /// Whether rounds count in the player's statistics. They are saved and
   /// listed either way.
@@ -81,13 +85,28 @@ class CustomGame {
     String? id,
     FormatConfig? config,
     CustomGameIcon? icon,
+    CustomGameColor? color,
     bool? countInTotals,
   }) => CustomGame(
     id: id ?? this.id,
     config: config ?? this.config,
     icon: icon ?? this.icon,
+    color: color ?? this.color,
     countInTotals: countInTotals ?? this.countInTotals,
   );
+
+  /// Whether it makes a difference how the putting is done in Survival. With
+  /// one life the first miss ends the round, however it is set.
+  static bool puttingMatters(FormatConfig config) =>
+      !config.isHorse || config.lives > 1;
+
+  /// The game without a choice that makes no difference, so games that play
+  /// the same have the same statistics.
+  CustomGame simplified() => puttingMatters(config)
+      ? this
+      : copyWith(
+          config: config.copyWith(survivalPutting: SurvivalPutting.makeAll),
+        );
 
   CustomGame withName(String name) =>
       copyWith(config: config.copyWith(name: name));

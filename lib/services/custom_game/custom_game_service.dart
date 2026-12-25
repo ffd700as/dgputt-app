@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dgputt/models/custom_game.dart';
+import 'package:dgputt/models/custom_game_color.dart';
 import 'package:dgputt/models/custom_game_icon.dart';
 import 'package:dgputt/services/league/stations/format_config_service.dart';
 
@@ -15,6 +16,7 @@ class CustomGameService {
 
   static const String _practiceField = 'practiceGame';
   static const String _iconField = 'icon';
+  static const String _colorField = 'color';
   static const String _totalsField = 'countInTotals';
 
   CollectionReference<Map<String, dynamic>> _games(String uid) =>
@@ -28,6 +30,7 @@ class CustomGameService {
     ...formatConfigToFlatDoc(name: game.name, config: game.config),
     _practiceField: true,
     _iconField: game.icon.name,
+    _colorField: game.color.name,
     _totalsField: game.countInTotals,
   };
 
@@ -35,6 +38,7 @@ class CustomGameService {
     id: id,
     config: formatConfigFromFlatDoc(data),
     icon: CustomGameIcon.fromName(data[_iconField]),
+    color: CustomGameColor.fromName(data[_colorField]),
     countInTotals: data[_totalsField] != false,
   );
 

@@ -144,6 +144,7 @@ class _StationsEditorState extends State<StationsEditor> {
     _scoreTiesOnTime = widget.initialConfig.scoreTiesOnTime;
     _timeLimitSeconds = widget.initialConfig.timeLimitSeconds;
     _saveToStats = widget.initialConfig.saveToStats;
+    if (_puttingHidden) _syncLosePuttsStation();
     _horseCtrl = TextEditingController(text: _horseWord);
     _targetCtrl = TextEditingController(text: '$_targetScore');
   }
@@ -640,29 +641,31 @@ class _StationsEditorState extends State<StationsEditor> {
               _maxLapsPicker(locked),
             ],
           ),
-          const VerticalGap.small(),
-          AppText.bodySmall('Putting', fontWeight: FontWeight.bold),
-          const VerticalGap.tiny(),
-          DropdownButtonFormField<SurvivalPutting>(
-            key: ValueKey('putting_${_survivalPutting.name}'),
-            initialValue: _survivalPutting,
-            isExpanded: true,
-            decoration: const InputDecoration(border: OutlineInputBorder()),
-            items: [
-              for (final SurvivalPutting v in SurvivalPutting.values)
-                DropdownMenuItem(value: v, child: AppText.body(v.label)),
-            ],
-            onChanged: locked
-                ? null
-                : (v) {
-                    if (v != null) _setSurvivalPutting(v);
-                  },
-          ),
-          const VerticalGap.tiny(),
-          AppText.bodySmall(
-            _survivalPuttingHelp(),
-            color: context.appColors.textMuted,
-          ),
+          if (!_puttingHidden) ...[
+            const VerticalGap.small(),
+            AppText.bodySmall('Putting', fontWeight: FontWeight.bold),
+            const VerticalGap.tiny(),
+            DropdownButtonFormField<SurvivalPutting>(
+              key: ValueKey('putting_${_survivalPutting.name}'),
+              initialValue: _survivalPutting,
+              isExpanded: true,
+              decoration: const InputDecoration(border: OutlineInputBorder()),
+              items: [
+                for (final SurvivalPutting v in SurvivalPutting.values)
+                  DropdownMenuItem(value: v, child: AppText.body(v.label)),
+              ],
+              onChanged: locked
+                  ? null
+                  : (v) {
+                      if (v != null) _setSurvivalPutting(v);
+                    },
+            ),
+            const VerticalGap.tiny(),
+            AppText.bodySmall(
+              _survivalPuttingHelp(),
+              color: context.appColors.textMuted,
+            ),
+          ],
           SwitchListTile.adaptive(
             activeTrackColor: context.appColors.secondary,
             contentPadding: EdgeInsets.zero,
@@ -881,6 +884,13 @@ class _StationsEditorState extends State<StationsEditor> {
   bool get _forceOneStation =>
       _roundEnd == RoundEnd.survival &&
       (_survivalIncreasing || _survivalPutting == SurvivalPutting.losePutts);
+
+  /// With one life the first miss ends a personal game, so it makes no
+  /// difference how the putting is done. [CustomGame.simplified] sets it.
+  bool get _puttingHidden =>
+      widget.personalGame &&
+      _roundEnd == RoundEnd.survival &&
+      _editorLives == 1;
 
   bool get _losePutts =>
       _roundEnd == RoundEnd.survival &&
@@ -1363,6 +1373,11 @@ class _StationsEditorState extends State<StationsEditor> {
   /// Lose missed putts plays one station, S1, starting with one putt per
   /// life: keep its putts in step with the lives.
   void _syncLosePuttsStation() {
+    if (_puttingHidden && _losePutts) {
+      // Would keep it at one station, with nothing on screen saying why.
+      _survivalPutting = SurvivalPutting.makeAll;
+      return;
+    }
     if (!_losePutts || _stations.isEmpty) return;
     final int lives = math.min(_editorLives, StationDef.maxPutts);
     if (_stations.first.putts != lives) {

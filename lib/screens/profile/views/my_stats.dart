@@ -487,8 +487,9 @@ class _RoundsState extends State<MyStats> {
                                             Container(
                                               width: 10,
                                               decoration: BoxDecoration(
-                                                color: context.gameColors
-                                                    .colorForKey(
+                                                color:
+                                                    own?.color.of(context) ??
+                                                    context.gameColors.colorForKey(
                                                       sortedRounds[index]['game'],
                                                     ),
                                                 borderRadius:
@@ -513,6 +514,9 @@ class _RoundsState extends State<MyStats> {
                                                     if (own != null) ...[
                                                       Icon(
                                                         own.icon.data,
+                                                        color: own.color.of(
+                                                          context,
+                                                        ),
                                                         size: 18,
                                                       ),
                                                       const HorizontalGap.tiny(),

@@ -56,7 +56,7 @@ class GameSelector extends StatelessWidget {
               child: AppText.body(
                 game.name,
                 fontWeight: FontWeight.bold,
-                color: context.appColors.ctaPrimary,
+                color: game.color.of(context),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
