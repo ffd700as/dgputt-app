@@ -17,7 +17,8 @@ class YearRecap {
     this.c1Core,
     this.c1Edge,
     this.ninetyPctDistance,
-    this.bestMonth,
+    this.monthPcts = const [],
+    this.isMonthPctC1x = false,
     this.favoriteWeekday,
   });
 
@@ -57,9 +58,12 @@ class YearRecap {
   /// C1 core.
   final YearRecapDistance? ninetyPctDistance;
 
-  /// The month with the best C1X, or with the best hit rate when too few
-  /// months have a C1X to choose between.
-  final ({int month, double pct, bool isC1x})? bestMonth;
+  /// Each month's C1X, January first, or its hit rate when too few months have
+  /// a C1X to compare. Null for a month without enough putts.
+  final List<double?> monthPcts;
+
+  /// Whether [monthPcts] are C1X.
+  final bool isMonthPctC1x;
 
   /// The weekday ([DateTime.weekday]) with most putting days. Null when no
   /// single one stands out.
@@ -72,6 +76,32 @@ class YearRecap {
     final hitPct = this.hitPct;
     return c1x ??
         (hitPct == null ? null : YearRecapScore(hitPct, delta: hitPctDelta));
+  }
+
+  /// The month with the best of [monthPcts].
+  ({int month, double pct})? get bestMonth {
+    ({int month, double pct})? best;
+    for (final (i, pct) in monthPcts.indexed) {
+      if (pct != null && pct > (best?.pct ?? 0)) {
+        best = (month: i + 1, pct: pct);
+      }
+    }
+    return best;
+  }
+
+  /// How much was putted on each day of [dayPutts], next to the other days: 1
+  /// for the third with fewest putts, up to 3 for the third with most. By rank,
+  /// so one huge day doesn't make all the others look like nothing.
+  Map<DateTime, int> get dayLevels {
+    final counts = dayPutts.values.toList()..sort();
+    if (counts.isEmpty) return const {};
+    final low = counts[counts.length ~/ 3];
+    final high = counts[counts.length * 2 ~/ 3];
+    return {
+      for (final MapEntry(:key, :value) in dayPutts.entries)
+        key:
+            1 + (value >= low ? 1 : 0) + (value > low && value >= high ? 1 : 0),
+    };
   }
 
   /// The month with most putts, 1-12.

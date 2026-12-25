@@ -44,6 +44,8 @@ class YearRecapService {
     final previous = yearNode(totalUserData, DateTime(start.year - 1));
     final c1 = _C1.of(node);
     final previousC1 = _C1.of(previous);
+    final monthC1x = [for (final month in months) _C1.of(month).c1x];
+    final isMonthPctC1x = monthC1x.nonNulls.length > 1;
     return YearRecap(
       monthPutts: [for (final month in months) _int(month['putts'])],
       dayPutts: days,
@@ -64,7 +66,13 @@ class YearRecapService {
         previousC1,
         isFeet: dst.contains('16ft'),
       ),
-      bestMonth: _bestMonth(months),
+      monthPcts: isMonthPctC1x
+          ? monthC1x
+          : [
+              for (final month in months)
+                _hitPct(month, minPutts: minPuttsForHitPct),
+            ],
+      isMonthPctC1x: isMonthPctC1x,
       favoriteWeekday: _favoriteWeekday(days.keys),
     );
   }
@@ -136,26 +144,6 @@ class YearRecapService {
       isFeet: isFeet,
       delta: delta == 0 ? null : delta,
     );
-  }
-
-  ({int month, double pct, bool isC1x})? _bestMonth(
-    List<Map<Object?, Object?>> months,
-  ) {
-    final c1x = [for (final month in months) _C1.of(month).c1x];
-    final isC1x = c1x.nonNulls.length > 1;
-    final rates = isC1x
-        ? c1x
-        : [
-            for (final month in months)
-              _hitPct(month, minPutts: minPuttsForHitPct),
-          ];
-    ({int month, double pct, bool isC1x})? best;
-    for (final (i, pct) in rates.indexed) {
-      if (pct != null && pct > (best?.pct ?? 0)) {
-        best = (month: i + 1, pct: pct, isC1x: isC1x);
-      }
-    }
-    return best;
   }
 
   List<YearRecapGame> _games(Map<Object?, Object?> node) {

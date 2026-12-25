@@ -55,6 +55,7 @@ class RecapRow {
     required this.putts,
     required this.hitPct,
     this.hitPctDelta,
+    this.previousHitPct,
   });
 
   /// Distance label in the player's unit setting, e.g. `7m` or `23ft`.
@@ -69,6 +70,9 @@ class RecapRow {
   /// Percentage points versus the baseline, when clearly changed. Negative for
   /// a drop.
   final double? hitPctDelta;
+
+  /// The baseline's own hit rate, 0–100. Null without enough putts to say.
+  final double? previousHitPct;
 
   /// [hitPctDelta] when it is a gain - all the shared image carries.
   double? get hitPctGain => (hitPctDelta ?? 0) > 0 ? hitPctDelta : null;

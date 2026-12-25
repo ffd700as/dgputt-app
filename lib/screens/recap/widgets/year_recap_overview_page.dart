@@ -2,6 +2,7 @@ import 'package:dgputt/components/games/share/recap_parts.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/models/recap.dart';
 import 'package:dgputt/screens/recap/widgets/year_recap_parts.dart';
+import 'package:dgputt/screens/recap/widgets/year_recap_ring.dart';
 import 'package:dgputt/utils/recap_format.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -23,18 +24,18 @@ class YearRecapOverviewPage extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Center(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: RecapTitlePill(recap: recap, scale: scale),
+        YearRecapRing(
+          year: year,
+          start: recap.start,
+          child: Column(
+            children: [
+              RecapTitlePill(recap: recap, scale: scale * 0.75),
+              const VerticalGap.medium(),
+              RecapHeadline(recap: recap, scale: scale),
+            ],
           ),
         ),
-        const VerticalGap.xLarge(),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: RecapHeadline(recap: recap, scale: scale),
-        ),
-        const VerticalGap.xLarge(),
+        const VerticalGap.large(),
         YearRecapStatRow(
           stats: [
             YearRecapStat(

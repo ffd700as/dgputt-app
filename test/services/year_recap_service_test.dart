@@ -85,7 +85,8 @@ void main() {
         9: {1: 99},
       }),
     });
-    expect(recap.bestMonth, (month: 5, pct: 50.0, isC1x: false));
+    expect(recap.bestMonth, (month: 5, pct: 50.0));
+    expect(recap.isMonthPctC1x, isFalse);
   });
 
   test('streaks run across months but not into other years', () {
@@ -145,6 +146,27 @@ void main() {
 
     test('not against a year with few putts', () {
       expect(delta(560, before: 99), isNull);
+    });
+  });
+
+  group('day levels', () {
+    List<int> levels(List<int> putts) => build({
+      '2026': {
+        'putts': 1,
+        '1': {
+          for (final (i, count) in putts.indexed) '${i + 1}': {'putts': count},
+        },
+      },
+    }).dayLevels.values.toList();
+
+    test('go by rank, so one huge day does not flatten the rest', () {
+      expect(levels([10, 20, 30, 40, 50, 900]), [1, 1, 2, 2, 3, 3]);
+    });
+
+    test('are the same for equal days', () {
+      expect(levels([50, 50, 50]), [2, 2, 2]);
+      expect(levels([50]), [2]);
+      expect(levels([]), isEmpty);
     });
   });
 
@@ -234,7 +256,8 @@ void main() {
         },
       });
       expect(recap.bestMonth!.month, 6);
-      expect(recap.bestMonth!.isC1x, isTrue);
+      expect(recap.isMonthPctC1x, isTrue);
+      expect(recap.monthPcts.nonNulls, hasLength(2));
     });
   });
 

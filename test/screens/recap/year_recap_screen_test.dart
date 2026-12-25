@@ -203,6 +203,7 @@ void main() {
     await swipe(tester);
     expect(find.text('Month by month'), findsOneWidget);
     expect(find.text('most putts, 1\u00A0120'), findsOneWidget);
+    expect(find.text('Hit rate'), findsOneWidget);
 
     await swipe(tester);
     expect(find.text('Your putting days'), findsOneWidget);
@@ -210,20 +211,21 @@ void main() {
 
     await swipe(tester);
     expect(find.text('Your circle 1'), findsOneWidget);
-    expect(find.text('C1X, 4m to 10m'), findsOneWidget);
-    expect(find.text('C1 core, 5m to 7m'), findsOneWidget);
-    expect(find.text('C1 edge, 8m to 10m'), findsOneWidget);
+    expect(find.text('C1X'), findsOneWidget);
+    expect(find.text('C1 core'), findsOneWidget);
+    expect(find.text('C1 edge'), findsOneWidget);
     expect(find.text('90% distance'), findsOneWidget);
 
     await swipe(tester);
     expect(find.text('Your distances'), findsOneWidget);
-    expect(find.text('VS 2025'), findsOneWidget);
+    expect(find.text('2025'), findsOneWidget);
     expect(find.text('most improved'), findsOneWidget);
     expect(find.byIcon(Icons.arrow_downward), findsWidgets);
 
     await swipe(tester);
     expect(find.text('Your games'), findsOneWidget);
     expect(find.text('New personal bests'), findsOneWidget);
+    expect(find.text('your top game, 41 rounds'), findsOneWidget);
     expect(find.text('Fifty 6m'), findsOneWidget);
     expect(find.text('Other'), findsOneWidget);
 

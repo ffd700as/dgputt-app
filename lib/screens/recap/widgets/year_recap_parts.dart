@@ -47,29 +47,33 @@ class YearRecapStat extends StatelessWidget {
     required this.value,
     required this.label,
     this.change,
-    this.isLarge = false,
+    this.icon,
+    this.iconColor,
   });
 
   final String value;
   final String label;
   final Widget? change;
 
-  /// For the figure a page is about.
-  final bool isLarge;
+  /// Drawn over the value.
+  final IconData? icon;
+  final Color? iconColor;
 
   @override
   Widget build(BuildContext context) => YearRecapPanel(
     child: Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
+        if (icon != null) ...[
+          Icon(icon, color: iconColor),
+          const VerticalGap.tiny(),
+        ],
         FittedBox(
           fit: BoxFit.scaleDown,
-          child: isLarge
-              ? AppText.heading1(value, fontWeight: FontWeight.bold)
-              : AppText.heading2(value, fontWeight: FontWeight.bold),
+          child: AppText.heading2(value, fontWeight: FontWeight.bold),
         ),
         AppText.bodySmall(label, textAlign: TextAlign.center),
-        ?change,
+        if (change != null) FittedBox(fit: BoxFit.scaleDown, child: change),
       ],
     ),
   );
