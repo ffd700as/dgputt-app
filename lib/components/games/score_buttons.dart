@@ -34,6 +34,10 @@ class ScoreButtons extends StatelessWidget {
   /// is red. Layout and sizes are unchanged.
   final bool missesMode;
 
+  /// Optional small line under a button's number, for what that many hits
+  /// (or misses) does: "-2 lives".
+  final String? Function(int value)? captionFor;
+
   const ScoreButtons({
     super.key,
     this.gameInit,
@@ -53,7 +57,25 @@ class ScoreButtons extends StatelessWidget {
     this.onToggleFirst,
     this.onToggleLast,
     this.missesMode = false,
+    this.captionFor,
   });
+
+  /// A button's number, with its caption when it has one.
+  Widget _label(BuildContext context, int value, String text, Color color) {
+    final number = AppText.heading2(text, context: context, color: color);
+    final caption = captionFor?.call(value);
+    if (caption == null) return number;
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          number,
+          AppText.bodySmall(caption, context: context, color: color),
+        ],
+      ),
+    );
+  }
 
   bool get _hasBonusToggles => madeFirst != null || madeLast != null;
 
@@ -107,10 +129,11 @@ class ScoreButtons extends StatelessWidget {
                   width: sideWidth,
                   child: ScoreButton(
                     color: missesMode ? colors.success : colors.error,
-                    child: AppText.heading2(
+                    child: _label(
+                      context,
+                      0,
                       '0',
-                      context: context,
-                      color: missesMode ? colors.onCtaPrimary : colors.onError,
+                      missesMode ? colors.onCtaPrimary : colors.onError,
                     ),
                     press: () => setScore?.call(0),
                   ),
@@ -149,11 +172,7 @@ class ScoreButtons extends StatelessWidget {
 
     Widget numberButton(int value) => ScoreButton(
       color: colors.successMuted,
-      child: AppText.heading2(
-        '$value',
-        context: context,
-        color: colors.textPrimary,
-      ),
+      child: _label(context, value, '$value', colors.textPrimary),
       press: () => setScore?.call(value),
     );
 
@@ -196,12 +215,11 @@ class ScoreButtons extends StatelessWidget {
                     width: maxWidth,
                     child: ScoreButton(
                       color: missesMode ? colors.error : colors.success,
-                      child: AppText.heading2(
+                      child: _label(
+                        context,
+                        itemCount! + 1,
                         maxHits!,
-                        context: context,
-                        color: missesMode
-                            ? colors.onError
-                            : colors.onCtaPrimary,
+                        missesMode ? colors.onError : colors.onCtaPrimary,
                       ),
                       press: () => setScore?.call(itemCount! + 1),
                     ),
@@ -248,12 +266,11 @@ class ScoreButtons extends StatelessWidget {
                     children: [
                       ScoreButton(
                         color: missesMode ? colors.success : colors.error,
-                        child: AppText.heading2(
+                        child: _label(
+                          context,
+                          0,
                           '0',
-                          context: context,
-                          color: missesMode
-                              ? colors.onCtaPrimary
-                              : colors.onError,
+                          missesMode ? colors.onCtaPrimary : colors.onError,
                         ),
                         press: () => setScore?.call(0),
                       ),
@@ -281,10 +298,11 @@ class ScoreButtons extends StatelessWidget {
                     itemBuilder: (BuildContext ctx, index) {
                       return ScoreButton(
                         color: colors.successMuted,
-                        child: AppText.heading2(
+                        child: _label(
+                          context,
+                          index + 1,
                           '${index + 1}',
-                          context: context,
-                          color: colors.textPrimary,
+                          colors.textPrimary,
                         ),
                         press: () => setScore?.call(index + 1),
                       );
@@ -302,12 +320,11 @@ class ScoreButtons extends StatelessWidget {
                     children: [
                       ScoreButton(
                         color: missesMode ? colors.error : colors.success,
-                        child: AppText.heading2(
+                        child: _label(
+                          context,
+                          itemCount! + 1,
                           maxHits!,
-                          context: context,
-                          color: missesMode
-                              ? colors.onError
-                              : colors.onCtaPrimary,
+                          missesMode ? colors.onError : colors.onCtaPrimary,
                         ),
                         press: () => setScore?.call(itemCount! + 1),
                       ),

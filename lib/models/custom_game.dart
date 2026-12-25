@@ -31,11 +31,6 @@ class CustomGame {
   /// Longest name that fits on a practice tile.
   static const int maxNameLength = 24;
 
-  static const int maxStations = 36;
-
-  /// Most points one hit can give.
-  static const int maxPointsPerHit = 10;
-
   /// Distance index a new game starts at: 5 m / 16 ft.
   static const int _firstDistance = 1;
   static const int _firstPutts = 5;
@@ -58,25 +53,18 @@ class CustomGame {
     ),
   );
 
-  /// Whether [config] is a game the practice screen can play: every station
-  /// once for points, all from standard distances. A game changed into
-  /// something else in the league's format editor is left out.
+  /// Whether [config] can be played alone: any way to play, all from standard
+  /// distances. A game made unplayable in the league's format editor is left
+  /// out.
   static bool isPlayable(FormatConfig config) =>
+      config.savesToStats && config.validate() == null;
+
+  /// Every station once for points, with every hit worth one: the score is the
+  /// number of hits.
+  bool get scoreIsHits =>
       config.roundEnd == RoundEnd.allStations &&
-      !config.isByMakes &&
-      !config.isTimeLimit &&
-      !config.isScoreTiesOnTime &&
-      config.savesToStats &&
-      config.stations.every((s) => s.points.isPlain) &&
-      config.validate() == null;
-
-  int get totalPutts => config.stations.fold(0, (sum, s) => sum + s.putts);
-
-  int get maxScore =>
-      config.stations.fold(0, (sum, s) => sum + s.putts * s.weight);
-
-  /// Every hit is one point, so the score is the number of hits.
-  bool get scoreIsHits => config.stations.every((s) => s.weight == 1);
+      !config.isCyclingRound &&
+      config.stations.every((s) => s.weight == 1 && s.points.isPlain);
 
   CustomGame copyWith({
     String? id,
@@ -92,28 +80,4 @@ class CustomGame {
 
   CustomGame withName(String name) =>
       copyWith(config: config.copyWith(name: name));
-
-  /// The same game with [stations], numbered in order.
-  CustomGame withStations(List<StationDef> stations) => copyWith(
-    config: config.copyWith(
-      stations: [
-        for (int i = 0; i < stations.length; i++)
-          stations[i].copyWith(key: 'S${i + 1}'),
-      ],
-    ),
-  );
-
-  /// Adds a copy of the last station, one distance further out, since most
-  /// games step through the distances.
-  CustomGame withAddedStation() {
-    final last = config.stations.last;
-    final next = (last.distanceIndex! + 1).clamp(
-      0,
-      FormatConfig.standardDistanceCount - 1,
-    );
-    return withStations([
-      ...config.stations,
-      last.copyWith(distanceIndex: next),
-    ]);
-  }
 }

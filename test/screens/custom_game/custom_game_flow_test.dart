@@ -15,7 +15,8 @@ import 'package:dgputt/theme/theme.dart';
 import 'package:firebase_core/firebase_core.dart';
 // ignore: depend_on_referenced_packages
 import 'package:firebase_core_platform_interface/test.dart';
-import 'package:flutter/services.dart' show SystemChannels;
+import 'package:flutter/services.dart'
+    show FontLoader, SystemChannels, rootBundle;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -59,6 +60,12 @@ void main() {
     setupFirebaseCoreMocks();
     await Firebase.initializeApp();
     signInAs('Ada');
+    // The test font is wider than any real one.
+    for (final weight in ['regular', '500', '600', '700', '800']) {
+      await (FontLoader(
+        'Inter_$weight',
+      )..addFont(rootBundle.load('assets/fonts/Roboto-Regular.ttf'))).load();
+    }
     // The score buttons wait for the phone to vibrate.
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(SystemChannels.platform, (_) async => null);
@@ -106,7 +113,11 @@ void main() {
   );
 
   Future<void> tapText(WidgetTester tester, String text) async {
+    // A field being typed in scrolls itself back into view.
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.text(text));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(text));
     await tester.pumpAndSettle();
   }
@@ -146,7 +157,7 @@ void main() {
     await tapText(tester, 'create game');
     await tester.enterText(find.byType(TextField).first, 'Garage ladder');
     await tester.tap(find.byIcon(Icons.emoji_events));
-    await tester.tap(find.byType(Switch));
+    await tester.tap(find.byType(Switch).first);
     await tapText(tester, 'Save game');
     expect(games.stored.values.single.icon, CustomGameIcon.trophy);
     expect(games.stored.values.single.countInTotals, isFalse);
@@ -187,10 +198,11 @@ void main() {
     expect(tester.widget<AppBar>(find.byType(AppBar)).backgroundColor!.a, 1);
     await tester.tap(find.widgetWithText(ScoreButton, '3'));
     await tester.pumpAndSettle();
-    expect(find.text('3 / 15'), findsOneWidget);
+    expect(find.text('points of 15'), findsOneWidget);
+    expect(find.text('5 putts left'), findsOneWidget);
     await tester.tap(find.byIcon(Icons.backspace));
     await tester.pumpAndSettle();
-    expect(find.text('0 / 15'), findsOneWidget);
+    expect(find.text('10 putts left'), findsOneWidget);
     await tester.tap(find.widgetWithText(ScoreButton, '3'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(ScoreButton, '5'));
@@ -199,6 +211,256 @@ void main() {
     expect(find.textContaining('13'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('a new station is a copy, one distance further out', (
+    tester,
+  ) async {
+    await pump(tester, section());
+    await tapText(tester, 'create game');
+    await tester.enterText(find.byType(TextField).first, 'Ladder');
+    for (int i = 0; i < 2; i++) {
+      await tapText(tester, 'Add station');
+    }
+    await tapText(tester, 'Station 2');
+    await tapText(tester, 'Remove station');
+    await tapText(tester, 'Save game');
+    final stations = games.stored.values.single.config.stations;
+    expect(stations.map((s) => s.distanceIndex), [1, 3]);
+    expect(stations.map((s) => s.key), ['S1', 'S2']);
+  });
+
+  for (final end in RoundEnd.values) {
+    testWidgets('${end.label} can be chosen, saved and opened', (tester) async {
+      await pump(tester, section());
+      await tapText(tester, 'create game');
+      await tester.enterText(find.byType(TextField).first, 'Mine');
+      if (end != RoundEnd.allStations) {
+        await tapText(tester, RoundEnd.allStations.label);
+        await tester.tap(find.text(end.label).last);
+        await tester.pumpAndSettle();
+      }
+      // Words that only make sense in an event.
+      for (final word in ['player', 'group', 'event', 'wins']) {
+        expect(find.textContaining(word), findsNothing, reason: word);
+      }
+      await tapText(tester, 'Save game');
+      expect(games.stored.values.single.config.roundEnd, end);
+      await tapText(tester, 'mine');
+      expect(find.byType(PlayGameScreen), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  Future<void> score(WidgetTester tester, String label) async {
+    await tester.tap(find.widgetWithText(ScoreButton, label));
+    await tester.pumpAndSettle();
+  }
+
+  CustomGame withRules(FormatConfig Function(FormatConfig) change) {
+    final g = game(putts: 3);
+    return g.copyWith(config: change(g.config));
+  }
+
+  testWidgets('target score counts down to the target', (tester) async {
+    await pump(
+      tester,
+      PlayGameScreen(
+        game: withRules(
+          (c) => c.copyWith(
+            roundEnd: RoundEnd.targetScore,
+            targetScore: 7,
+            targetExact: true,
+          ),
+        ),
+      ),
+    );
+    await score(tester, '3');
+    await score(tester, '3');
+    expect(find.text('points to go'), findsOneWidget);
+    expect(find.text('1 putt from '), findsOneWidget);
+    await score(tester, '1');
+    expect(find.textContaining('stations to reach 7'), findsOneWidget);
+    expect(find.text('Save & Finish'), findsOneWidget);
+  });
+
+  testWidgets('survival shows what a miss costs', (tester) async {
+    await pump(
+      tester,
+      PlayGameScreen(
+        game: withRules(
+          (c) => c.copyWith(
+            roundEnd: RoundEnd.survival,
+            survivalLivesStyle: SurvivalLivesStyle.count,
+            survivalLives: 3,
+            survivalPutting: SurvivalPutting.fixedPutts,
+          ),
+        ),
+      ),
+    );
+    expect(find.byIcon(Icons.favorite), findsNWidgets(3));
+    expect(find.text('Out'), findsOneWidget);
+    expect(find.text('-1 life'), findsOneWidget);
+    await score(tester, '2');
+    expect(find.byIcon(Icons.heart_broken), findsOneWidget);
+    await score(tester, '1');
+    expect(find.textContaining('stations played'), findsOneWidget);
+  });
+
+  testWidgets('survival until all are in asks for misses', (tester) async {
+    await pump(
+      tester,
+      PlayGameScreen(
+        game: withRules(
+          (c) => c.copyWith(
+            roundEnd: RoundEnd.survival,
+            survivalLivesStyle: SurvivalLivesStyle.word,
+            horseWord: 'ACE',
+            survivalPutting: SurvivalPutting.makeAll,
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Misses before they were all in'), findsOneWidget);
+    await score(tester, '1');
+    await score(tester, '2 · Out');
+    expect(find.text('Putts made before the last miss'), findsOneWidget);
+    await score(tester, '2');
+    expect(find.text('Save & Finish'), findsOneWidget);
+  });
+
+  testWidgets('gauntlet says where a score leads', (tester) async {
+    await pump(
+      tester,
+      PlayGameScreen(
+        game: withRules(
+          (c) => c.copyWith(
+            roundEnd: RoundEnd.gauntlet,
+            gauntletRoute: GauntletRoute.oneWay,
+          ),
+        ),
+      ),
+    );
+    expect(find.text('To station 2'), findsOneWidget);
+    await score(tester, '3');
+    expect(find.text('Finish'), findsOneWidget);
+    expect(find.text('To station 1'), findsOneWidget);
+    await score(tester, '3');
+    expect(find.textContaining('putts to finish'), findsOneWidget);
+  });
+
+  testWidgets('time needs the clock started and stopped', (tester) async {
+    await pump(
+      tester,
+      PlayGameScreen(
+        game: withRules(
+          (c) => c.copyWith(
+            roundEnd: RoundEnd.time,
+            timeMode: TimeMode.perStation,
+          ),
+        ),
+      ),
+    );
+    for (int i = 0; i < 2; i++) {
+      await tester.tap(find.text('Start'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(find.text('Stop'));
+      await tester.pump(const Duration(seconds: 1));
+      await score(tester, '3');
+    }
+    expect(find.text('Save & Finish'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('bonus putts are marked before the hits', (tester) async {
+    await pump(
+      tester,
+      PlayGameScreen(
+        game: withRules(
+          (c) => c.copyWith(
+            stations: [
+              c.stations.first.copyWith(
+                points: const StationPointsRules(
+                  firstBonus: StationBonus(enabled: true, points: 4),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Made\nfirst'));
+    await tester.pumpAndSettle();
+    await score(tester, '1');
+    expect(find.textContaining('5/7', findRichText: true), findsOneWidget);
+  });
+
+  // Every option that changes a scoring screen, on a narrow phone with ten
+  // putts, the most a station can have.
+  final many = [
+    for (int i = 0; i < 12; i++)
+      StationDef(key: 'S${i + 1}', distanceIndex: i, putts: 10),
+  ];
+  final Map<String, FormatConfig Function(FormatConfig)> variants = {
+    'by makes': (c) => c.copyWith(
+      stationOrder: StationOrder.byMakes,
+      stations: many.sublist(0, 6).map((s) => s.copyWith(putts: 5)).toList(),
+    ),
+    'time limit': (c) => c.copyWith(timeLimitSeconds: 60),
+    'timed score': (c) => c.copyWith(scoreTiesOnTime: true),
+    'target': (c) => c.copyWith(
+      roundEnd: RoundEnd.targetScore,
+      targetExact: true,
+      targetScore: 999,
+    ),
+    'word': (c) => c.copyWith(
+      roundEnd: RoundEnd.survival,
+      survivalLivesStyle: SurvivalLivesStyle.word,
+      horseWord: 'WWWWWWWWWW',
+    ),
+    'ten lives': (c) => c.copyWith(
+      roundEnd: RoundEnd.survival,
+      survivalLivesStyle: SurvivalLivesStyle.count,
+      survivalLives: 10,
+    ),
+    'lost putts, further out': (c) => c.copyWith(
+      roundEnd: RoundEnd.survival,
+      survivalLivesStyle: SurvivalLivesStyle.count,
+      survivalLives: 10,
+      survivalPutting: SurvivalPutting.losePutts,
+      survivalIncreasing: true,
+      stations: [many.last],
+    ),
+    'time': (c) => c.copyWith(roundEnd: RoundEnd.time),
+    'gauntlet': (c) => c.copyWith(
+      roundEnd: RoundEnd.gauntlet,
+      gauntletRoute: GauntletRoute.thereAndBack,
+      gauntletAfterMiss: GauntletMiss.backToStart,
+    ),
+  };
+  for (final MapEntry(key: name, value: rules) in variants.entries) {
+    testWidgets('fits a narrow phone: $name', (tester) async {
+      final g = game();
+      final config = rules(g.config.copyWith(stations: many));
+      expect(CustomGame.isPlayable(config), isTrue);
+      await pump(tester, PlayGameScreen(game: g.copyWith(config: config)));
+      tester.view.physicalSize = const Size(1080, 1920);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      if (!config.isTimed) {
+        await tester.tap(find.byType(ScoreButton).last);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      }
+      await tester.pumpWidget(const SizedBox());
+      await pump(tester, EditGameScreen(game: g.copyWith(config: config)));
+      tester.view.physicalSize = const Size(1080, 1920);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   for (final putts in [1, 2, 6, 10]) {
     testWidgets('has a button for every score with $putts putts', (

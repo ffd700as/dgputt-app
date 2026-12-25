@@ -1,3 +1,5 @@
+import 'package:dgputt/models/format_config.dart';
+import 'package:dgputt/models/station_variant.dart';
 import 'package:dgputt/services/data/db_service.dart';
 
 /// Reads a game's stored personal best from the live per-game stats and decides
@@ -18,7 +20,11 @@ class PersonalBestService {
 
   /// Whether a *lower* result is better for [game].
   static bool lowerIsBetter(String game) =>
-      _lowerIsBetter.contains(game.toLowerCase());
+      _lowerIsBetter.contains(game.toLowerCase()) ||
+      switch (StationVariant.roundEndOf(game)) {
+        RoundEnd.targetScore || RoundEnd.time || RoundEnd.gauntlet => true,
+        RoundEnd.allStations || RoundEnd.survival || null => false,
+      };
 
   /// The stored PB for [statsKey] (`statsPerGame/<statsKey>`), or null when
   /// there's no meaningful record yet (never played / zeroed / offline).
@@ -45,8 +51,6 @@ class PersonalBestService {
     required int value,
   }) {
     if (storedPb == null) return false;
-    return _lowerIsBetter.contains(game.toLowerCase())
-        ? value < storedPb
-        : value > storedPb;
+    return lowerIsBetter(game) ? value < storedPb : value > storedPb;
   }
 }

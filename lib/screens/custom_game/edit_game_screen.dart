@@ -8,7 +8,7 @@ import 'package:dgputt/models/format_config.dart';
 import 'package:dgputt/providers/custom_games_provider.dart';
 import 'package:dgputt/providers/setting_provider.dart';
 import 'package:dgputt/screens/custom_game/widgets/icon_picker.dart';
-import 'package:dgputt/screens/custom_game/widgets/station_card.dart';
+import 'package:dgputt/screens/league/views/event/components/stations_editor.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -33,7 +33,9 @@ class _EditGameScreenState extends State<EditGameScreen> {
   late final TextEditingController _name = TextEditingController(
     text: _game.name,
   );
-  String? _nameError;
+
+  /// Why the game can't be saved, shown by the save button.
+  String? _error;
   bool _busy = false;
   bool _changed = false;
 
@@ -45,14 +47,10 @@ class _EditGameScreenState extends State<EditGameScreen> {
     super.dispose();
   }
 
-  void _setStations(List<StationDef> stations) => setState(() {
-    _game = _game.withStations(stations);
+  void _setConfig(FormatConfig config) => setState(() {
+    _game = _game.copyWith(config: config);
     _changed = true;
-  });
-
-  void _addStation() => setState(() {
-    _game = _game.withAddedStation();
-    _changed = true;
+    _error = null;
   });
 
   Future<void> _save() async {
@@ -62,8 +60,8 @@ class _EditGameScreenState extends State<EditGameScreen> {
         ? 'Give the game a name'
         : games.nameTaken(name, except: _game.id)
         ? 'You already have a game with this name'
-        : null;
-    setState(() => _nameError = error);
+        : _game.withName(name).config.validate();
+    setState(() => _error = error);
     if (error != null) return;
     await _run(() async {
       final saved = await games.save(_uid, _game.withName(name));
@@ -141,9 +139,7 @@ class _EditGameScreenState extends State<EditGameScreen> {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
-    final distances = context.watch<SettingsProvider>().dst;
-    final stations = _game.config.stations;
-    final putts = _game.totalPutts;
+    final settings = context.watch<SettingsProvider>();
     return PopScope(
       canPop: !_changed && !_busy,
       onPopInvokedWithResult: (didPop, _) {
@@ -169,13 +165,10 @@ class _EditGameScreenState extends State<EditGameScreen> {
               maxLength: CustomGame.maxNameLength,
               maxLengthEnforcement: MaxLengthEnforcement.enforced,
               textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(
-                labelText: 'Name',
-                errorText: _nameError,
-              ),
+              decoration: const InputDecoration(labelText: 'Name'),
               onChanged: (_) => setState(() {
                 _changed = true;
-                _nameError = null;
+                _error = null;
               }),
             ),
             const VerticalGap.small(),
@@ -203,45 +196,34 @@ class _EditGameScreenState extends State<EditGameScreen> {
               }),
             ),
             const VerticalGap.small(),
-            AppText.bodySmall(
-              'Play every station once and get as many points as you can.',
-              color: colors.textMuted,
+            StationsEditor(
+              personalGame: true,
+              initialConfig: _game.config,
+              structureLocked: false,
+              meterDistances: settings.meterDstFull,
+              feetDistances: settings.feetDstFull,
+              availableTags: const [],
+              onChanged: _setConfig,
             ),
-            const VerticalGap.medium(),
-            Row(
-              children: [
-                Expanded(child: AppText.heading2('Stations')),
-                AppText.bodySmall('$putts putts', color: colors.textMuted),
-              ],
-            ),
-            const VerticalGap.small(),
-            for (int i = 0; i < stations.length; i++)
-              StationCard(
-                key: ValueKey('station_$i'),
-                index: i,
-                station: stations[i],
-                distances: distances,
-                onChanged: (s) => _setStations([...stations]..[i] = s),
-                onRemove: stations.length == 1
-                    ? null
-                    : () => _setStations([...stations]..removeAt(i)),
-              ),
-            const VerticalGap.small(),
-            if (stations.length < CustomGame.maxStations)
-              AppButton.outlined(
-                label: 'Add station',
-                icon: Icons.add,
-                onPressed: _addStation,
-              ),
           ],
         ),
         bottomNavigationBar: SafeArea(
           child: Padding(
             padding: context.appDimensions.paddingPage,
-            child: AppButton.primary(
-              label: 'Save game',
-              onPressed: _save,
-              isLoading: _busy,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (_error case final error?) ...[
+                  AppText.bodySmall(error, color: colors.error),
+                  const VerticalGap.small(),
+                ],
+                AppButton.primary(
+                  label: 'Save game',
+                  onPressed: _save,
+                  isLoading: _busy,
+                ),
+              ],
             ),
           ),
         ),
