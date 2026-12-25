@@ -4,12 +4,14 @@ import 'package:dgputt/models/custom_game_icon.dart';
 import 'package:dgputt/models/format_config.dart';
 import 'package:dgputt/providers/custom_games_provider.dart';
 import 'package:dgputt/providers/home_screen_provider.dart';
+import 'package:dgputt/providers/practice_home_provider.dart';
 import 'package:dgputt/providers/profile_provider.dart';
 import 'package:dgputt/providers/setting_provider.dart';
 import 'package:dgputt/providers/tag_provider.dart';
 import 'package:dgputt/screens/custom_game/edit_game_screen.dart';
 import 'package:dgputt/screens/custom_game/play_game_screen.dart';
-import 'package:dgputt/screens/putt/components/my_games_section.dart';
+import 'package:dgputt/screens/putt/components/add_tile.dart';
+import 'package:dgputt/screens/putt/components/practice_home_view.dart';
 import 'package:dgputt/services/custom_game/custom_game_service.dart';
 import 'package:dgputt/theme/theme.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -23,6 +25,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/fake_firebase_auth.dart';
+import '../../helpers/fake_practice_home.dart';
 
 class _Games extends Fake implements CustomGameService {
   final Map<String, CustomGame> stored = {};
@@ -88,6 +91,12 @@ void main() {
           ChangeNotifierProvider(
             create: (_) => CustomGamesProvider(service: games),
           ),
+          ChangeNotifierProvider(
+            create: (_) => PracticeHomeProvider(
+              service: FakePracticeHomeService(),
+              shortcutService: FakeHomeShortcutService(),
+            ),
+          ),
         ],
         child: MaterialApp(
           theme: buildAppTheme(Brightness.light, tester.view),
@@ -98,18 +107,8 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Widget section({bool locked = false}) => Scaffold(
-    body: CustomScrollView(
-      slivers: [
-        MyGamesSection(
-          locked: locked,
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
-            childAspectRatio: 2.2,
-          ),
-        ),
-      ],
-    ),
+  Widget page({bool locked = false}) => Scaffold(
+    body: PracticeHomeView(fullAccess: !locked, onShortcut: (_) {}),
   );
 
   Future<void> tapText(WidgetTester tester, String text) async {
@@ -120,6 +119,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text(text));
     await tester.pumpAndSettle();
+  }
+
+  Future<void> create(WidgetTester tester) async {
+    await tapText(tester, 'All games');
+    await tapText(tester, 'Create game');
   }
 
   CustomGame game({int weight = 1, int putts = 5}) => CustomGame(
@@ -134,16 +138,16 @@ void main() {
   );
 
   testWidgets('a game needs a name before it is saved', (tester) async {
-    await pump(tester, section());
-    await tapText(tester, 'create game');
+    await pump(tester, page());
+    await create(tester);
     await tapText(tester, 'Save game');
     expect(find.text('Give the game a name'), findsOneWidget);
     expect(games.stored, isEmpty);
   });
 
   testWidgets('a new game shows up on the practice page', (tester) async {
-    await pump(tester, section());
-    await tapText(tester, 'create game');
+    await pump(tester, page());
+    await create(tester);
     await tester.enterText(find.byType(TextField).first, 'Garage ladder');
     await tapText(tester, 'Add station');
     await tapText(tester, 'Save game');
@@ -153,8 +157,8 @@ void main() {
   });
 
   testWidgets('keeps the chosen icon and statistics choice', (tester) async {
-    await pump(tester, section());
-    await tapText(tester, 'create game');
+    await pump(tester, page());
+    await create(tester);
     await tester.enterText(find.byType(TextField).first, 'Garage ladder');
     await tester.tap(find.byIcon(Icons.emoji_events));
     await tester.tap(find.byType(Switch).first);
@@ -166,8 +170,8 @@ void main() {
 
   testWidgets('two games cannot have the same name', (tester) async {
     games.stored['g1'] = game();
-    await pump(tester, section());
-    await tapText(tester, 'create game');
+    await pump(tester, page());
+    await create(tester);
     await tester.enterText(find.byType(TextField).first, 'garage LADDER');
     await tapText(tester, 'Save game');
     expect(find.text('You already have a game with this name'), findsOneWidget);
@@ -175,8 +179,8 @@ void main() {
   });
 
   testWidgets('stays on the game when saving fails', (tester) async {
-    await pump(tester, section());
-    await tapText(tester, 'create game');
+    await pump(tester, page());
+    await create(tester);
     await tester.enterText(find.byType(TextField).first, 'Garage ladder');
     games.offline = true;
     await tapText(tester, 'Save game');
@@ -187,8 +191,10 @@ void main() {
   });
 
   testWidgets('without a subscription, nothing can be created', (tester) async {
-    await pump(tester, section(locked: true));
-    expect(find.byIcon(Icons.lock), findsOneWidget);
+    await pump(tester, page(locked: true));
+    final tile = tester.widget<AddTile>(find.byType(AddTile));
+    expect(tile.label, 'create game');
+    expect(tile.locked, isTrue);
     expect(find.byIcon(Icons.add), findsNothing);
   });
 
@@ -215,8 +221,8 @@ void main() {
   testWidgets('a new station is a copy, one distance further out', (
     tester,
   ) async {
-    await pump(tester, section());
-    await tapText(tester, 'create game');
+    await pump(tester, page());
+    await create(tester);
     await tester.enterText(find.byType(TextField).first, 'Ladder');
     for (int i = 0; i < 2; i++) {
       await tapText(tester, 'Add station');
@@ -231,8 +237,8 @@ void main() {
 
   for (final end in RoundEnd.values) {
     testWidgets('${end.label} can be chosen, saved and opened', (tester) async {
-      await pump(tester, section());
-      await tapText(tester, 'create game');
+      await pump(tester, page());
+      await create(tester);
       await tester.enterText(find.byType(TextField).first, 'Mine');
       if (end != RoundEnd.allStations) {
         await tapText(tester, RoundEnd.allStations.label);
