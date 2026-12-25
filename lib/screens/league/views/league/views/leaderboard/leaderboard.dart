@@ -3,7 +3,6 @@ import 'package:dgputt/services/league/season_service.dart';
 import 'package:dgputt/models/valid_rounds_share.dart';
 import 'package:dgputt/models/league_models.dart';
 import 'package:dgputt/models/points_system.dart';
-import 'package:dgputt/models/league_event_enums.dart';
 import 'package:dgputt/providers/league/active_league/active_league_provider.dart';
 import 'package:dgputt/providers/league/active_league/leaderboard_provider.dart';
 import 'package:dgputt/screens/league/views/league/views/leaderboard/components/leaderboard_table.dart';
@@ -120,30 +119,10 @@ class _LeaderboardContentState extends State<LeaderboardContent> {
     final ValidRoundsShare leagueShare =
         leagueData!.validRoundsShare ?? ValidRoundsShare.defaultShare;
     // Determine available formats based on events present in the league.
-    final Set<LeaderboardFormatFilter> formatsInLeague = {};
-    if (leagueData.events != null) {
-      for (final e in leagueData.events!) {
-        if (e.format == null) continue;
-        if (e.format == EventFormat.stormputt &&
-            e.playerMode == PlayerMode.doubles) {
-          formatsInLeague.add(LeaderboardFormatFilter.stormputtDoubles);
-        } else if (e.format == EventFormat.stormputt) {
-          formatsInLeague.add(LeaderboardFormatFilter.stormputt);
-        } else if (e.format == EventFormat.stations &&
-            e.playerMode == PlayerMode.doubles) {
-          formatsInLeague.add(LeaderboardFormatFilter.stationsDoubles);
-        } else if (e.format == EventFormat.stations) {
-          formatsInLeague.add(LeaderboardFormatFilter.stations);
-        } else if (e.format == EventFormat.cornhole &&
-            e.playerMode == PlayerMode.doubles) {
-          formatsInLeague.add(LeaderboardFormatFilter.cornholeDoubles);
-        } else if (e.format == EventFormat.cornhole) {
-          formatsInLeague.add(LeaderboardFormatFilter.cornhole);
-        }
-      }
-    }
-    final List<LeaderboardFormatFilter> availableFormats = formatsInLeague
-        .toList();
+    final List<LeaderboardFormatFilter> availableFormats =
+        LeaderboardProvider.formatsIn(
+          leagueData.events ?? const <LeagueEvent>[],
+        ).toList();
     final bool showFormatFilter = availableFormats.length > 1;
     // If only one format, pin the filter to it so cornhole logic still applies.
     final LeaderboardFormatFilter? effectiveFormatFilter = showFormatFilter

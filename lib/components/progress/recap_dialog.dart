@@ -1,21 +1,19 @@
 import 'package:dgputt/components/games/share/recap_card.dart';
 import 'package:dgputt/components/games/share/recap_parts.dart';
+import 'package:dgputt/components/games/share/share_flag.dart';
 import 'package:dgputt/components/games/share/share_sheet.dart';
+import 'package:dgputt/components/progress/recap_table.dart';
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/models/entitlement.dart';
 import 'package:dgputt/models/recap.dart';
-import 'package:dgputt/utils/recap_format.dart';
-import 'package:dgputt/providers/profile_provider.dart';
 import 'package:dgputt/providers/revenuecat_provider.dart';
 import 'package:dgputt/screens/paywall/subscribe_body.dart';
-import 'package:dgputt/services/countries/countries.dart';
-import 'package:dgputt/services/data/db_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-/// A recap, shown when its period calls for it (see `RecapTrigger`) and
+/// A day's or month's recap, shown when its period calls for it (see `RecapTrigger`) and
 /// reachable from the progress tab.
 ///
 /// App-themed rather than a preview of the share card: this is something to
@@ -24,7 +22,8 @@ import 'package:provider/provider.dart';
 /// scale derived from the card's own type - so the title badge, the putt count
 /// and the activity line hold the same relationship to each other here as they do
 /// in the exported image. The share icon hands the same numbers to the share
-/// flow, where they're drawn as the fixed [RecapCard].
+/// flow, where they're drawn as the fixed [RecapCard]. A year has a screen of
+/// its own, see `showRecap`.
 class RecapDialog extends StatefulWidget {
   const RecapDialog({super.key, required this.recap});
 
@@ -69,12 +68,8 @@ class _RecapDialogState extends State<RecapDialog> {
   }
 
   Future<void> _loadFlag() async {
-    final profileCountry = context.read<ProfileProvider>().country;
-    final country = (profileCountry != null && profileCountry.isNotEmpty)
-        ? profileCountry
-        : await DbService().fetchUserCountry();
-    if (!mounted) return;
-    setState(() => _flag = getCountryFlag(country ?? ''));
+    final flag = await loadShareFlag(context);
+    if (mounted) setState(() => _flag = flag);
   }
 
   Future<void> _share() {
@@ -131,7 +126,7 @@ class _RecapDialogState extends State<RecapDialog> {
               RecapActivityPill(recap: widget.recap, scale: RecapDialog._scale),
             ),
             const VerticalGap.large(),
-            _table(context),
+            RecapTable(recap: widget.recap),
             if (entitlement != Entitlement.fullAccess) ...[
               const VerticalGap.large(),
               Divider(color: colors.surfaceMutedStrong),
@@ -153,49 +148,4 @@ class _RecapDialogState extends State<RecapDialog> {
   Widget _fitted(Widget child) => Center(
     child: FittedBox(fit: BoxFit.scaleDown, child: child),
   );
-
-  /// The distance breakdown in the app's own typography, so it scales with the
-  /// reader's text-size setting - where the card's table is fixed px.
-  Widget _table(BuildContext context) {
-    final colors = context.appColors;
-    final comparison = widget.recap.comparisonLabel;
-    return Column(
-      children: [
-        RecapTableRow(
-          distance: AppText.label('DISTANCE'),
-          putts: AppText.label('PUTTS', textAlign: TextAlign.right),
-          hitPct: AppText.label('HIT %', textAlign: TextAlign.right),
-          // The narrowest column: shrink rather than wrap.
-          delta: comparison == null
-              ? null
-              : FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: AppText.label(comparison),
-                ),
-        ),
-        Divider(color: colors.surfaceMutedStrong),
-        for (final row in widget.recap.rows) ...[
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: RecapTableRow(
-              distance: AppText.body(row.distance, fontWeight: FontWeight.bold),
-              putts: AppText.body(
-                '${row.putts}',
-                textAlign: TextAlign.right,
-                fontWeight: FontWeight.bold,
-              ),
-              hitPct: AppText.body(
-                '${row.hitPct.round()}%',
-                textAlign: TextAlign.right,
-                fontWeight: FontWeight.bold,
-              ),
-              delta: RecapChange.forHitPct(row.hitPctDelta),
-            ),
-          ),
-          if (row != widget.recap.rows.last)
-            Divider(height: 1, color: colors.surfaceMuted),
-        ],
-      ],
-    );
-  }
 }
