@@ -486,6 +486,7 @@ void main() {
       expect(card(tester, 0), avg);
       expect(find.text(now), findsOneWidget);
       expect(card(tester, 1), pb);
+      expect(find.text('50%'), findsNWidgets(scores.isEmpty ? 0 : 2));
       expect(tester.takeException(), isNull);
     }
 

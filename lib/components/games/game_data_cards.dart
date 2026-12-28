@@ -69,6 +69,9 @@ class GameDataCard extends StatelessWidget {
   final String? text;
   final String? subtitle;
   final double? percent;
+
+  /// Decimals shown in [percent].
+  final int percentDecimals;
   final Color? color;
   final int animationDuration;
 
@@ -80,6 +83,7 @@ class GameDataCard extends StatelessWidget {
     this.subtitle,
     this.color,
     this.percent,
+    this.percentDecimals = 1,
     required this.animationDuration,
   });
 
@@ -115,7 +119,7 @@ class GameDataCard extends StatelessWidget {
                     ? '100%'
                     : percent == 0.0
                     ? '-'
-                    : '${percent!.toStringAsFixed(1)}%',
+                    : '${percent!.toStringAsFixed(percentDecimals)}%',
               ),
             ],
           ),
