@@ -913,6 +913,8 @@ class FormatConfig {
     unlimitedLaps,
   ];
 
+  static const int defaultMaxLaps = 3;
+
   /// Saved as [maxLaps] for no lap limit.
   static const int unlimitedLaps = 0;
 
@@ -923,7 +925,7 @@ class FormatConfig {
   /// [maxLaps] read from saved data: no limit, one of the choices, or the
   /// nearest sensible value.
   static int cleanMaxLaps(Object? raw) {
-    final int v = (raw as num?)?.toInt() ?? 3;
+    final int v = (raw as num?)?.toInt() ?? defaultMaxLaps;
     if (v <= unlimitedLaps) return unlimitedLaps;
     if (maxLapChoices.contains(v)) return v;
     return v > 10 ? 20 : v;
@@ -970,7 +972,7 @@ class FormatConfig {
     this.roundEnd = RoundEnd.allStations,
     this.targetScore = 50,
     this.targetExact = false,
-    this.maxLaps = 3,
+    this.maxLaps = defaultMaxLaps,
     this.horseWord = defaultHorseWord,
     this.survivalLives = defaultSurvivalLives,
     this.survivalIncreasing = false,

@@ -505,12 +505,29 @@ void main() {
         await tester.enterText(find.byType(TextField).last, '5');
         await tapText(tester, 'Save game');
       }
-      expect(games.stored.values.single.config.roundEnd, end);
+      final saved = games.stored.values.single.config;
+      expect(saved.roundEnd, end);
+      expect(saved.hasLapLimit, end != RoundEnd.survival);
       await tapText(tester, 'mine');
       expect(find.byType(PlayGameScreen), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('leaving Survival brings the lap limit back', (tester) async {
+    await pump(tester, EditGameScreen(game: game()));
+    Future<void> choose(RoundEnd from, RoundEnd to) async {
+      await tapText(tester, from.label);
+      await tester.tap(find.text(to.label).last);
+      await tester.pumpAndSettle();
+    }
+
+    await choose(RoundEnd.allStations, RoundEnd.survival);
+    expect(find.text('No limit'), findsOneWidget);
+    await choose(RoundEnd.survival, RoundEnd.targetScore);
+    expect(find.text('No limit'), findsNothing);
+    expect(find.textContaining('After 3 laps'), findsOneWidget);
+  });
 
   CustomGame withRules(FormatConfig Function(FormatConfig) change) {
     final g = game(putts: 3);

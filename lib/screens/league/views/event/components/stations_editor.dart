@@ -440,6 +440,18 @@ class _StationsEditorState extends State<StationsEditor> {
           'with its own putts, or a ladder of distances. Fewest putts wins.',
   };
 
+  /// Alone, Survival goes on until the lives are gone unless the player says
+  /// otherwise. Laps they picked themselves are kept.
+  void _suggestMaxLaps({required RoundEnd from, required RoundEnd to}) {
+    if (!widget.personalGame || from == to) return;
+    if (to == RoundEnd.survival && _maxLaps == FormatConfig.defaultMaxLaps) {
+      _maxLaps = FormatConfig.unlimitedLaps;
+    } else if (from == RoundEnd.survival &&
+        _maxLaps == FormatConfig.unlimitedLaps) {
+      _maxLaps = FormatConfig.defaultMaxLaps;
+    }
+  }
+
   Widget _maxLapsPicker(bool locked) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
@@ -493,6 +505,7 @@ class _StationsEditorState extends State<StationsEditor> {
               : (r) {
                   if (r == null) return;
                   setState(() {
+                    _suggestMaxLaps(from: _roundEnd, to: r);
                     _roundEnd = r;
                     _syncLosePuttsStation();
                     _syncByMakesStations();
