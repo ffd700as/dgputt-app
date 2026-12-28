@@ -15,7 +15,7 @@ import 'package:dgputt/providers/progress_provider.dart';
 import 'package:dgputt/providers/progress_totals_provider.dart';
 import 'package:dgputt/providers/setting_provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:dgputt/components/progress/monthly_recap_link.dart';
+import 'package:dgputt/components/progress/recap_links.dart';
 import 'package:dgputt/components/progress/putts_hits_graph_table.dart';
 import 'package:dgputt/services/data/totals_chart_helper.dart';
 import 'package:dgputt/components/progress/totals_date_selector.dart';
@@ -57,7 +57,7 @@ class _TotalsState extends State<Totals> with AutomaticKeepAliveClientMixin {
 
     return ListView(
       children: [
-        const MonthlyRecapLink(),
+        const RecapLinks(),
         ChangeNotifierProvider<ProgressTotalsCardProvider>(
           create: (_) => ProgressTotalsCardProvider(
             level: 'overall',
@@ -211,11 +211,18 @@ class _TotalsCardState extends State<TotalsCard> {
       lineSeriesName = '$curMonthName%';
       compareLineSeriesName = 'last $monthlyCompareWindow months%';
     } else if (widget.level == 'day') {
-      // daily% and current month name%
-      int curMonth = totalsState.dateModel.month;
-      String curMonthName = DateFormat.MMMM().format(DateTime(0, curMonth));
+      // the day compared with the 3 months before its own combined, or with
+      // earlier in its own month when those are empty
+      final date = totalsState.dateModel;
+      final day = DateTime(date.year, date.month, date.day);
       lineSeriesName = 'daily%';
-      compareLineSeriesName = '$curMonthName%';
+      compareLineSeriesName =
+          dayBaseline(
+            Provider.of<ProgressProvider>(context).totalUserData,
+            day,
+          ).isThisMonth
+          ? 'earlier in ${DateFormat.MMM().format(day)}%'
+          : 'last $monthlyCompareWindow months%';
     } else {
       // fallback for 'overall' or other
       lineSeriesName = '${widget.level}%';

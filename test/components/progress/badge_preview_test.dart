@@ -1,4 +1,4 @@
-import 'dart:io' show Platform;
+import 'dart:io' show File, Platform;
 
 import 'package:dgputt/components/games/share/badge_share_card.dart';
 import 'package:dgputt/components/games/summary/summary_section.dart';
@@ -41,9 +41,14 @@ void main() {
     await (FontLoader(
       'MaterialIcons',
     )..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
-    await (FontLoader('NotoColorEmoji')
-          ..addFont(rootBundle.load('assets/fonts/NotoColorEmoji-Regular.ttf')))
-        .load();
+    // The Mac's own emojis; elsewhere the flag is drawn as a box.
+    final emoji = File('/System/Library/Fonts/Apple Color Emoji.ttc');
+    if (_enabled && emoji.existsSync()) {
+      await (FontLoader('Emoji')..addFont(
+            emoji.readAsBytes().then((bytes) => bytes.buffer.asByteData()),
+          ))
+          .load();
+    }
   });
 
   const rounds = [
@@ -227,7 +232,7 @@ void main() {
           body: DefaultTextStyle(
             // The emoji font is only reachable as a fallback here; the app gets
             // it from the platform.
-            style: const TextStyle(fontFamilyFallback: ['NotoColorEmoji']),
+            style: const TextStyle(fontFamilyFallback: ['Emoji']),
             child: Center(
               child: BadgeShareCard(
                 badge: career(),

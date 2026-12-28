@@ -71,15 +71,13 @@ class LeaguePlayersService {
     return players;
   }
 
-  /// [players] sorted highest rating first, with positions filled in.
+  /// [players] sorted highest rating first.
   ///
-  /// Players on the same rating share a position (1, 2, 2, 4), and among
-  /// them the one with more rated matches, whose rating is the surer one,
-  /// is listed first, then by name. Unrated players come last, by name, with
-  /// no position.
-  static List<LeaguePlayerRating> rank(Iterable<LeaguePlayerRating> players) {
-    final List<LeaguePlayerRating> sorted = players.toList()
-      ..sort((a, b) {
+  /// Among players on the same rating, the one with more rated matches, whose
+  /// rating is the surer one, is listed first, then by name. Unrated players
+  /// come last, by name.
+  static List<LeaguePlayerRating> rank(Iterable<LeaguePlayerRating> players) =>
+      players.toList()..sort((a, b) {
         if (a.isRated != b.isRated) return a.isRated ? -1 : 1;
         if (a.isRated) {
           final int byRating = b.rating!.compareTo(a.rating!);
@@ -93,22 +91,6 @@ class LeaguePlayersService {
         if (byName != 0) return byName;
         return a.uid.compareTo(b.uid);
       });
-
-    final List<LeaguePlayerRating> ranked = <LeaguePlayerRating>[];
-    int? previousRating;
-    int position = 0;
-    for (int i = 0; i < sorted.length; i++) {
-      final LeaguePlayerRating player = sorted[i];
-      if (!player.isRated) {
-        ranked.add(player.withPosition(null));
-        continue;
-      }
-      if (player.rating != previousRating) position = i + 1;
-      previousRating = player.rating;
-      ranked.add(player.withPosition(position));
-    }
-    return ranked;
-  }
 
   /// The ranked Players list for [league], built from its full [events].
   ///
@@ -129,16 +111,28 @@ class LeaguePlayersService {
         final List<Object?> results = await Future.wait<Object?>(<Future>[
           _root.child('_competeMatches/ratings/${entry.key}').get(),
           _nameFor(entry.key, entry.value),
+          _pdgaNumber(entry.key),
         ]);
         final Object? raw = (results[0] as DataSnapshot).value;
         return LeaguePlayerRating.fromJson(
           entry.key,
           results[1] as String,
           raw is Map ? raw : null,
+          pdgaNumber: results[2],
         );
       }),
     );
     return rank(rows);
+  }
+
+  /// The PDGA number on a player's public profile, or null when it can't be
+  /// read, which is no reason to leave the player out.
+  Future<Object?> _pdgaNumber(String uid) async {
+    try {
+      return (await _root.child('_users/$uid/pdgaNumber').get()).value;
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<String> _nameFor(String uid, String hint) async {

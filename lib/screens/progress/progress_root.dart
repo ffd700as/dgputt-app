@@ -38,7 +38,7 @@ class _ProgressRootState extends State<ProgressRoot> {
         backgroundColor: context.appColors.primary,
         body: entitlement == Entitlement.fullAccess || isDev
             ? const ProgressView()
-            : const FreePlanView(showMonthlyRecap: true),
+            : const FreePlanView(showRecaps: true),
       ),
     );
   }

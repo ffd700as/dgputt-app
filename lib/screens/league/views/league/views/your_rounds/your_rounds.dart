@@ -1,29 +1,39 @@
-import 'package:dgputt/services/league/season_service.dart';
-import 'package:dgputt/providers/league/active_league/active_league_provider.dart';
-import 'package:dgputt/screens/league/views/league/views/your_rounds/components/all_rounds/all_rounds.dart';
-import 'package:dgputt/screens/league/views/league/views/your_rounds/components/hits_per_distance_chart.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:provider/provider.dart';
-import 'package:dgputt/providers/league/active_league/your_rounds_provider.dart';
-import 'package:dgputt/providers/setting_provider.dart';
-import 'package:dgputt/models/league_event_enums.dart';
-import 'package:dgputt/models/league_models.dart';
+import 'package:dgputt/components/filter_dropdown.dart';
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
-import 'package:dgputt/screens/league/views/league/views/your_rounds/cornhole_opponents_view.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
-import 'package:dgputt/screens/league/views/league/views/your_rounds/components/stormputt_score_histogram.dart';
+import 'package:dgputt/models/league_event_enums.dart';
+import 'package:dgputt/models/league_models.dart';
+import 'package:dgputt/providers/league/active_league/active_league_provider.dart';
+import 'package:dgputt/providers/league/active_league/stats_comparison.dart';
+import 'package:dgputt/providers/league/active_league/your_rounds_provider.dart';
+import 'package:dgputt/providers/setting_provider.dart';
+import 'package:dgputt/screens/league/views/league/views/your_rounds/components/all_events.dart';
+import 'package:dgputt/screens/league/views/league/views/your_rounds/components/all_rounds/all_rounds.dart';
+import 'package:dgputt/screens/league/views/league/views/your_rounds/components/chart_thresholds.dart';
+import 'package:dgputt/screens/league/views/league/views/your_rounds/components/compare_button.dart';
+import 'package:dgputt/screens/league/views/league/views/your_rounds/components/compare_sheet.dart';
+import 'package:dgputt/screens/league/views/league/views/your_rounds/components/hits_per_distance_chart.dart';
+import 'package:dgputt/screens/league/views/league/views/your_rounds/components/season_progress_chart.dart';
+import 'package:dgputt/screens/league/views/league/views/your_rounds/components/stats_locked.dart';
+import 'package:dgputt/screens/league/views/league/views/your_rounds/components/stats_summary.dart';
 import 'package:dgputt/screens/league/views/league/views/your_rounds/components/stormputt_progress_chart.dart';
-import 'package:dgputt/screens/league/views/league/views/your_rounds/components/compare_selector.dart';
+import 'package:dgputt/screens/league/views/league/views/your_rounds/components/stormputt_score_histogram.dart';
+import 'package:dgputt/screens/league/views/league/views/your_rounds/cornhole_opponents_view.dart';
+import 'package:dgputt/services/league/season_service.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 class YourRounds extends StatelessWidget {
   final String user;
+  final bool hasAccess;
   final String? seasonFilter;
   final StatsFormatFilter? formatFilter;
 
   const YourRounds({
     super.key,
     required this.user,
+    required this.hasAccess,
     this.seasonFilter,
     this.formatFilter,
   });
@@ -40,13 +50,16 @@ class YourRounds extends StatelessWidget {
         seasonFilter: seasonFilter,
         formatFilter: formatFilter,
       ),
-      child: const YourRoundsContent(),
+      child: YourRoundsContent(hasAccess: hasAccess),
     );
   }
 }
 
 class YourRoundsContent extends StatefulWidget {
-  const YourRoundsContent({super.key});
+  const YourRoundsContent({super.key, required this.hasAccess});
+
+  /// Without it only the boxes at the top show.
+  final bool hasAccess;
 
   @override
   State<YourRoundsContent> createState() => _YourRoundsContentState();
@@ -215,7 +228,24 @@ class _YourRoundsContentState extends State<YourRoundsContent>
       }
     }
 
-    final bool compareEnabled = yourRoundsProvider.compareUid != null;
+    final StatsComparison? comparison = yourRoundsProvider.comparison;
+    final StatsFormatFilter? format = yourRoundsProvider.formatFilter;
+    final bool overall = format == null;
+    final bool showDistances =
+        yourRoundsProvider.totals.player.puttsPerDst.fold(0, (a, b) => a + b) >=
+        ChartThresholds.distancePutts;
+    final bool showProgress =
+        !overall &&
+        progressPoints(yourRoundsProvider.yourRounds).length >=
+            ChartThresholds.progressEvents;
+    final bool showDistribution =
+        yourRoundsProvider.yourRounds.length >=
+        ChartThresholds.distributionRounds;
+    final bool hasStats =
+        hasRounds || yourRoundsProvider.totals.player.putts > 0;
+    final bool cornhole =
+        format == StatsFormatFilter.cornhole ||
+        format == StatsFormatFilter.cornholeDoubles;
 
     return TickerMode(
       enabled: routeCurrent,
@@ -247,75 +277,80 @@ class _YourRoundsContentState extends State<YourRoundsContent>
               selectedFormat: yourRoundsProvider.formatFilter,
               onFormatChanged: yourRoundsProvider.setFormatFilter,
             ),
-            const VerticalGap.small(),
-            if (yourRoundsProvider.formatFilter == null ||
-                yourRoundsProvider.formatFilter ==
-                    StatsFormatFilter.stormputt) ...[
-              CompareSelector(
-                enabled: yourRoundsProvider.compareCandidates.isNotEmpty,
-                items: yourRoundsProvider.compareCandidates
-                    .map(
-                      (c) => DropdownMenuItem<String>(
-                        value: c.uid,
-                        child: Text(c.name),
-                      ),
-                    )
-                    .toList(),
-                selectedUid: yourRoundsProvider.compareUid,
-                onDisable: () {
-                  yourRoundsProvider.setCompareUid(null);
-                  setState(() {});
-                },
-                onSelect: (uid) {
-                  yourRoundsProvider.setCompareUid(uid);
-                  setState(() {});
-                },
+            if (widget.hasAccess &&
+                yourRoundsProvider.totals.player.hasDistances) ...[
+              CompareButton(
+                label: comparison?.label,
+                onTap: () => _openCompare(yourRoundsProvider),
               ),
               const VerticalGap.small(),
             ],
-            hasRounds
-                ? (yourRoundsProvider.formatFilter ==
-                              StatsFormatFilter.cornhole ||
-                          yourRoundsProvider.formatFilter ==
-                              StatsFormatFilter.cornholeDoubles
-                      ? CornholeOpponentsView(
-                          key: ValueKey(
-                            'cornhole-${yourRoundsProvider.seasonFilter ?? 'all'}',
-                          ),
-                          seasonFilter: yourRoundsProvider.seasonFilter,
-                        )
-                      : Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            if (!_isStationsFormat(context, yourRoundsProvider))
-                              Card(
-                                margin: EdgeInsets.zero,
-                                child: ExpansionTile(
-                                  maintainState: true,
-                                  initiallyExpanded: true,
-                                  title: AppText.heading2('Hits per distance'),
-                                  childrenPadding: const EdgeInsets.symmetric(
-                                    horizontal: 0.0,
-                                    vertical: 0.0,
-                                  ),
-                                  children: [
-                                    HitsPerDistanceChart(
-                                      dst: dstLabels,
-                                      compareHits: compareEnabled
-                                          ? yourRoundsProvider.compareHitsPerDst
-                                          : const [],
-                                      comparePutts: compareEnabled
-                                          ? yourRoundsProvider
-                                                .comparePuttsPerDst
-                                          : const [],
-                                      compareLabel:
-                                          yourRoundsProvider.compareName,
-                                      showTitle: false,
-                                    ),
-                                  ],
-                                ),
+            StatsSummary(
+              totals: yourRoundsProvider.totals,
+              comparison: comparison,
+            ),
+            const VerticalGap.small(),
+            if (!hasStats) _emptyRounds(),
+            if (!widget.hasAccess) ...[
+              if (!hasStats) const VerticalGap.medium(),
+              const StatsLocked(),
+            ] else if (hasStats)
+              (cornhole
+                  ? CornholeOpponentsView(
+                      key: ValueKey(
+                        'cornhole-${yourRoundsProvider.seasonFilter ?? 'all'}',
+                      ),
+                      seasonFilter: yourRoundsProvider.seasonFilter,
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (showDistances) ...[
+                          Card(
+                            margin: EdgeInsets.zero,
+                            child: ExpansionTile(
+                              maintainState: true,
+                              initiallyExpanded: true,
+                              title: AppText.heading2('Hits per distance'),
+                              childrenPadding: const EdgeInsets.symmetric(
+                                horizontal: 0.0,
+                                vertical: 0.0,
                               ),
+                              children: [
+                                HitsPerDistanceChart(
+                                  dst: dstLabels,
+                                  comparison: comparison,
+                                  showTitle: false,
+                                ),
+                              ],
+                            ),
+                          ),
+                          const VerticalGap.small(),
+                        ],
+                        // One format at a time: scores and points from
+                        // different formats don't share a scale.
+                        if (overall) ...[
+                          if (SeasonProgressChart.hasEnough(
+                            yourRoundsProvider.seasonPutts,
+                          )) ...[
+                            Card(
+                              margin: EdgeInsets.zero,
+                              child: ExpansionTile(
+                                maintainState: true,
+                                initiallyExpanded: true,
+                                title: AppText.heading2('Progress over time'),
+                                children: [
+                                  SeasonProgressChart(
+                                    seasons: yourRoundsProvider.seasonPutts,
+                                  ),
+                                ],
+                              ),
+                            ),
                             const VerticalGap.small(),
+                          ],
+                          AllEvents(events: yourRoundsProvider.playedEvents),
+                        ] else ...[
+                          if (showProgress) ...[
                             Card(
                               margin: EdgeInsets.zero,
                               child: ExpansionTile(
@@ -330,6 +365,8 @@ class _YourRoundsContentState extends State<YourRoundsContent>
                               ),
                             ),
                             const VerticalGap.small(),
+                          ],
+                          if (showDistribution) ...[
                             Card(
                               margin: EdgeInsets.zero,
                               child: ExpansionTile(
@@ -344,20 +381,57 @@ class _YourRoundsContentState extends State<YourRoundsContent>
                               ),
                             ),
                             const VerticalGap.small(),
-                            AllRounds(
-                              dst: dstLabels,
-                              initiallyExpanded: _isStationsFormat(
-                                context,
-                                yourRoundsProvider,
-                              ),
-                            ),
                           ],
-                        ))
-                : _emptyRounds(),
+                          AllRounds(
+                            dst: dstLabels,
+                            initiallyExpanded: _isStationsFormat(
+                              context,
+                              yourRoundsProvider,
+                            ),
+                          ),
+                        ],
+                      ],
+                    )),
           ],
         ),
       ),
     );
+  }
+
+  bool _openingCompare = false;
+
+  Future<void> _openCompare(YourRoundsProvider provider) async {
+    if (_openingCompare) return;
+    _openingCompare = true;
+    try {
+      // The sheet shows the players as they are when it opens, and covering
+      // this page stops the loading.
+      await provider.loaded().timeout(
+        const Duration(seconds: 5),
+        onTimeout: () {},
+      );
+    } finally {
+      _openingCompare = false;
+    }
+    if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? true)) return;
+    final CompareChoice? choice = await showModalBottomSheet<CompareChoice>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => CompareSheet(
+        selected: provider.compareChoice,
+        me: provider.user,
+        totals: provider.totals,
+        candidates: provider.compareCandidates,
+        oneSeason: provider.seasonFilter != null,
+        practice: provider.loadPractice(),
+        standings: provider.loadStandings(),
+        lastCompared: provider.lastCompared(),
+      ),
+    );
+    if (choice == null || !mounted) return;
+    // The provider is quiet while the sheet covers this page.
+    setState(() => provider.setCompareChoice(choice));
   }
 
   Widget _emptyRounds() {
@@ -392,52 +466,32 @@ class _StatsControlsBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: context.appDimensions.paddingCard,
-      child: Row(
+      // Level with the boxes and cards below, which start at the edge.
+      padding: context.appDimensions.paddingCard.copyWith(left: 0, right: 0),
+      child: Wrap(
+        spacing: context.appSpacing.verticalSm,
+        runSpacing: context.appSpacing.verticalSm,
         children: [
           if (showSeasonFilter)
-            Expanded(
-              child: DropdownButtonFormField<String?>(
-                key: ValueKey<String?>(selectedSeasonId),
-                initialValue: selectedSeasonId,
-                decoration: const InputDecoration(labelText: 'Season'),
-                isExpanded: true,
-                items: [
-                  DropdownMenuItem<String?>(
-                    value: null,
-                    child: AppText.bodySmall('All seasons'),
-                  ),
-                  ...seasons.map(
-                    (s) => DropdownMenuItem<String?>(
-                      value: s.id,
-                      child: AppText.bodySmall(s.title),
-                    ),
-                  ),
-                ],
-                onChanged: onSeasonChanged,
-              ),
+            FilterDropdown<String?>(
+              semanticLabel: 'Season',
+              options: [
+                const FilterOption(value: null, label: 'All seasons'),
+                for (final s in seasons)
+                  FilterOption(value: s.id, label: s.title),
+              ],
+              selected: selectedSeasonId,
+              onChanged: onSeasonChanged,
             ),
-          if (showSeasonFilter) SizedBox(width: context.appSpacing.verticalSm),
           if (showFormatFilter)
-            Expanded(
-              child: DropdownButtonFormField<StatsFormatFilter?>(
-                initialValue: selectedFormat,
-                decoration: const InputDecoration(labelText: 'Format'),
-                isExpanded: true,
-                items: [
-                  DropdownMenuItem<StatsFormatFilter?>(
-                    value: null,
-                    child: AppText.bodySmall('Overall'),
-                  ),
-                  ...formats.map(
-                    (f) => DropdownMenuItem<StatsFormatFilter?>(
-                      value: f,
-                      child: AppText.bodySmall(f.label),
-                    ),
-                  ),
-                ],
-                onChanged: onFormatChanged,
-              ),
+            FilterDropdown<StatsFormatFilter?>(
+              semanticLabel: 'Format',
+              options: [
+                const FilterOption(value: null, label: 'Overall'),
+                for (final f in formats) FilterOption(value: f, label: f.label),
+              ],
+              selected: selectedFormat,
+              onChanged: onFormatChanged,
             ),
         ],
       ),

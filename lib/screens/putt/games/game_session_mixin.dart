@@ -5,6 +5,7 @@ import 'package:dgputt/providers/profile_provider.dart';
 import 'package:dgputt/screens/home/home.dart';
 import 'package:dgputt/services/countries/countries.dart';
 import 'package:dgputt/services/data/db_service.dart';
+import 'package:dgputt/services/data/recap_trigger.dart';
 import 'package:dgputt/services/data/session_highlight_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -106,14 +107,24 @@ mixin GameSessionMixin<T extends StatefulWidget> on State<T> {
     if (!mounted || !ok) return;
     restart();
     showSuccessSnackbar('Success', 'Score saved', context);
-    await loadSessionStats();
+    await prepareNextRound();
   }
 
-  /// Return to the Home screen's progress tab, clearing the game route stack.
+  /// After a saved round when staying on the game screen: refresh the stats
+  /// snapshot, and show today's recap if the round made it due. On the way home
+  /// it is [Home] that shows it.
+  Future<void> prepareNextRound() => Future.wait([
+    loadSessionStats(),
+    const RecapTrigger().showTodayIfDue(context),
+  ]);
+
+  /// Return to the Home screen after a saved round, clearing the game route stack.
   void navigateHome() {
     Navigator.pushAndRemoveUntil(
       context,
-      MaterialPageRoute(builder: (_) => const Home(btmNavBarIndex: 2)),
+      MaterialPageRoute(
+        builder: (_) => const Home(btmNavBarIndex: 2, gameSaved: true),
+      ),
       (route) => false,
     );
   }

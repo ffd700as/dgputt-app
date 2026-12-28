@@ -19,7 +19,7 @@ import 'package:image_picker/image_picker.dart';
 /// The final share screen: edit the background (add your own photo) and pick a
 /// share destination, together on one screen. Reusable across surfaces - open
 /// it with [ShareSheet.forData] for the standard session card, or
-/// [ShareSheet.forCard] for a surface that draws its own (the monthly recap).
+/// [ShareSheet.forCard] for a surface that draws its own (the recaps).
 class ShareSheet extends StatefulWidget {
   const ShareSheet({
     super.key,
@@ -56,7 +56,7 @@ class ShareSheet extends StatefulWidget {
     );
   }
 
-  /// Share a surface that draws its own card (the monthly recap). Completes
+  /// Share a surface that draws its own card (the recaps). Completes
   /// when the sheet is dismissed.
   static Future<void> forCard(
     BuildContext context, {

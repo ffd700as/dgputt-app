@@ -6,7 +6,7 @@ class LeaguePlayerRating {
     required this.displayName,
     required this.rating,
     required this.ratedMatches,
-    this.position,
+    this.pdgaNumber = '',
   });
 
   final String uid;
@@ -22,9 +22,8 @@ class LeaguePlayerRating {
   /// one per rated field event. Zero for a player with no rating node.
   final int ratedMatches;
 
-  /// Position in the list, shared by players on the same rating. Null for an
-  /// unrated player, who has no place in a ranking by rating.
-  final int? position;
+  /// The PDGA number on the player's profile. Empty when not linked.
+  final String pdgaNumber;
 
   bool get isRated => rating != null;
 
@@ -33,22 +32,17 @@ class LeaguePlayerRating {
   factory LeaguePlayerRating.fromJson(
     String uid,
     String displayName,
-    Map<dynamic, dynamic>? json,
-  ) {
+    Map<dynamic, dynamic>? json, {
+    Object? pdgaNumber,
+  }) {
     final Map<dynamic, dynamic> node = json ?? const <dynamic, dynamic>{};
     return LeaguePlayerRating(
       uid: uid,
       displayName: displayName,
       rating: (node['rating'] as num?)?.toInt(),
       ratedMatches: (node['ratedMatchesPlayed'] as num?)?.toInt() ?? 0,
+      // Players write their own profile, and this ends up in a web address.
+      pdgaNumber: int.tryParse('${pdgaNumber ?? ''}'.trim())?.toString() ?? '',
     );
   }
-
-  LeaguePlayerRating withPosition(int? value) => LeaguePlayerRating(
-    uid: uid,
-    displayName: displayName,
-    rating: rating,
-    ratedMatches: ratedMatches,
-    position: value,
-  );
 }

@@ -7,12 +7,16 @@ import 'package:dgputt/providers/league/active_league/your_rounds_provider.dart'
 
 class YourRoundsTile extends StatelessWidget {
   final String user;
+
+  /// Whether the user has a subscription.
+  final bool hasAccess;
   final String? seasonFilter;
   final StatsFormatFilter? formatFilter;
 
   const YourRoundsTile({
     super.key,
     required this.user,
+    required this.hasAccess,
     this.seasonFilter,
     this.formatFilter,
   });
@@ -22,6 +26,7 @@ class YourRoundsTile extends StatelessWidget {
     // Always render the Stats view; the inner content will handle "no rounds" cases.
     return YourRounds(
       user: user,
+      hasAccess: hasAccess,
       seasonFilter: seasonFilter,
       formatFilter: formatFilter,
     );

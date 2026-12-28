@@ -1,8 +1,8 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:syncfusion_flutter_charts/charts.dart';
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:syncfusion_flutter_charts/charts.dart';
 
 class HitsPerSequenceChart extends StatefulWidget {
   final List<int> hits;
@@ -122,21 +122,22 @@ class _HitsPerSequenceChartState extends State<HitsPerSequenceChart> {
                     height: 5,
                   ),
                 ),
-                LineSeries<_SeqDatum, String>(
-                  dataSource: compareData,
-                  xValueMapper: (d, _) => d.label,
-                  yValueMapper: (d, _) => d.hitPct,
-                  yAxisName: 'yAxis',
-                  name: widget.compareLabel ?? 'Compare',
-                  color: context.appColors.textMuted,
-                  animationDuration: 0,
-                  markerSettings: const MarkerSettings(
-                    isVisible: true,
-                    shape: DataMarkerType.circle,
-                    width: 5,
-                    height: 5,
+                if (compareData.isNotEmpty)
+                  LineSeries<_SeqDatum, String>(
+                    dataSource: compareData,
+                    xValueMapper: (d, _) => d.label,
+                    yValueMapper: (d, _) => d.hitPct,
+                    yAxisName: 'yAxis',
+                    name: widget.compareLabel ?? 'Compare',
+                    color: context.appColors.textMuted,
+                    animationDuration: 0,
+                    markerSettings: const MarkerSettings(
+                      isVisible: true,
+                      shape: DataMarkerType.circle,
+                      width: 5,
+                      height: 5,
+                    ),
                   ),
-                ),
               ],
             ),
           ),

@@ -1,17 +1,20 @@
+import 'dart:math' as math;
+
 import 'package:dgputt/design_system/app_text.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:provider/provider.dart';
-import 'package:dgputt/providers/league/active_league/active_league_provider.dart';
-import 'package:dgputt/providers/league/active_league/opponent_stats_provider.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/horizontal_gap.dart';
-import 'package:dgputt/providers/setting_provider.dart';
+import 'package:dgputt/design_system/vertical_gap.dart';
+import 'package:dgputt/providers/league/active_league/active_league_provider.dart';
+import 'package:dgputt/providers/league/active_league/opponent_stats_provider.dart';
+import 'package:dgputt/providers/league/active_league/stats_comparison.dart';
 import 'package:dgputt/providers/league/active_league/your_rounds_provider.dart';
+import 'package:dgputt/providers/setting_provider.dart';
+import 'package:dgputt/screens/league/views/league/views/your_rounds/components/chart_thresholds.dart';
 import 'package:dgputt/screens/league/views/league/views/your_rounds/components/hits_per_distance_chart.dart';
 import 'package:dgputt/screens/league/views/league/views/your_rounds/components/hits_per_sequence_chart.dart';
-import 'package:dgputt/screens/league/views/league/views/your_rounds/components/compare_selector.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 class CornholeOpponentsView extends StatefulWidget {
   final String? seasonFilter;
@@ -114,9 +117,9 @@ class _CornholeOpponentsViewState extends State<CornholeOpponentsView>
         oppProv.resume();
       }
     }
-    final StatsFormatFilter? currentFilter = context
-        .watch<YourRoundsProvider?>()
-        ?.formatFilter;
+    final YourRoundsProvider? stats = context.watch<YourRoundsProvider?>();
+    final StatsComparison? comparison = stats?.comparison;
+    final StatsFormatFilter? currentFilter = stats?.formatFilter;
     if (currentFilter != _formatFilter) {
       _formatFilter = currentFilter;
       final String? meReload = FirebaseAuth.instance.currentUser?.uid;
@@ -136,12 +139,16 @@ class _CornholeOpponentsViewState extends State<CornholeOpponentsView>
           builder: (context, v, _) {
             final settings = context.watch<SettingsProvider>();
             final List<String> distances = List<String>.from(settings.dst);
-            final int seqCount = v.cornholePuttsPerSeq.length;
-            final List<String> sequences = List.generate(
-              seqCount,
-              (i) => 'Seq ${i + 1}',
+            final int setCount = ChartThresholds.setsWithEnough(
+              v.cornholePuttsPerSeq,
             );
-            final compareCandidates = v.compareCandidates;
+            final PlayerAgg? sets = comparison == null
+                ? null
+                : v.setsFor(comparison.choice);
+            final int theirSets = math.min(
+              setCount,
+              ChartThresholds.setsWithEnough(sets?.puttsPerSeq ?? const []),
+            );
 
             if (v.isLoading) {
               return const Center(child: CircularProgressIndicator.adaptive());
@@ -166,63 +173,39 @@ class _CornholeOpponentsViewState extends State<CornholeOpponentsView>
                 padding: const EdgeInsets.all(8),
                 child: Column(
                   children: [
-                    if (compareCandidates.isNotEmpty) ...[
-                      CompareSelector(
-                        enabled: compareCandidates.isNotEmpty,
-                        items: compareCandidates
-                            .map(
-                              (c) => DropdownMenuItem<String>(
-                                value: c.uid,
-                                child: Text(c.name),
-                              ),
-                            )
-                            .toList(),
-                        selectedUid: v.compareUid,
-                        onDisable: () {
-                          v.setCompareUid(null);
-                          setState(() {});
-                        },
-                        onSelect: (uid) {
-                          v.setCompareUid(uid);
-                          setState(() {});
-                        },
-                      ),
-                      const VerticalGap.small(),
-                    ],
-                    _ExpandableCard(
-                      title: 'Hits per distance',
-                      child: HitsPerDistanceChart(
-                        dst: distances,
-                        hitsOverride: v.cornholeHitsPerDst,
-                        puttsOverride: v.cornholePuttsPerDst,
-                        compareHits: v.compareUid != null
-                            ? v.compareHitsPerDst
-                            : const [],
-                        comparePutts: v.compareUid != null
-                            ? v.comparePuttsPerDst
-                            : const [],
-                        compareLabel: v.compareUid != null
-                            ? v.compareName
-                            : null,
-                        showTitle: false,
-                      ),
-                    ),
-                    if (sequences.isNotEmpty) ...[
-                      const VerticalGap.small(),
+                    if (v.cornholePuttsPerDst.fold(0, (a, b) => a + b) >=
+                        ChartThresholds.distancePutts) ...[
                       _ExpandableCard(
-                        title: 'Hits per set',
-                        child: HitsPerSequenceChart(
-                          hits: v.cornholeHitsPerSeq,
-                          putts: v.cornholePuttsPerSeq,
-                          maxSets: 10,
-                          compareHits: v.compareHitsPerSeq,
-                          comparePutts: v.comparePuttsPerSeq,
-                          compareLabel: v.compareName,
+                        title: 'Hits per distance',
+                        child: HitsPerDistanceChart(
+                          dst: distances,
+                          hitsOverride: v.cornholeHitsPerDst,
+                          puttsOverride: v.cornholePuttsPerDst,
+                          comparison: comparison,
                           showTitle: false,
                         ),
                       ),
+                      const VerticalGap.small(),
                     ],
-                    const VerticalGap.small(),
+                    if (setCount >= ChartThresholds.sets) ...[
+                      _ExpandableCard(
+                        title: 'Hits per set',
+                        child: HitsPerSequenceChart(
+                          hits: v.cornholeHitsPerSeq.take(setCount).toList(),
+                          putts: v.cornholePuttsPerSeq.take(setCount).toList(),
+                          maxSets: 10,
+                          compareHits: sets?.hitsPerSeq
+                              .take(theirSets)
+                              .toList(),
+                          comparePutts: sets?.puttsPerSeq
+                              .take(theirSets)
+                              .toList(),
+                          compareLabel: comparison?.label,
+                          showTitle: false,
+                        ),
+                      ),
+                      const VerticalGap.small(),
+                    ],
                     if (hasRows)
                       _ExpandableCard(
                         title: 'Opponent stats',
