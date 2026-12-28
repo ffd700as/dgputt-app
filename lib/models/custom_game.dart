@@ -12,6 +12,7 @@ class CustomGame {
   const CustomGame({
     required this.id,
     required this.config,
+    this.description = '',
     this.icon = CustomGameIcon.golf,
     this.color = CustomGameColor.blue,
     this.countInTotals = true,
@@ -21,6 +22,9 @@ class CustomGame {
   final String? id;
 
   final FormatConfig config;
+
+  /// The player's own words about the game. Empty when there are none.
+  final String description;
 
   final CustomGameIcon icon;
 
@@ -34,6 +38,8 @@ class CustomGame {
 
   /// Longest name that fits on a practice tile.
   static const int maxNameLength = 24;
+
+  static const int maxDescriptionLength = 300;
 
   /// Distance index a new game starts at: 5 m / 16 ft.
   static const int _firstDistance = 1;
@@ -84,12 +90,14 @@ class CustomGame {
   CustomGame copyWith({
     String? id,
     FormatConfig? config,
+    String? description,
     CustomGameIcon? icon,
     CustomGameColor? color,
     bool? countInTotals,
   }) => CustomGame(
     id: id ?? this.id,
     config: config ?? this.config,
+    description: description ?? this.description,
     icon: icon ?? this.icon,
     color: color ?? this.color,
     countInTotals: countInTotals ?? this.countInTotals,

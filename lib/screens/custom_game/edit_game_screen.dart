@@ -35,6 +35,9 @@ class _EditGameScreenState extends State<EditGameScreen> {
   late final TextEditingController _name = TextEditingController(
     text: _game.name,
   );
+  late final TextEditingController _description = TextEditingController(
+    text: _game.description,
+  );
 
   /// Why the game can't be saved, shown by the save button.
   String? _error;
@@ -46,6 +49,7 @@ class _EditGameScreenState extends State<EditGameScreen> {
   @override
   void dispose() {
     _name.dispose();
+    _description.dispose();
     super.dispose();
   }
 
@@ -66,7 +70,13 @@ class _EditGameScreenState extends State<EditGameScreen> {
     setState(() => _error = error);
     if (error != null) return;
     await _run(() async {
-      final saved = await games.save(_uid, _game.withName(name).simplified());
+      final saved = await games.save(
+        _uid,
+        _game
+            .withName(name)
+            .copyWith(description: _description.text.trim())
+            .simplified(),
+      );
       return (game: saved);
     });
   }
@@ -164,6 +174,20 @@ class _EditGameScreenState extends State<EditGameScreen> {
                   ),
                 ),
               ],
+            ),
+            const VerticalGap.small(),
+            TextField(
+              controller: _description,
+              minLines: 1,
+              maxLines: 5,
+              maxLength: CustomGame.maxDescriptionLength,
+              maxLengthEnforcement: MaxLengthEnforcement.enforced,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(
+                labelText: 'Description (optional)',
+                helperText: 'Shown with the rules when you play.',
+              ),
+              onChanged: (_) => setState(() => _changed = true),
             ),
             const VerticalGap.small(),
             SwitchListTile.adaptive(

@@ -48,8 +48,18 @@ void main() {
   });
 
   test('icon and totals choice survive being stored', () {
-    final doc = CustomGameService.toDoc(game.copyWith(countInTotals: false));
+    final doc = CustomGameService.toDoc(
+      game.copyWith(countInTotals: false, description: 'Warm-up'),
+    );
     final read = CustomGameService.fromDoc('g1', doc);
+    expect(read.description, 'Warm-up');
+    expect(
+      CustomGameService.fromDoc(
+        'g1',
+        {...doc}..remove('description'),
+      ).description,
+      isEmpty,
+    );
     expect(read.icon, CustomGameIcon.ladder);
     expect(read.countInTotals, isFalse);
   });

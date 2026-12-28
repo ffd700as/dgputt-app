@@ -318,6 +318,28 @@ void main() {
     expect(find.text('Clock'), findsNothing);
   });
 
+  testWidgets('a description is saved and shown with the rules', (
+    tester,
+  ) async {
+    games.stored['g1'] = game();
+    await pump(tester, EditGameScreen(game: game()));
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Description (optional)'),
+      ' Warm-up before league night. ',
+    );
+    await tapText(tester, 'Save game');
+    final saved = games.stored['g1']!;
+    expect(saved.description, 'Warm-up before league night.');
+
+    await tester.pumpWidget(const SizedBox());
+    await pump(tester, PlayGameScreen(game: saved));
+    await tester.tap(find.byTooltip('How to play'));
+    await tester.pumpAndSettle();
+    expect(find.text('Warm-up before league night.'), findsOneWidget);
+    expect(find.text('Play every station once, in order.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('rounds are typed, saved and played', (tester) async {
     games.stored['g1'] = game();
     await pump(tester, EditGameScreen(game: game()));

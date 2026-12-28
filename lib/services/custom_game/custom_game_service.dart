@@ -15,6 +15,7 @@ class CustomGameService {
   final FirebaseFirestore? _firestore;
 
   static const String _practiceField = 'practiceGame';
+  static const String _descriptionField = 'description';
   static const String _iconField = 'icon';
   static const String _colorField = 'color';
   static const String _totalsField = 'countInTotals';
@@ -29,6 +30,7 @@ class CustomGameService {
   static Map<String, dynamic> toDoc(CustomGame game) => {
     ...formatConfigToFlatDoc(name: game.name, config: game.config),
     _practiceField: true,
+    _descriptionField: game.description,
     _iconField: game.icon.name,
     _colorField: game.color.name,
     _totalsField: game.countInTotals,
@@ -37,6 +39,7 @@ class CustomGameService {
   static CustomGame fromDoc(String id, Map<String, dynamic> data) => CustomGame(
     id: id,
     config: formatConfigFromFlatDoc(data),
+    description: data[_descriptionField] as String? ?? '',
     icon: CustomGameIcon.fromName(data[_iconField]),
     color: CustomGameColor.fromName(data[_colorField]),
     countInTotals: data[_totalsField] != false,

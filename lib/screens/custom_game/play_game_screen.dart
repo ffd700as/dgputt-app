@@ -24,6 +24,7 @@ import 'package:dgputt/screens/custom_game/widgets/score_board.dart';
 import 'package:dgputt/screens/custom_game/widgets/score_entry.dart';
 import 'package:dgputt/screens/putt/games/game_session_mixin.dart';
 import 'package:dgputt/services/custom_game/own_game_rounds.dart';
+import 'package:dgputt/services/custom_game/own_game_rules.dart';
 import 'package:dgputt/services/data/finish_round.dart';
 import 'package:dgputt/services/data/round_summary_service.dart';
 import 'package:dgputt/services/data/session_highlight_service.dart';
@@ -295,11 +296,12 @@ class _PlayGameScreenState extends State<PlayGameScreen>
                 icon: const Icon(Icons.edit),
                 onPressed: _edit,
               ),
-            if (_session.finished)
-              GameDescriptionSheet(
-                summaryGuide: SummaryGuideKind.range,
-                gameColor: gameColor,
-              ),
+            GameDescriptionSheet(
+              description: _game.description,
+              steps: ownGameRules(_config, distances),
+              summaryGuide: _session.finished ? SummaryGuideKind.range : null,
+              gameColor: gameColor,
+            ),
             TagSheet(update: (tags) => _tags = tags ?? []),
           ],
         ),
