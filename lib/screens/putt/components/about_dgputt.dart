@@ -4,6 +4,7 @@ import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/horizontal_gap.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/providers/home_screen_provider.dart';
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
@@ -50,9 +51,18 @@ class AboutDgputt extends StatelessWidget {
   }
 }
 
-/// The installed version and build, e.g. 'Version 5.13.0 (325)'.
+/// The app's version, e.g. 'Version 5.14.0'.
 class AppVersionText extends StatefulWidget {
-  const AppVersionText({super.key});
+  const AppVersionText({super.key, this.localVersion = _pubspecVersion});
+
+  /// The version in pubspec.yaml, given by `flutter run`. Used instead of the
+  /// installed one: on iOS that is only right in builds made for release,
+  /// where the release job writes it into the Xcode project.
+  final String localVersion;
+
+  static const String _pubspecVersion = kReleaseMode
+      ? ''
+      : String.fromEnvironment('FLUTTER_BUILD_NAME');
 
   @override
   State<AppVersionText> createState() => _AppVersionTextState();
@@ -65,10 +75,12 @@ class _AppVersionTextState extends State<AppVersionText> {
   Widget build(BuildContext context) => FutureBuilder<PackageInfo>(
     future: _info,
     builder: (context, snapshot) {
-      final info = snapshot.data;
-      if (info == null) return const SizedBox.shrink();
+      final version = widget.localVersion.isNotEmpty
+          ? widget.localVersion
+          : snapshot.data?.version;
+      if (version == null) return const SizedBox.shrink();
       return AppText.bodySmall(
-        'Version ${info.version} (${info.buildNumber})',
+        'Version $version',
         color: context.appColors.textMuted,
       );
     },

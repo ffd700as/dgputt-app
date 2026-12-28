@@ -5,21 +5,30 @@ import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 void main() {
-  testWidgets('shows the installed version and build', (tester) async {
+  Future<void> pump(WidgetTester tester, String localVersion) async {
     PackageInfo.setMockInitialValues(
       appName: 'dgputt',
       packageName: 'dgputt',
-      version: '5.13.0',
-      buildNumber: '325',
+      version: '5.10.0',
+      buildNumber: '236',
       buildSignature: '',
     );
     await tester.pumpWidget(
       MaterialApp(
         theme: buildAppTheme(Brightness.light, tester.view),
-        home: const Scaffold(body: AppVersionText()),
+        home: Scaffold(body: AppVersionText(localVersion: localVersion)),
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Version 5.13.0 (325)'), findsOneWidget);
+  }
+
+  testWidgets('shows the installed version without the build', (tester) async {
+    await pump(tester, '');
+    expect(find.text('Version 5.10.0'), findsOneWidget);
+  });
+
+  testWidgets('a local build shows the version in pubspec', (tester) async {
+    await pump(tester, '5.14.0');
+    expect(find.text('Version 5.14.0'), findsOneWidget);
   });
 }
