@@ -241,13 +241,17 @@ class FormatConfigService {
   }
 
   /// Load templates owned by a specific user. The player's own practice games
-  /// are among them, except those with random distances: an event has no draw
-  /// everyone could share.
+  /// are among them, except those an event can't play: with random distances
+  /// (there is no draw everyone could share) or more than one round.
   Future<List<FormatTemplate>> loadUserTemplates(String uid) async {
     final flatSnap = await _userFlatCol(uid).get();
     return flatSnap.docs
         .map((d) => FormatTemplate.fromDoc(d, isUser: true))
-        .where((t) => !t.config.stations.any((s) => s.isRandom))
+        .where(
+          (t) =>
+              t.config.playedRounds == 1 &&
+              !t.config.stations.any((s) => s.isRandom),
+        )
         .toList();
   }
 

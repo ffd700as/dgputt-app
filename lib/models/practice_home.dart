@@ -100,7 +100,8 @@ class PracticeGame {
         subtitle:
             'Your game. ${game.config.roundEnd.label}, '
             '${game.config.stations.length} '
-            '${game.config.stations.length == 1 ? 'station' : 'stations'}',
+            '${game.config.stations.length == 1 ? 'station' : 'stations'}'
+            '${game.config.playedRounds > 1 ? ', ${game.config.playedRounds} rounds' : ''}',
         dbString: StationVariant.gameKeyFor(game.config),
         short: '',
         description: const [],

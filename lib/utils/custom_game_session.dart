@@ -11,10 +11,15 @@ import 'package:dgputt/services/league/stations/stations_stats_round.dart';
 /// station is next, what counts) comes from [FormatConfig], so a game plays
 /// the same here as in an event.
 class CustomGameSession {
-  CustomGameSession(this.config, {int Function()? now, math.Random? random})
-    : _now = now ?? (() => DateTime.now().millisecondsSinceEpoch),
+  CustomGameSession(this.format, {int Function()? now, math.Random? random})
+    : config = format.unrolled,
+      _now = now ?? (() => DateTime.now().millisecondsSinceEpoch),
       _random = random ?? math.Random();
 
+  /// The game as the player set it up.
+  final FormatConfig format;
+
+  /// The game as it is played: the stations of every round in a row.
   final FormatConfig config;
   final int Function() _now;
   final math.Random _random;
@@ -93,6 +98,18 @@ class CustomGameSession {
 
   /// First sequence of the current lap.
   int get lapStart => (lap - 1) * config.stations.length;
+
+  /// Times all the stations are played through.
+  int get rounds => format.playedRounds;
+
+  /// Stations in one round.
+  int get stationsPerRound => format.stations.length;
+
+  /// Round being played, from 1.
+  int get round => _sequence ~/ stationsPerRound + 1;
+
+  /// First sequence of the current round.
+  int get roundStart => (round - 1) * stationsPerRound;
 
   /// Putts to take now.
   int get puttsNow {
@@ -269,7 +286,7 @@ class CustomGameSession {
 
   /// The round as the statistics store it.
   StationsStatsRound? get statsRound => StationsStatsRound.from(
-    cfg: config,
+    cfg: format,
     round: Round(
       hitsPerSequence: _hits,
       puttsPerSequence: _putts,

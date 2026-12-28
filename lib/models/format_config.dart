@@ -815,6 +815,34 @@ class FormatConfig {
   /// putted when it ran out is the last one that counts. Most points wins.
   final int timeLimitSeconds;
 
+  /// Score in order and Time, in a player's own game: times all the
+  /// stations are played through. See [playedRounds] and [unrolled].
+  final int rounds;
+
+  static const int maxRounds = 99;
+
+  /// [rounds] where they count: a time limit repeats the stations by itself,
+  /// and by makes has its attempts.
+  int get playedRounds => hasRounds ? rounds.clamp(1, maxRounds) : 1;
+
+  /// Whether this way to play can have more than one of [rounds].
+  bool get hasRounds =>
+      isTimeRound ||
+      (roundEnd == RoundEnd.allStations && !isByMakes && !isTimeLimit);
+
+  /// The same game with every station of every round written out. That is how
+  /// it is played and scored, so it also shares its statistics with a game
+  /// where the player added all those stations by hand.
+  FormatConfig get unrolled => playedRounds == 1
+      ? this
+      : copyWith(
+          rounds: 1,
+          stations: [
+            for (int i = 0; i < stations.length * playedRounds; i++)
+              stations[i % stations.length].copyWith(key: 'S${i + 1}'),
+          ],
+        );
+
   /// Time limits to choose from, in seconds.
   static const List<int> timeLimitChoices = [
     30,
@@ -959,6 +987,7 @@ class FormatConfig {
     this.missPenaltySeconds = 5,
     this.scoreTiesOnTime = false,
     this.timeLimitSeconds = 0,
+    this.rounds = 1,
     this.saveToStats = false,
   }) : storedDistanceMode = distanceMode;
 
@@ -2106,6 +2135,7 @@ class FormatConfig {
       }(),
       scoreTiesOnTime: json['scoreTiesOnTime'] == true,
       timeLimitSeconds: cleanTimeLimitSeconds(json['timeLimitSeconds']),
+      rounds: ((json['rounds'] as num?)?.toInt() ?? 1).clamp(1, maxRounds),
       saveToStats: json['saveToStats'] == true,
     );
   }
@@ -2163,6 +2193,7 @@ class FormatConfig {
     'missPenaltySeconds': missPenaltySeconds,
     'scoreTiesOnTime': scoreTiesOnTime,
     'timeLimitSeconds': timeLimitSeconds,
+    'rounds': rounds,
     'saveToStats': saveToStats,
   };
 
@@ -2193,6 +2224,7 @@ class FormatConfig {
     int? missPenaltySeconds,
     bool? scoreTiesOnTime,
     int? timeLimitSeconds,
+    int? rounds,
     bool? saveToStats,
   }) {
     return FormatConfig(
@@ -2223,6 +2255,7 @@ class FormatConfig {
       missPenaltySeconds: missPenaltySeconds ?? this.missPenaltySeconds,
       scoreTiesOnTime: scoreTiesOnTime ?? this.scoreTiesOnTime,
       timeLimitSeconds: timeLimitSeconds ?? this.timeLimitSeconds,
+      rounds: rounds ?? this.rounds,
       saveToStats: saveToStats ?? this.saveToStats,
     );
   }

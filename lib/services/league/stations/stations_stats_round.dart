@@ -67,6 +67,8 @@ class StationsStatsRound {
     bool cutShort = false,
     List<int>? distances,
   }) {
+    final FormatConfig format = cfg;
+    cfg = cfg.unrolled;
     if (!cfg.savesToStats) return null;
 
     final List<int> allHits = _ints(round.hitsPerSequence);
@@ -139,7 +141,7 @@ class StationsStatsRound {
       details: <String, Object?>{
         'variantId': StationVariant.idFor(cfg),
         'name': cfg.name,
-        'format': cfg.toJson(),
+        'format': format.toJson(),
         'roundIndex': roundIndex,
         'points': points,
         'stationsPlayed': played,

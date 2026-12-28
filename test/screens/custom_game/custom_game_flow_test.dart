@@ -1,3 +1,4 @@
+import 'package:dgputt/components/games/scoresheet.dart';
 import 'package:dgputt/components/games/score_buttons.dart';
 import 'package:dgputt/models/custom_game.dart';
 import 'package:dgputt/models/custom_game_color.dart';
@@ -148,6 +149,11 @@ void main() {
       find.byType(GameDataCard).at(index),
     );
     return (widget.text ?? widget.data!, widget.subtitle!);
+  }
+
+  Future<void> score(WidgetTester tester, String label) async {
+    await tester.tap(find.widgetWithText(ScoreButton, label));
+    await tester.pumpAndSettle();
   }
 
   Future<void> ownGameMenu(WidgetTester tester, String action) async {
@@ -305,6 +311,68 @@ void main() {
     expect(find.text('Clock'), findsNothing);
   });
 
+  testWidgets('rounds are typed, saved and played', (tester) async {
+    games.stored['g1'] = game();
+    await pump(tester, EditGameScreen(game: game()));
+    final field = find.widgetWithText(TextField, 'Rounds');
+    await tester.ensureVisible(field);
+    await tester.enterText(field, '');
+    await tester.pumpAndSettle();
+    expect(find.text('Enter 1 or more rounds'), findsOneWidget);
+    await tester.enterText(field, '3');
+    await tester.pumpAndSettle();
+    expect(find.text('Enter 1 or more rounds'), findsNothing);
+    expect(
+      find.textContaining('through all the stations 3 times'),
+      findsOneWidget,
+    );
+    await tapText(tester, 'Save game');
+    final saved = games.stored['g1']!;
+    expect((saved.config.rounds, saved.config.stations.length), (3, 2));
+
+    await tester.pumpWidget(const SizedBox());
+    await pump(tester, PlayGameScreen(game: saved));
+    expect(find.text('points of 30'), findsOneWidget);
+    expect(find.text('Round 1 of 3'), findsOneWidget);
+    await score(tester, '4');
+    await score(tester, '4');
+    expect(find.text('Round 2 of 3'), findsOneWidget);
+    expect(find.text('20 putts left'), findsOneWidget);
+    expect(find.byType(ScoresheetCell), findsNWidgets(2));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('only Score in order and Time have rounds', (tester) async {
+    final field = find.widgetWithText(TextField, 'Rounds');
+    Future<void> check(
+      FormatConfig Function(FormatConfig) rules,
+      Matcher shown,
+    ) async {
+      final g = game();
+      await tester.pumpWidget(const SizedBox());
+      await pump(
+        tester,
+        EditGameScreen(game: g.copyWith(config: rules(g.config))),
+      );
+      expect(field, shown);
+    }
+
+    await check((c) => c, findsOneWidget);
+    await check((c) => c.copyWith(roundEnd: RoundEnd.time), findsOneWidget);
+    await check((c) => c.copyWith(timeLimitSeconds: 60), findsNothing);
+    await check(
+      (c) => c.copyWith(stationOrder: StationOrder.byMakes),
+      findsNothing,
+    );
+    for (final end in [
+      RoundEnd.targetScore,
+      RoundEnd.survival,
+      RoundEnd.gauntlet,
+    ]) {
+      await check((c) => c.copyWith(roundEnd: end), findsNothing);
+    }
+  });
+
   testWidgets('a station can have a random distance', (tester) async {
     games.stored['g1'] = game();
     await pump(tester, EditGameScreen(game: game()));
@@ -441,11 +509,6 @@ void main() {
       expect(find.byType(PlayGameScreen), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
-  }
-
-  Future<void> score(WidgetTester tester, String label) async {
-    await tester.tap(find.widgetWithText(ScoreButton, label));
-    await tester.pumpAndSettle();
   }
 
   CustomGame withRules(FormatConfig Function(FormatConfig) change) {
@@ -744,6 +807,8 @@ void main() {
       stations: [many.last],
     ),
     'time': (c) => c.copyWith(roundEnd: RoundEnd.time),
+    'rounds, score': (c) => c.copyWith(rounds: 99),
+    'rounds, time': (c) => c.copyWith(roundEnd: RoundEnd.time, rounds: 99),
     'random, score': (c) => c.copyWith(stations: random),
     'random, time': (c) =>
         c.copyWith(roundEnd: RoundEnd.time, stations: random),

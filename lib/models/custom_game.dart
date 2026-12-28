@@ -106,6 +106,7 @@ class CustomGame {
   CustomGame simplified() => copyWith(
     config: config.copyWith(
       scoreTiesOnTime: false,
+      rounds: config.playedRounds,
       survivalPutting: puttingMatters(config)
           ? config.survivalPutting
           : SurvivalPutting.makeAll,

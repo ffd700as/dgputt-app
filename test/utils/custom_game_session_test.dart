@@ -41,6 +41,55 @@ void main() {
       expect(s.statsRound!.incomplete, isFalse);
     });
 
+    test('rounds play through all the stations again', () {
+      final s = play(base.copyWith(rounds: 3));
+      expect(s.config.maxPoints, 30);
+      for (int i = 0; i < 6; i++) {
+        expect(s.finished, isFalse);
+        expect((s.round, s.roundStart), (i ~/ 2 + 1, i ~/ 2 * 2));
+        expect(s.station.distanceIndex, i % 2 + 1);
+        s.enter(4);
+      }
+      expect(s.finished, isTrue);
+      expect(s.points, 24);
+      final saved = s.statsRound!;
+      expect((saved.score, saved.hits, saved.putts), (24, 24, 30));
+      expect((saved.puttsPerDst[1], saved.puttsPerDst[2]), (15, 15));
+      expect((saved.details['format']! as Map)['rounds'], 3);
+    });
+
+    test('rounds draw random distances anew', () {
+      final s = CustomGameSession(
+        base.copyWith(
+          rounds: 40,
+          stations: [st(1).copyWith(maxDistanceIndex: 4)],
+        ),
+        random: Random(1),
+      );
+      final seen = <int>{};
+      while (!s.finished) {
+        seen.add(s.station.distanceIndex!);
+        s.enter(1);
+      }
+      expect(seen, {1, 2, 3, 4});
+    });
+
+    test('rounds do not touch by makes or a time limit', () {
+      final byMakes = base.copyWith(
+        rounds: 3,
+        stationOrder: StationOrder.byMakes,
+        byMakesAttempts: 4,
+        stations: [for (int i = 0; i < 6; i++) st(i)],
+      );
+      final s = play(byMakes);
+      for (int i = 0; i < 4; i++) {
+        s.enter(5);
+      }
+      expect(s.finished, isTrue);
+      expect(byMakes.unrolled, same(byMakes));
+      expect(play(base.copyWith(rounds: 3, timeLimitSeconds: 60)).rounds, 1);
+    });
+
     test('escalating points and bonuses count as in stations', () {
       final s = play(
         base.copyWith(
@@ -225,6 +274,19 @@ void main() {
       expect(s.finished, isTrue);
       expect(s.timeMs, 30000);
       expect(s.statsRound!.score, 35);
+    });
+
+    test('one clock runs through every round', () {
+      final s = play(time.copyWith(rounds: 2, timeMode: TimeMode.continuous))
+        ..startClock();
+      for (int i = 0; i < 4; i++) {
+        expect(s.needsStop, i == 3);
+        now += 10000;
+        if (i == 3) s.stopClock();
+        s.enter(5);
+      }
+      expect(s.finished, isTrue);
+      expect(s.statsRound!.score, 40);
     });
 
     test('taking a station back keeps its time', () {

@@ -38,6 +38,7 @@ void main() {
         missPenaltySeconds: 10,
         scoreTiesOnTime: true,
         timeLimitSeconds: 180,
+        rounds: 6,
       );
       final Map<String, dynamic> expected = cfg.toJson()
         ..remove('id')

@@ -97,9 +97,11 @@ class _StationsEditorState extends State<StationsEditor> {
   late int _missPenalty;
   late bool _scoreTiesOnTime;
   late int _timeLimitSeconds;
+  late int _rounds;
   late bool _saveToStats;
   late TextEditingController _horseCtrl;
   late TextEditingController _targetCtrl;
+  late TextEditingController _roundsCtrl;
   String? _nameError;
 
   /// Standard distances are shown in the editing admin's own unit setting.
@@ -147,6 +149,8 @@ class _StationsEditorState extends State<StationsEditor> {
     if (_puttingHidden) _syncLosePuttsStation();
     _horseCtrl = TextEditingController(text: _horseWord);
     _targetCtrl = TextEditingController(text: '$_targetScore');
+    _rounds = widget.initialConfig.rounds;
+    _roundsCtrl = TextEditingController(text: '$_rounds');
   }
 
   @override
@@ -175,6 +179,10 @@ class _StationsEditorState extends State<StationsEditor> {
         if (widget.initialConfig.horseWord != _horseWord) {
           _horseCtrl.text = widget.initialConfig.horseWord;
         }
+        if (widget.initialConfig.rounds != _rounds) {
+          _roundsCtrl.text = '${widget.initialConfig.rounds}';
+        }
+        _rounds = widget.initialConfig.rounds;
         _targetScore = widget.initialConfig.targetScore;
         _targetExact = widget.initialConfig.targetExact;
         _maxLaps = widget.initialConfig.maxLaps;
@@ -203,6 +211,7 @@ class _StationsEditorState extends State<StationsEditor> {
   void dispose() {
     _nameCtrl.dispose();
     _targetCtrl.dispose();
+    _roundsCtrl.dispose();
     _horseCtrl.dispose();
     super.dispose();
   }
@@ -252,6 +261,7 @@ class _StationsEditorState extends State<StationsEditor> {
       scoreTiesOnTime: _scoreTiesOnTime,
       // Only Score in order plays to a time limit.
       timeLimitSeconds: _timeLimitOn ? _timeLimitSeconds : 0,
+      rounds: _rounds,
       saveToStats: _saveToStats,
     ).normalizedForDistanceMode();
 
@@ -351,6 +361,11 @@ class _StationsEditorState extends State<StationsEditor> {
   String _winConditionHelp() =>
       widget.personalGame ? _personalHelp() : _eventHelp();
 
+  /// How often the stations are played in a player's own game.
+  String get _allStations => _rounds == 1
+      ? 'every station once'
+      : 'through all the stations $_rounds times';
+
   /// What the win condition means when playing alone.
   String _personalHelp() => switch (_roundEnd) {
     RoundEnd.allStations when _byMakes =>
@@ -362,7 +377,7 @@ class _StationsEditorState extends State<StationsEditor> {
           '${FormatConfig.timeLimitLabel(_timeLimitSeconds)}. The station you '
           'are putting at when the time runs out still counts.',
     RoundEnd.allStations =>
-      'Play every station once and get as many points as you can.',
+      'Play $_allStations and get as many points as you can.',
     RoundEnd.targetScore =>
       'Repeat the stations until you reach the target score, in as few '
           'stations as you can.',
@@ -370,7 +385,7 @@ class _StationsEditorState extends State<StationsEditor> {
       'Every miss costs a life. Repeat the stations and stay in as long as '
           'you can. Station points and bonuses do not apply.',
     RoundEnd.time =>
-      'Play every station once, as fast as you can. Every miss adds time. '
+      'Play $_allStations, as fast as you can. Every miss adds time. '
           'Station points and bonuses do not apply.',
     RoundEnd.gauntlet =>
       'Clear a station to move on to the next. Reach the end with as few '
@@ -587,6 +602,7 @@ class _StationsEditorState extends State<StationsEditor> {
             ),
           ],
         ],
+        if (_hasRounds) _buildRounds(locked),
         if (survival) ...[
           const VerticalGap.small(),
           AppText.bodySmall('Lives as', fontWeight: FontWeight.bold),
@@ -919,6 +935,44 @@ class _StationsEditorState extends State<StationsEditor> {
   bool get _timeLimitOn =>
       _roundEnd == RoundEnd.allStations && !_byMakes && _timeLimitSeconds > 0;
 
+  /// Own games only: a round of an event is set up in the event.
+  bool get _hasRounds =>
+      widget.personalGame &&
+      (_roundEnd == RoundEnd.time ||
+          (_roundEnd == RoundEnd.allStations && !_byMakes && !_timeLimitOn));
+
+  /// Score in order and Time: how many times to play all the stations.
+  Widget _buildRounds(bool locked) {
+    final int typed = int.tryParse(_roundsCtrl.text) ?? 0;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const VerticalGap.small(),
+        TextField(
+          controller: _roundsCtrl,
+          enabled: !locked,
+          keyboardType: TextInputType.number,
+          inputFormatters: [
+            FilteringTextInputFormatter.digitsOnly,
+            LengthLimitingTextInputFormatter(2),
+          ],
+          decoration: InputDecoration(
+            labelText: 'Rounds',
+            helperText: 'Times to play through all the stations.',
+            errorText: typed < 1 ? 'Enter 1 or more rounds' : null,
+          ),
+          onChanged: (txt) {
+            final int v = int.tryParse(txt) ?? 0;
+            setState(() {
+              if (v >= 1) _rounds = v;
+            });
+            _emit();
+          },
+        ),
+      ],
+    );
+  }
+
   /// Score in order: the time limit switch and its length.
   Widget _buildTimeLimit(bool locked) {
     final bool on = _timeLimitSeconds > 0;
@@ -933,6 +987,8 @@ class _StationsEditorState extends State<StationsEditor> {
             on
                 ? 'Stations repeat until the clock runs out. Putts per '
                       "station is the player's stack of discs."
+                : widget.personalGame
+                ? 'Off: play the rounds you choose below.'
                 : 'Off: every station once.',
             color: context.appColors.textMuted,
           ),
@@ -1063,7 +1119,7 @@ class _StationsEditorState extends State<StationsEditor> {
               ? 'Your makes pick your next station. One station per number '
                     'of makes: S1 for none, S${_stations.length} for all.'
               : widget.personalGame
-              ? 'Every station once, in order.'
+              ? 'The stations in order.'
               : 'Every station once, in order, the group together.',
           color: context.appColors.textMuted,
         ),

@@ -67,9 +67,10 @@ class StationVariant {
   static String gameKeyFor(FormatConfig cfg) =>
       '${gameFor(cfg.roundEnd)}${idFor(cfg)}';
 
-  /// Everything about [cfg] that changes how a round plays or scores, and
+  /// Everything about [format] that changes how a round plays or scores, and
   /// nothing else: no names, tags, or settings its win condition ignores.
-  static String canonicalRules(FormatConfig cfg) {
+  static String canonicalRules(FormatConfig format) {
+    final FormatConfig cfg = format.unrolled;
     final List<String> rules = <String>[
       gameFor(cfg.roundEnd),
       ...switch (cfg.roundEnd) {

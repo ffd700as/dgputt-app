@@ -83,6 +83,23 @@ void main() {
     );
   });
 
+  test('rounds share the id of the same stations written out', () {
+    for (final end in [RoundEnd.allStations, RoundEnd.time]) {
+      final once = _cfg(end: end);
+      final twice = once.copyWith(rounds: 2);
+      final byHand = once.copyWith(
+        stations: [...once.stations, ...once.stations],
+      );
+      expect(StationVariant.idFor(twice), StationVariant.idFor(byHand));
+      expect(StationVariant.idFor(twice), isNot(StationVariant.idFor(once)));
+    }
+    final target = _cfg(end: RoundEnd.targetScore);
+    expect(
+      StationVariant.idFor(target.copyWith(rounds: 2)),
+      StationVariant.idFor(target),
+    );
+  });
+
   test('a word and the same number of lives are one variant', () {
     final lives = _cfg(end: RoundEnd.survival).copyWith(survivalLives: 5);
     expect(

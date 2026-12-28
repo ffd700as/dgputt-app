@@ -128,10 +128,15 @@ class ScoreBoard extends StatelessWidget {
       _clock(context),
       const VerticalGap.medium(),
     ],
-    _Hint('${_puttsLeft()} putts left'),
+    if (session.rounds > 1)
+      _Line(_roundText, '${_puttsLeft()} putts left')
+    else
+      _Hint('${_puttsLeft()} putts left'),
     const VerticalGap.medium(),
     _strip(),
   ];
+
+  String get _roundText => 'Round ${session.round} of ${session.rounds}';
 
   int _puttsLeft() =>
       _config.stations.skip(session.played).fold(0, (sum, s) => sum + s.putts);
@@ -247,25 +252,36 @@ class ScoreBoard extends StatelessWidget {
   }
 
   List<Widget> _time(BuildContext context) {
+    final from = session.roundStart;
     return [
+      if (session.rounds > 1) ...[
+        _Line(_roundText, ''),
+        const VerticalGap.small(),
+      ],
       StationList(
-        current: session.played,
+        current: session.played - from,
         rows: [
-          for (final (i, s) in _config.stations.indexed)
-            (
-              number: i + 1,
-              distance: _distance(
-                i <= session.played ? session.stationAt(i) : s,
-              ),
-              done: i < session.played,
-              note: i < session.played
-                  ? '${session.hits[i]} of ${s.putts} · '
-                        '${LeagueEventProvider.formatTime(session.timeAt(i) ?? 0)}'
-                  : '',
-            ),
+          for (int i = 0; i < session.stationsPerRound; i++)
+            _timeRow(i + 1, from + i),
         ],
       ),
     ];
+  }
+
+  StationRow _timeRow(int number, int sequence) {
+    final done = sequence < session.played;
+    final station = sequence <= session.played
+        ? session.stationAt(sequence)
+        : _config.stations[sequence];
+    return (
+      number: number,
+      distance: _distance(station),
+      done: done,
+      note: done
+          ? '${session.hits[sequence]} of ${station.putts} · '
+                '${LeagueEventProvider.formatTime(session.timeAt(sequence) ?? 0)}'
+          : '',
+    );
   }
 
   Widget _clock(BuildContext context) => Row(
@@ -340,10 +356,10 @@ class ScoreBoard extends StatelessWidget {
 
   /// Hits at the stations of this lap; misses where those are entered.
   Widget _strip() {
-    final from = _config.isCyclingRound ? session.lapStart : 0;
+    final from = _config.isCyclingRound ? session.lapStart : session.roundStart;
     return StationScoresheet(
       distances: [
-        for (int i = 0; i < _config.stations.length; i++)
+        for (int i = 0; i < session.stationsPerRound; i++)
           _stripDistance(from + i),
       ],
       hits: session.hits.sublist(from),
