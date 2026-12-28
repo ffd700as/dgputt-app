@@ -5,6 +5,7 @@ import 'package:dgputt/design_system/horizontal_gap.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/providers/home_screen_provider.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 
 class AboutDgputt extends StatelessWidget {
@@ -17,6 +18,7 @@ class AboutDgputt extends StatelessWidget {
       height: 0.9,
       content: [
         AppText.body('dgputt', fontWeight: FontWeight.bold),
+        const AppVersionText(),
         const VerticalGap.small(),
         AppText.body(
           'dgputt is basically a set of drills to help you improve your putting skills.\n'
@@ -46,6 +48,31 @@ class AboutDgputt extends StatelessWidget {
       icon: Icon(Icons.info_outline, color: context.appColors.textPrimary),
     );
   }
+}
+
+/// The installed version and build, e.g. 'Version 5.13.0 (325)'.
+class AppVersionText extends StatefulWidget {
+  const AppVersionText({super.key});
+
+  @override
+  State<AppVersionText> createState() => _AppVersionTextState();
+}
+
+class _AppVersionTextState extends State<AppVersionText> {
+  final Future<PackageInfo> _info = PackageInfo.fromPlatform();
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<PackageInfo>(
+    future: _info,
+    builder: (context, snapshot) {
+      final info = snapshot.data;
+      if (info == null) return const SizedBox.shrink();
+      return AppText.bodySmall(
+        'Version ${info.version} (${info.buildNumber})',
+        color: context.appColors.textMuted,
+      );
+    },
+  );
 }
 
 class AboutGames extends StatelessWidget {
