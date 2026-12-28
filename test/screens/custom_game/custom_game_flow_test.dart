@@ -1,4 +1,5 @@
 import 'package:dgputt/components/games/scoresheet.dart';
+import 'package:dgputt/components/games/summary/summary_box_strip.dart';
 import 'package:dgputt/components/games/score_buttons.dart';
 import 'package:dgputt/models/custom_game.dart';
 import 'package:dgputt/models/custom_game_color.dart';
@@ -649,6 +650,7 @@ void main() {
     expect(find.text('1 putt from '), findsOneWidget);
     await score(tester, 'Hit');
     expect(find.textContaining('stations to reach 7'), findsOneWidget);
+    expect(find.byType(SummaryBoxStrip), findsOneWidget);
     expect(find.text('Save & Finish'), findsOneWidget);
   });
 
@@ -673,6 +675,7 @@ void main() {
     expect(find.byIcon(Icons.heart_broken), findsOneWidget);
     await score(tester, '1');
     expect(find.textContaining('stations played'), findsOneWidget);
+    expect(find.byType(SummaryBoxStrip), findsNothing);
   });
 
   testWidgets('survival until all are in asks for misses', (tester) async {

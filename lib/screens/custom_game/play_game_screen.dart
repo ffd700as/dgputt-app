@@ -371,12 +371,15 @@ class _PlayGameScreenState extends State<PlayGameScreen>
         summary: const RoundSummaryService().build(
           stats: sessionStats,
           statsKey: _statsKey,
-          boxes: RoundBoxes.byLadder(
-            hitsPerDst: stats.hitsPerDst,
-            puttsPerDst: stats.puttsPerDst,
-            labels: distances,
-            firstLadderIndex: 0,
-          ),
+          // Survival can go on for more distances than there is room for.
+          boxes: _config.roundEnd == RoundEnd.survival
+              ? const []
+              : RoundBoxes.byLadder(
+                  hitsPerDst: stats.hitsPerDst,
+                  puttsPerDst: stats.puttsPerDst,
+                  labels: distances,
+                  firstLadderIndex: 0,
+                ),
           stripTitle: 'By distance',
           roundPutts: stats.putts,
           date: sessionDate,
