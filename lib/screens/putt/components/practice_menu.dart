@@ -26,7 +26,7 @@ class PracticeMenuButton extends StatelessWidget {
     final entries = <PopupMenuEntry<_MenuAction>>[
       const PopupMenuItem(
         value: _MenuAction.editPractice,
-        child: _MenuRow(icon: Icons.edit, label: 'Edit practice'),
+        child: _MenuRow(icon: Icons.edit, label: 'Edit screen'),
       ),
       const PopupMenuItem(
         value: _MenuAction.settings,

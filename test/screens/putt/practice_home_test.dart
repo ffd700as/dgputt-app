@@ -99,7 +99,7 @@ void main() {
   Future<void> openEdit(WidgetTester tester) async {
     await tester.tap(find.byIcon(Icons.menu));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Edit practice'));
+    await tester.tap(find.text('Edit screen'));
     await tester.pumpAndSettle();
   }
 

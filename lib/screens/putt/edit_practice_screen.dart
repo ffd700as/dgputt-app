@@ -54,7 +54,7 @@ class EditPracticeScreen extends StatelessWidget {
         backgroundColor: context.appColors.background,
         automaticallyImplyLeading: false,
         titleSpacing: context.appDimensions.paddingPage.left,
-        title: AppText.heading2('Edit practice'),
+        title: AppText.heading2('Edit screen'),
         actions: [
           AppButton.primary(
             label: 'Done',

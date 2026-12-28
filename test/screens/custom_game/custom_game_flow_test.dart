@@ -204,7 +204,7 @@ void main() {
     await pump(tester, page());
     await tester.tap(find.byIcon(Icons.menu));
     await tester.pumpAndSettle();
-    await tapText(tester, 'Edit practice');
+    await tapText(tester, 'Edit screen');
     await tester.ensureVisible(find.byTooltip('Edit Garage ladder'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Edit Garage ladder'));
@@ -217,7 +217,7 @@ void main() {
     await tapText(tester, 'Delete game');
     await tapText(tester, 'Delete');
     expect(games.stored, isEmpty);
-    expect(find.text('Edit practice'), findsOneWidget);
+    expect(find.text('Edit screen'), findsOneWidget);
     expect(find.text('garage ladder'), findsNothing);
   });
 
