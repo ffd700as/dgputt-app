@@ -282,6 +282,20 @@ void main() {
     expect(games.stored['g1']!.config.survivalPutting, SurvivalPutting.makeAll);
   });
 
+  testWidgets('Score has no clock of its own to choose', (tester) async {
+    final g = game();
+    await pump(
+      tester,
+      EditGameScreen(
+        game: g.copyWith(config: g.config.copyWith(scoreTiesOnTime: true)),
+      ),
+    );
+    expect(find.text('Win condition'), findsOneWidget);
+    expect(find.text('Time the round'), findsNothing);
+    expect(find.text('Settle equal score on time'), findsNothing);
+    expect(find.text('Clock'), findsNothing);
+  });
+
   testWidgets('two games cannot have the same name', (tester) async {
     games.stored['g1'] = game();
     await pump(tester, page());

@@ -496,19 +496,17 @@ class _StationsEditorState extends State<StationsEditor> {
         if (_roundEnd == RoundEnd.allStations) _buildStationOrder(locked),
         if (_roundEnd == RoundEnd.allStations && !_byMakes)
           _buildTimeLimit(locked),
-        if (_roundEnd == RoundEnd.allStations && !_byMakes && !_timeLimitOn)
+        // Alone there is no equal score to settle.
+        if (!widget.personalGame &&
+            _roundEnd == RoundEnd.allStations &&
+            !_byMakes &&
+            !_timeLimitOn)
           SwitchListTile.adaptive(
             activeTrackColor: context.appColors.secondary,
             contentPadding: EdgeInsets.zero,
-            title: AppText.body(
-              widget.personalGame
-                  ? 'Time the round'
-                  : 'Settle equal score on time',
-            ),
+            title: AppText.body('Settle equal score on time'),
             subtitle: AppText.bodySmall(
-              widget.personalGame
-                  ? 'Shows how long the round took next to your score.'
-                  : _scoreTiesOnTime
+              _scoreTiesOnTime
                   ? 'Rounds are timed as in Time mode, without a miss '
                         'penalty. Ranked on score, then the lower time.'
                   : 'Off: an equal score stays equal.',
@@ -523,7 +521,8 @@ class _StationsEditorState extends State<StationsEditor> {
                   },
           ),
         if (_roundEnd == RoundEnd.time ||
-            (_roundEnd == RoundEnd.allStations &&
+            (!widget.personalGame &&
+                _roundEnd == RoundEnd.allStations &&
                 !_byMakes &&
                 !_timeLimitOn &&
                 _scoreTiesOnTime)) ...[

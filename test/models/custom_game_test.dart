@@ -22,6 +22,14 @@ void main() {
     );
   });
 
+  test('a Score game is saved without a clock', () {
+    final timed = ladder.copyWith(
+      config: ladder.config.copyWith(scoreTiesOnTime: true),
+    );
+    expect(timed.config.isTimed, true);
+    expect(timed.simplified().config.isTimed, false);
+  });
+
   test('the score is the hits only when every hit is one point', () {
     expect(ladder.scoreIsHits, true);
     final weighted = withStations(ladder, [

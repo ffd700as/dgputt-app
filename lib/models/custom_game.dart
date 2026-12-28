@@ -101,12 +101,16 @@ class CustomGame {
       !config.isHorse || config.lives > 1;
 
   /// The game without a choice that makes no difference, so games that play
-  /// the same have the same statistics.
-  CustomGame simplified() => puttingMatters(config)
-      ? this
-      : copyWith(
-          config: config.copyWith(survivalPutting: SurvivalPutting.makeAll),
-        );
+  /// the same have the same statistics. Settling an equal score on time is
+  /// for events only, and would put a clock on the round.
+  CustomGame simplified() => copyWith(
+    config: config.copyWith(
+      scoreTiesOnTime: false,
+      survivalPutting: puttingMatters(config)
+          ? config.survivalPutting
+          : SurvivalPutting.makeAll,
+    ),
+  );
 
   CustomGame withName(String name) =>
       copyWith(config: config.copyWith(name: name));
