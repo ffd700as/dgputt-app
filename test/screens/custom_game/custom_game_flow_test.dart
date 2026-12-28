@@ -647,7 +647,7 @@ void main() {
     await score(tester, '3');
     expect(find.text('points to go'), findsOneWidget);
     expect(find.text('1 putt from '), findsOneWidget);
-    await score(tester, '1');
+    await score(tester, 'Hit');
     expect(find.textContaining('stations to reach 7'), findsOneWidget);
     expect(find.text('Save & Finish'), findsOneWidget);
   });
@@ -852,7 +852,8 @@ void main() {
     ) async {
       await pump(tester, PlayGameScreen(game: game(putts: putts)));
       for (int n = 0; n <= putts; n++) {
-        expect(find.widgetWithText(ScoreButton, '$n'), findsOneWidget);
+        final label = putts == 1 && n == 1 ? 'Hit' : '$n';
+        expect(find.widgetWithText(ScoreButton, label), findsOneWidget);
       }
       expect(tester.takeException(), isNull);
     });

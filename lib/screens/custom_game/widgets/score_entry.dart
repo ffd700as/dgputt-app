@@ -130,7 +130,7 @@ class _ScoreEntryState extends State<ScoreEntry> {
       crossAxisCount: between > 0 ? between : 1,
       childAspectRatio: between > 0 ? 6 / between : 1,
       itemCount: between,
-      maxHits: maxLabel ?? '$max',
+      maxHits: maxLabel ?? (max == 1 ? 'Hit' : '$max'),
       missesMode: misses,
       captionFor: captionFor,
       madeFirst: rules != null && rules.firstBonus.enabled ? _first : null,
