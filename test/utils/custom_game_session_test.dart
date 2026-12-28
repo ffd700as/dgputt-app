@@ -396,6 +396,80 @@ void main() {
     });
   });
 
+  group('chosen distances', () {
+    final cfg = base.copyWith(
+      stations: [st(1).copyWith(choosesDistance: true), st(2)],
+      rounds: 2,
+    );
+
+    test('are asked for every time, before a score counts', () {
+      final s = play(cfg);
+      expect(s.needsDistance, isTrue);
+      s.enter(5);
+      expect(s.played, 0);
+      s
+        ..chooseDistance(7)
+        ..enter(4);
+      expect(s.needsDistance, isFalse);
+      s.enter(5);
+      expect(s.needsDistance, isTrue);
+      expect(s.stationNumber, 1);
+      s
+        ..chooseDistance(3)
+        ..enter(2)
+        ..enter(5);
+      expect(s.finished, isTrue);
+      final saved = s.statsRound!;
+      expect(
+        [
+          for (final d in [1, 2, 3, 7]) saved.hitsPerDst[d],
+        ],
+        [0, 10, 2, 4],
+      );
+      expect(saved.details['distancePerSequence'], [7, 2, 3, 2]);
+    });
+
+    test('are taken back before the station before', () {
+      final s = play(
+        cfg.copyWith(
+          stations: [
+            for (int i = 1; i < 3; i++) st(i).copyWith(choosesDistance: true),
+          ],
+        ),
+      );
+      expect(s.canUndo, isFalse);
+      s.chooseDistance(7);
+      expect((s.canUndo, s.isFresh), (true, true));
+      s
+        ..enter(4)
+        ..chooseDistance(5)
+        ..undo();
+      expect((s.needsDistance, s.played), (true, 1));
+      s.undo();
+      expect((s.needsDistance, s.played), (false, 0));
+      expect(s.station.distanceIndex, 7);
+      s.undo();
+      expect((s.needsDistance, s.canUndo), (true, false));
+    });
+
+    test('come before the clock', () {
+      final s = play(
+        cfg.copyWith(
+          roundEnd: RoundEnd.time,
+          timeMode: TimeMode.perStation,
+          rounds: 1,
+        ),
+      )..chooseDistance(4);
+      expect(s.needsStart, isTrue);
+      s
+        ..startClock()
+        ..undo();
+      expect((s.needsDistance, s.running), (false, false));
+      s.undo();
+      expect(s.needsDistance, isTrue);
+    });
+  });
+
   group('random distances', () {
     StationDef random(int i, int min, int max) =>
         st(i).copyWith(distanceIndex: min, maxDistanceIndex: max);

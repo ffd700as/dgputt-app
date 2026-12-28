@@ -37,8 +37,11 @@ class ScoreBoard extends StatelessWidget {
 
   FormatConfig get _config => session.config;
 
-  /// A random distance that isn't drawn yet shows what it can be.
-  String _distance(StationDef station) => station.isRandom
+  /// A random distance that isn't drawn yet shows what it can be, and one the
+  /// player hasn't chosen yet a question mark.
+  String _distance(StationDef station) => station.choosesDistance
+      ? '?'
+      : station.isRandom
       ? '${_label(station.distanceIndex!)} to '
             '${_label(station.maxDistanceIndex!)}'
       : _label(station.distanceIndex!);

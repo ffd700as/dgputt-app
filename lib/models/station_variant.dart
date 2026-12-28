@@ -110,7 +110,9 @@ class StationVariant {
   }
 
   static String _station(FormatConfig cfg, StationDef s) {
-    final StringBuffer out = StringBuffer('${s.putts}@${s.distanceIndex}');
+    final StringBuffer out = StringBuffer(
+      s.choosesDistance ? '${s.putts}@choose' : '${s.putts}@${s.distanceIndex}',
+    );
     if (s.isRandom) out.write('to${s.maxDistanceIndex}');
     // One point per hit, whatever the station says.
     if (cfg.onePointPerHit) return out.toString();

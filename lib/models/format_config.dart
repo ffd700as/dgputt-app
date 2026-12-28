@@ -40,6 +40,11 @@ class StationDef {
   /// games played alone; an event has no draw everyone could share.
   final int? maxDistanceIndex;
 
+  /// The player chooses the distance each time, just before putting at the
+  /// station. [distanceIndex] then only holds the place. Only for games
+  /// played alone.
+  final bool choosesDistance;
+
   /// Optional explicit label; if set, overrides any distance-based label.
   final String? labelOverride;
 
@@ -66,6 +71,7 @@ class StationDef {
     required this.putts,
     this.distanceIndex,
     this.maxDistanceIndex,
+    this.choosesDistance = false,
     this.labelOverride,
     this.customDistance,
     this.weight = 1,
@@ -119,6 +125,7 @@ class StationDef {
       key: key,
       distanceIndex: distanceIndex,
       maxDistanceIndex: maxDistanceIndex,
+      choosesDistance: json['choosesDistance'] == true,
       labelOverride: (labelOverride == null || labelOverride.isEmpty)
           ? null
           : labelOverride,
@@ -137,6 +144,7 @@ class StationDef {
     'key': key,
     'distanceIndex': distanceIndex,
     'maxDistanceIndex': ?maxDistanceIndex,
+    if (choosesDistance) 'choosesDistance': true,
     'labelOverride': labelOverride,
     if (customDistance != null) 'customDistance': customDistance,
     'putts': putts,
@@ -172,13 +180,18 @@ class StationDef {
       (customDistance == null || customDistance!.trim().isEmpty);
 
   /// Whether the distance is drawn at random, see [maxDistanceIndex].
-  bool get isRandom => isStandard && maxDistanceIndex != null;
+  bool get isRandom =>
+      isStandard && maxDistanceIndex != null && !choosesDistance;
+
+  /// Whether the distance is only known once the station is played.
+  bool get hasOpenDistance => isRandom || choosesDistance;
 
   /// Copy with selective overrides.
   StationDef copyWith({
     String? key,
     Object? distanceIndex = _unset,
     Object? maxDistanceIndex = _unset,
+    bool? choosesDistance,
     Object? labelOverride = _unset,
     Object? customDistance = _unset,
     Object? tags = _unset,
@@ -195,6 +208,7 @@ class StationDef {
       maxDistanceIndex: identical(maxDistanceIndex, _unset)
           ? this.maxDistanceIndex
           : maxDistanceIndex as int?,
+      choosesDistance: choosesDistance ?? this.choosesDistance,
       labelOverride: identical(labelOverride, _unset)
           ? this.labelOverride
           : (labelOverride as String?),
@@ -2004,6 +2018,7 @@ class FormatConfig {
             StationDistanceMode.none => s.copyWith(
               distanceIndex: -1,
               maxDistanceIndex: null,
+              choosesDistance: false,
               customDistance: null,
             ),
             StationDistanceMode.standard => s.copyWith(
@@ -2013,6 +2028,7 @@ class FormatConfig {
             StationDistanceMode.custom => s.copyWith(
               distanceIndex: null,
               maxDistanceIndex: null,
+              choosesDistance: false,
               customDistance: s.customDistance,
             ),
           },

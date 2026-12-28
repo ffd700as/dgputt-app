@@ -28,6 +28,9 @@ class CustomGameSession {
   /// undoing isn't a way to get another distance.
   final Map<({int sequence, int station}), int> _drawn = {};
 
+  /// Distances the player chose, by sequence.
+  final Map<int, int> _chosen = {};
+
   final List<int> _hits = [];
   final List<int> _putts = [];
   final List<int> _masks = [];
@@ -49,6 +52,9 @@ class CustomGameSession {
 
   /// Nothing entered and no clock running, so nothing is lost by leaving.
   bool get isFresh => played == 0 && clockMs == 0 && !running;
+
+  /// There is something for [undo] to take back.
+  bool get canUndo => !isFresh || _chosen.containsKey(played);
 
   /// Where the player stands when stations repeat; null when every station is
   /// played once.
@@ -74,12 +80,19 @@ class CustomGameSession {
   StationDef get station => stationAt(_sequence);
 
   /// The station putted from at [sequence], one played or the current one. A
-  /// random distance is drawn anew every time a station is putted at.
+  /// random distance is drawn anew every time a station is putted at. One the
+  /// player chooses is open until they have, see [needsDistance].
   StationDef stationAt(int sequence) {
     final index = config.ownStationAt(_hits, _putts, sequence);
     final station = config.perPlayerStation
         ? config.stations[index]
         : config.stationAtSequence(sequence);
+    if (station.choosesDistance) {
+      final chosen = _chosen[sequence];
+      return chosen == null
+          ? station
+          : station.copyWith(distanceIndex: chosen, choosesDistance: false);
+    }
     if (!station.isRandom) return station;
     final min = station.distanceIndex!;
     return station.copyWith(
@@ -90,6 +103,16 @@ class CustomGameSession {
       maxDistanceIndex: null,
     );
   }
+
+  /// The player has to choose the distance before anything else.
+  bool get needsDistance => !finished && station.choosesDistance;
+
+  void chooseDistance(int distanceIndex) {
+    if (needsDistance) _chosen[_sequence] = distanceIndex;
+  }
+
+  /// Number of the station being putted at, from 1.
+  int get stationNumber => stationIndex % stationsPerRound + 1;
 
   int get _sequence => finished && played > 0 ? played - 1 : played;
 
@@ -171,21 +194,22 @@ class CustomGameSession {
   }
 
   void _add({required int hits, required int putts, required int mask}) {
-    if (finished) return;
+    if (finished || needsDistance) return;
     if (config.isTimed) _bankStation();
     _hits.add(hits);
     _putts.add(putts);
     _masks.add(mask);
   }
 
-  /// Takes back the last thing done: a clock started for this station, or
-  /// else the station before.
+  /// Takes back the last thing done: a clock started for this station, the
+  /// distance chosen for it, or else the station before.
   void undo() {
     if (config.isTimed && _clockIsForThisStation) {
       _bankedMs = 0;
       _startedAt = null;
       return;
     }
+    if (_chosen.remove(played) != null) return;
     if (played == 0) return;
     _hits.removeLast();
     _putts.removeLast();
@@ -299,7 +323,7 @@ class CustomGameSession {
     roundIndex: 0,
     progress: progress,
     timeMs: config.isTimeRound || config.isScoreTiesOnTime ? timeMs : null,
-    distances: config.stations.any((s) => s.isRandom)
+    distances: config.stations.any((s) => s.hasOpenDistance)
         ? [for (int i = 0; i < played; i++) stationAt(i).distanceIndex!]
         : null,
   );

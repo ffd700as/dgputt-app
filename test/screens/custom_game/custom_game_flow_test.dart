@@ -374,6 +374,45 @@ void main() {
     }
   });
 
+  testWidgets('a distance can be chosen before the station', (tester) async {
+    games.stored['g1'] = game();
+    await pump(tester, EditGameScreen(game: game()));
+    final labels = SettingsProvider().dst;
+    await tapText(tester, 'Station 1');
+    final list = find.byWidgetPredicate(
+      (w) => w is DropdownButtonFormField<int> && w.initialValue == 1,
+    );
+    await tester.ensureVisible(list);
+    await tester.pumpAndSettle();
+    await tester.tap(list);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Select per station').last);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('You choose the distance'), findsOneWidget);
+    await tapText(tester, 'Save game');
+    final saved = games.stored['g1']!;
+    expect(
+      [for (final s in saved.config.stations) s.choosesDistance],
+      [true, false],
+    );
+
+    await tester.pumpWidget(const SizedBox());
+    await pump(tester, PlayGameScreen(game: saved));
+    expect(find.text('Choose distance'), findsOneWidget);
+    expect(find.byType(ScoreButton), findsNothing);
+    expect(find.text('Go back'), findsNothing);
+    await tester.tap(find.text(labels[6]));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose distance'), findsNothing);
+    expect(find.text(labels[6]), findsWidgets);
+    await score(tester, '4');
+    expect(find.text('Choose distance'), findsNothing);
+    await score(tester, '4');
+    expect(find.text('Save & Finish'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('a station can have a random distance', (tester) async {
     games.stored['g1'] = game();
     await pump(tester, EditGameScreen(game: game()));
@@ -796,6 +835,7 @@ void main() {
   final random = [
     for (final s in many) s.copyWith(distanceIndex: 0, maxDistanceIndex: 11),
   ];
+  final chosen = [for (final s in many) s.copyWith(choosesDistance: true)];
   final Map<String, FormatConfig Function(FormatConfig)> variants = {
     'by makes': (c) => c.copyWith(
       stationOrder: StationOrder.byMakes,
@@ -829,6 +869,11 @@ void main() {
     'time': (c) => c.copyWith(roundEnd: RoundEnd.time),
     'rounds, score': (c) => c.copyWith(rounds: 99),
     'rounds, time': (c) => c.copyWith(roundEnd: RoundEnd.time, rounds: 99),
+    'chosen, score': (c) => c.copyWith(stations: chosen),
+    'chosen, gauntlet': (c) =>
+        c.copyWith(roundEnd: RoundEnd.gauntlet, stations: chosen),
+    'chosen, time': (c) =>
+        c.copyWith(roundEnd: RoundEnd.time, stations: chosen),
     'random, score': (c) => c.copyWith(stations: random),
     'random, time': (c) =>
         c.copyWith(roundEnd: RoundEnd.time, stations: random),
@@ -853,6 +898,13 @@ void main() {
       tester.view.physicalSize = const Size(1080, 1920);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
+      if (find.text('Choose distance').evaluate().isNotEmpty) {
+        await tester.ensureVisible(find.text(SettingsProvider().dst.last));
+        await tester.tap(find.text(SettingsProvider().dst.last));
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      }
       if (!config.isTimed) {
         await tester.tap(find.byType(ScoreButton).last);
         await tester.pumpAndSettle();

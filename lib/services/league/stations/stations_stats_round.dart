@@ -54,7 +54,7 @@ class StationsStatsRound {
   /// [teamResult] is set when a doubles team shared the result, [cutShort]
   /// when a bracket match ended before the player's own round did.
   /// [distances] is the distance putted from at each sequence, for a game
-  /// that draws them at random.
+  /// that draws them at random or lets the player choose.
   ///
   /// Null when the format doesn't save to statistics or nothing was putted.
   static StationsStatsRound? from({

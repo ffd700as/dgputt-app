@@ -1,5 +1,6 @@
 import 'package:dgputt/models/custom_game.dart';
 import 'package:dgputt/models/format_config.dart';
+import 'package:dgputt/models/station_variant.dart';
 import 'package:dgputt/services/league/stations/format_config_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -103,6 +104,24 @@ void main() {
       ),
       false,
     );
+  });
+
+  test('a chosen distance is kept when saved', () {
+    CustomGame chosen(int placeholder) => withStations(ladder, [
+      StationDef(
+        key: 'S1',
+        distanceIndex: placeholder,
+        choosesDistance: true,
+        putts: 5,
+      ),
+    ]);
+    final back = formatConfigFromFlatDoc(
+      formatConfigToFlatDoc(name: 'Mine', config: chosen(1).config),
+    );
+    expect(back.stations.single.choosesDistance, true);
+    expect(chosen(1).problem, isNull);
+    // What distance it held before says nothing about the game.
+    expect(StationVariant.idFor(back), StationVariant.idFor(chosen(6).config));
   });
 
   test('a random distance is kept when saved, and has to be a range', () {

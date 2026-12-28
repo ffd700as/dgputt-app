@@ -18,6 +18,7 @@ import 'package:dgputt/models/station_variant.dart';
 import 'package:dgputt/providers/setting_provider.dart';
 import 'package:dgputt/screens/custom_game/edit_game_screen.dart';
 import 'package:dgputt/screens/custom_game/widgets/clock_panel.dart';
+import 'package:dgputt/screens/custom_game/widgets/distance_prompt.dart';
 import 'package:dgputt/screens/custom_game/widgets/game_result.dart';
 import 'package:dgputt/screens/custom_game/widgets/score_board.dart';
 import 'package:dgputt/screens/custom_game/widgets/score_entry.dart';
@@ -65,7 +66,7 @@ class _PlayGameScreenState extends State<PlayGameScreen>
   /// Repaints a running clock.
   Timer? _ticker;
 
-  /// Runs just after Stop. Score taps are dropped meanwhile, so a double tap
+  /// Runs just after Stop or a chosen distance. Score taps are dropped meanwhile, so a double tap
   /// can't land on the score button that takes its place.
   Timer? _justStopped;
   static const Duration _stopTapGuard = Duration(milliseconds: 400);
@@ -142,11 +143,20 @@ class _PlayGameScreenState extends State<PlayGameScreen>
 
   void _stopClock() {
     _ticker?.cancel();
-    _justStopped?.cancel();
     setState(() {
       _session.stopClock();
-      _justStopped = Timer(_stopTapGuard, () => setState(() {}));
+      _guardScoreTaps();
     });
+  }
+
+  void _chooseDistance(int index) => setState(() {
+    _session.chooseDistance(index);
+    _guardScoreTaps();
+  });
+
+  void _guardScoreTaps() {
+    _justStopped?.cancel();
+    _justStopped = Timer(_stopTapGuard, () => setState(() {}));
   }
 
   void _leave() {
@@ -301,15 +311,22 @@ class _PlayGameScreenState extends State<PlayGameScreen>
   Widget _playing(List<String> distances) => Column(
     children: [
       Expanded(
-        child: SingleChildScrollView(
-          padding: context.appDimensions.paddingPage,
-          child: ScoreBoard(
-            session: _session,
-            color: _game.color.of(context),
-            distances: distances,
-            stats: _stats,
-          ),
-        ),
+        child: _session.needsDistance
+            ? DistancePrompt(
+                session: _session,
+                distances: distances,
+                onChoose: _chooseDistance,
+                onUndo: _session.canUndo ? _undo : null,
+              )
+            : SingleChildScrollView(
+                padding: context.appDimensions.paddingPage,
+                child: ScoreBoard(
+                  session: _session,
+                  color: _game.color.of(context),
+                  distances: distances,
+                  stats: _stats,
+                ),
+              ),
       ),
       if (_session.canPause && _session.running && !_session.needsStop)
         AppButton.text(
@@ -317,13 +334,13 @@ class _PlayGameScreenState extends State<PlayGameScreen>
           icon: Icons.pause,
           onPressed: _stopClock,
         ),
-      SafeArea(top: false, child: _entry()),
+      if (!_session.needsDistance) SafeArea(top: false, child: _entry()),
     ],
   );
 
   /// The score buttons, or the clock when it has to be used first.
   Widget _entry() {
-    final onUndo = _session.isFresh ? null : _undo;
+    final onUndo = _session.canUndo ? _undo : null;
     if (_session.needsStart || _session.paused) {
       return ClockPanel.start(
         // A new station starts without a countdown left over.
