@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:provider/provider.dart';
 import 'package:dgputt/design_system/app_button.dart';
 import 'package:dgputt/models/format_config.dart';
+import 'package:dgputt/utils/next_station.dart';
 import 'package:dgputt/providers/setting_provider.dart';
 
 import 'dart:math' as math;
@@ -1630,8 +1631,8 @@ class _StationsEditorState extends State<StationsEditor> {
   }
 
   /// A new station after [last], scored the same way since neighbours usually
-  /// are. A personal game also copies the rest, one distance further out,
-  /// since most games step through the distances. Open ones stay the same.
+  /// are. By makes in a personal game also copies the rest, one distance
+  /// further out. Open ones stay the same.
   StationDef _stationAfter(StationDef last) => widget.personalGame
       ? last.hasOpenDistance
             ? last
@@ -1661,10 +1662,12 @@ class _StationsEditorState extends State<StationsEditor> {
     final current = List<StationDef>.from(_stations);
     if (clamped > current.length) {
       for (int i = current.length; i < clamped; i++) {
-        // New stations start with the previous station's scoring rules,
-        // since neighbouring stations are usually scored the same way.
         current.add(
-          current.isEmpty ? StationDef.blank : _stationAfter(current.last),
+          current.isEmpty
+              ? StationDef.blank
+              : widget.personalGame
+              ? nextStation(current)
+              : _stationAfter(current.last),
         );
       }
     } else if (clamped < current.length) {

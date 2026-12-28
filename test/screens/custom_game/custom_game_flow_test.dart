@@ -505,12 +505,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('a new station is a copy, one distance further out', (
-    tester,
-  ) async {
-    await pump(tester, page());
-    await create(tester);
-    await tester.enterText(find.byType(TextField).first, 'Ladder');
+  testWidgets('a new station continues the stations so far', (tester) async {
+    final g = game();
+    await pump(tester, EditGameScreen(game: g));
     for (int i = 0; i < 2; i++) {
       await tapText(tester, 'Add station');
     }
@@ -518,8 +515,19 @@ void main() {
     await tapText(tester, 'Remove station');
     await tapText(tester, 'Save game');
     final stations = games.stored.values.single.config.stations;
-    expect(stations.map((s) => s.distanceIndex), [1, 3]);
-    expect(stations.map((s) => s.key), ['S1', 'S2']);
+    // 1, 3 is continued with 5 and 7, and then 3 is removed.
+    expect(stations.map((s) => s.distanceIndex), [1, 5, 7]);
+    expect(stations.map((s) => s.key), ['S1', 'S2', 'S3']);
+  });
+
+  testWidgets('the second station is a copy of the first', (tester) async {
+    await pump(tester, page());
+    await create(tester);
+    await tester.enterText(find.byType(TextField).first, 'Ladder');
+    await tapText(tester, 'Add station');
+    await tapText(tester, 'Save game');
+    final stations = games.stored.values.single.config.stations;
+    expect(stations.map((s) => s.distanceIndex), [1, 1]);
   });
 
   for (final end in RoundEnd.values) {
