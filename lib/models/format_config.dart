@@ -35,6 +35,11 @@ class StationDef {
   /// Index into the distance table (>= 0). Use -1 for "Not defined". Null means custom.
   final int? distanceIndex;
 
+  /// Set when the distance is drawn at random each time the station is
+  /// putted at: from [distanceIndex] to this one, both included. Only for
+  /// games played alone; an event has no draw everyone could share.
+  final int? maxDistanceIndex;
+
   /// Optional explicit label; if set, overrides any distance-based label.
   final String? labelOverride;
 
@@ -60,6 +65,7 @@ class StationDef {
     required this.key,
     required this.putts,
     this.distanceIndex,
+    this.maxDistanceIndex,
     this.labelOverride,
     this.customDistance,
     this.weight = 1,
@@ -87,6 +93,7 @@ class StationDef {
     final String? rawKey = _coerceString(json['key'])?.trim();
     final int putts = (_coerceInt(json['putts']) ?? 2).clamp(1, maxPutts);
     final int? distanceIndex = _coerceInt(json['distanceIndex']);
+    final int? maxDistanceIndex = _coerceInt(json['maxDistanceIndex']);
     final String? labelOverride = _coerceString(json['labelOverride'])?.trim();
     final String? customDistance = _coerceString(json['customDistance'])
         ?.trim();
@@ -111,6 +118,7 @@ class StationDef {
     return StationDef(
       key: key,
       distanceIndex: distanceIndex,
+      maxDistanceIndex: maxDistanceIndex,
       labelOverride: (labelOverride == null || labelOverride.isEmpty)
           ? null
           : labelOverride,
@@ -128,6 +136,7 @@ class StationDef {
   Map<String, dynamic> toJson() => {
     'key': key,
     'distanceIndex': distanceIndex,
+    'maxDistanceIndex': ?maxDistanceIndex,
     'labelOverride': labelOverride,
     if (customDistance != null) 'customDistance': customDistance,
     'putts': putts,
@@ -162,10 +171,14 @@ class StationDef {
       distanceIndex! >= 0 &&
       (customDistance == null || customDistance!.trim().isEmpty);
 
+  /// Whether the distance is drawn at random, see [maxDistanceIndex].
+  bool get isRandom => isStandard && maxDistanceIndex != null;
+
   /// Copy with selective overrides.
   StationDef copyWith({
     String? key,
     Object? distanceIndex = _unset,
+    Object? maxDistanceIndex = _unset,
     Object? labelOverride = _unset,
     Object? customDistance = _unset,
     Object? tags = _unset,
@@ -179,6 +192,9 @@ class StationDef {
       distanceIndex: identical(distanceIndex, _unset)
           ? this.distanceIndex
           : distanceIndex as int?,
+      maxDistanceIndex: identical(maxDistanceIndex, _unset)
+          ? this.maxDistanceIndex
+          : maxDistanceIndex as int?,
       labelOverride: identical(labelOverride, _unset)
           ? this.labelOverride
           : (labelOverride as String?),
@@ -1956,6 +1972,7 @@ class FormatConfig {
           switch (mode) {
             StationDistanceMode.none => s.copyWith(
               distanceIndex: -1,
+              maxDistanceIndex: null,
               customDistance: null,
             ),
             StationDistanceMode.standard => s.copyWith(
@@ -1964,6 +1981,7 @@ class FormatConfig {
             ),
             StationDistanceMode.custom => s.copyWith(
               distanceIndex: null,
+              maxDistanceIndex: null,
               customDistance: s.customDistance,
             ),
           },
@@ -2280,6 +2298,11 @@ class FormatConfig {
       //  - distanceIndex < -1  => invalid
       if (s.distanceIndex != null && s.distanceIndex! < -1) {
         return 'Station ${i + 1}: distance index invalid.';
+      }
+      final int? max = s.maxDistanceIndex;
+      if (max != null &&
+          (max < (s.distanceIndex ?? -1) || max >= standardDistanceCount)) {
+        return 'Station ${i + 1}: the max distance is shorter than the min.';
       }
       // No requirement to fill distance when "Not defined" (-1) is used
       // or when customDistance is provided.

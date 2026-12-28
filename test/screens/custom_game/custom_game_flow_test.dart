@@ -296,6 +296,48 @@ void main() {
     expect(find.text('Clock'), findsNothing);
   });
 
+  testWidgets('a station can have a random distance', (tester) async {
+    games.stored['g1'] = game();
+    await pump(tester, EditGameScreen(game: game()));
+    await tapText(tester, 'Station 1');
+    Future<void> pick(int field, String choice) async {
+      final list = find.byType(DropdownButtonFormField<int>).at(field);
+      await tester.ensureVisible(list);
+      await tester.pumpAndSettle();
+      await tester.tap(list);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(choice).last);
+      await tester.pumpAndSettle();
+    }
+
+    final labels = SettingsProvider().dst;
+    final fields = find.byType(DropdownButtonFormField<int>);
+    final distance = [for (int i = 0; i < fields.evaluate().length; i++) i]
+        .firstWhere(
+          (i) =>
+              tester
+                  .widget<DropdownButtonFormField<int>>(fields.at(i))
+                  .initialValue ==
+              1,
+        );
+    expect(find.text('Min distance'), findsNothing);
+    await pick(distance, 'Random');
+    expect(find.text('Min distance'), findsOneWidget);
+    expect(
+      find.textContaining('Random ${labels[1]} to ${labels[4]}'),
+      findsOneWidget,
+    );
+    // A min past the max takes the max along.
+    await pick(distance + 1, labels[6]);
+    await pick(distance + 2, labels[8]);
+    await tapText(tester, 'Add station');
+    await tapText(tester, 'Save game');
+    final saved = games.stored['g1']!.config.stations;
+    expect((saved[0].distanceIndex, saved[0].maxDistanceIndex), (6, 8));
+    expect(saved[1].isRandom, isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('two games cannot have the same name', (tester) async {
     games.stored['g1'] = game();
     await pump(tester, page());
@@ -545,6 +587,9 @@ void main() {
     for (int i = 0; i < 12; i++)
       StationDef(key: 'S${i + 1}', distanceIndex: i, putts: 10),
   ];
+  final random = [
+    for (final s in many) s.copyWith(distanceIndex: 0, maxDistanceIndex: 11),
+  ];
   final Map<String, FormatConfig Function(FormatConfig)> variants = {
     'by makes': (c) => c.copyWith(
       stationOrder: StationOrder.byMakes,
@@ -576,6 +621,15 @@ void main() {
       stations: [many.last],
     ),
     'time': (c) => c.copyWith(roundEnd: RoundEnd.time),
+    'random, score': (c) => c.copyWith(stations: random),
+    'random, time': (c) =>
+        c.copyWith(roundEnd: RoundEnd.time, stations: random),
+    'random, by makes': (c) => c.copyWith(
+      stationOrder: StationOrder.byMakes,
+      stations: random.sublist(0, 6).map((s) => s.copyWith(putts: 5)).toList(),
+    ),
+    'random, gauntlet': (c) =>
+        c.copyWith(roundEnd: RoundEnd.gauntlet, stations: random),
     'gauntlet': (c) => c.copyWith(
       roundEnd: RoundEnd.gauntlet,
       gauntletRoute: GauntletRoute.thereAndBack,

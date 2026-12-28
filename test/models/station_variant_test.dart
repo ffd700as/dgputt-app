@@ -106,13 +106,15 @@ void main() {
         base.copyWith(stations: [b, a]),
         base.copyWith(stations: [a.copyWith(putts: 4), b]),
         base.copyWith(stations: [a.copyWith(distanceIndex: 2), b]),
+        base.copyWith(stations: [a.copyWith(maxDistanceIndex: 2), b]),
+        base.copyWith(stations: [a.copyWith(maxDistanceIndex: 3), b]),
         base.copyWith(stations: [a.copyWith(weight: 2), b]),
         base.copyWith(timeLimitSeconds: 60),
         base.copyWith(scoreTiesOnTime: true),
       ])
         StationVariant.idFor(c),
     };
-    expect(ids, hasLength(7));
+    expect(ids, hasLength(9));
     expect(
       StationVariant.idFor(time.copyWith(missPenaltySeconds: 10)),
       isNot(StationVariant.idFor(time)),

@@ -104,4 +104,23 @@ void main() {
       false,
     );
   });
+
+  test('a random distance is kept when saved, and has to be a range', () {
+    CustomGame between(int min, int max) => withStations(ladder, [
+      StationDef(
+        key: 'S1',
+        distanceIndex: min,
+        maxDistanceIndex: max,
+        putts: 5,
+      ),
+    ]);
+    final back = formatConfigFromFlatDoc(
+      formatConfigToFlatDoc(name: 'Mine', config: between(1, 4).config),
+    ).stations.single;
+    expect((back.distanceIndex, back.maxDistanceIndex), (1, 4));
+    expect(back.isRandom, true);
+    expect(between(4, 1).problem, isNotNull);
+    expect(between(1, FormatConfig.standardDistanceCount).problem, isNotNull);
+    expect(between(2, 2).simplified().config.stations.single.isRandom, false);
+  });
 }

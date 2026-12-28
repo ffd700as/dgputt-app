@@ -35,8 +35,13 @@ class ScoreBoard extends StatelessWidget {
 
   FormatConfig get _config => session.config;
 
-  String _distance(StationDef station) =>
-      distances[math.min(station.distanceIndex!, distances.length - 1)];
+  /// A random distance that isn't drawn yet shows what it can be.
+  String _distance(StationDef station) => station.isRandom
+      ? '${_label(station.distanceIndex!)} to '
+            '${_label(station.maxDistanceIndex!)}'
+      : _label(station.distanceIndex!);
+
+  String _label(int index) => distances[math.min(index, distances.length - 1)];
 
   @override
   Widget build(BuildContext context) {
@@ -237,7 +242,9 @@ class ScoreBoard extends StatelessWidget {
           for (final (i, s) in _config.stations.indexed)
             (
               number: i + 1,
-              distance: _distance(s),
+              distance: _distance(
+                i <= session.played ? session.stationAt(i) : s,
+              ),
               done: i < session.played,
               note: i < session.played
                   ? '${session.hits[i]} of ${s.putts} · '
@@ -309,7 +316,9 @@ class ScoreBoard extends StatelessWidget {
         for (int i = last; i >= 0; i--)
           (
             number: i + 1,
-            distance: _distance(stations[i]),
+            distance: _distance(
+              i == session.stationIndex ? session.station : stations[i],
+            ),
             done: done(i),
             note: note(stations[i]),
           ),
@@ -333,10 +342,20 @@ class ScoreBoard extends StatelessWidget {
     return StationScoresheet(
       distances: [
         for (int i = 0; i < _config.stations.length; i++)
-          _distance(_config.stationAtSequence(from + i)),
+          _stripDistance(from + i),
       ],
       hits: session.hits.sublist(from),
     );
+  }
+
+  /// The boxes are too narrow for a range, so a distance still to be drawn is
+  /// a question mark.
+  String _stripDistance(int sequence) {
+    if (sequence <= session.played) {
+      return _distance(session.stationAt(sequence));
+    }
+    final station = _config.stationAtSequence(sequence);
+    return station.isRandom ? '?' : _distance(station);
   }
 
   String _bestText(String unit) => best == null ? '' : 'Best $best $unit';

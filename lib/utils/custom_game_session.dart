@@ -11,11 +11,17 @@ import 'package:dgputt/services/league/stations/stations_stats_round.dart';
 /// station is next, what counts) comes from [FormatConfig], so a game plays
 /// the same here as in an event.
 class CustomGameSession {
-  CustomGameSession(this.config, {int Function()? now})
-    : _now = now ?? (() => DateTime.now().millisecondsSinceEpoch);
+  CustomGameSession(this.config, {int Function()? now, math.Random? random})
+    : _now = now ?? (() => DateTime.now().millisecondsSinceEpoch),
+      _random = random ?? math.Random();
 
   final FormatConfig config;
   final int Function() _now;
+  final math.Random _random;
+
+  /// Random distances drawn so far. Kept when a station is taken back, so
+  /// undoing isn't a way to get another distance.
+  final Map<({int sequence, int station}), int> _drawn = {};
 
   final List<int> _hits = [];
   final List<int> _putts = [];
@@ -59,10 +65,26 @@ class CustomGameSession {
   /// round is over.
   int get stationIndex => config.ownStationAt(_hits, _putts, _sequence);
 
-  /// The station to putt from now, with its distance for this lap.
-  StationDef get station => config.perPlayerStation
-      ? config.stations[stationIndex]
-      : config.stationAtSequence(_sequence);
+  /// The station to putt from now, with its distance for this time.
+  StationDef get station => stationAt(_sequence);
+
+  /// The station putted from at [sequence], one played or the current one. A
+  /// random distance is drawn anew every time a station is putted at.
+  StationDef stationAt(int sequence) {
+    final index = config.ownStationAt(_hits, _putts, sequence);
+    final station = config.perPlayerStation
+        ? config.stations[index]
+        : config.stationAtSequence(sequence);
+    if (!station.isRandom) return station;
+    final min = station.distanceIndex!;
+    return station.copyWith(
+      distanceIndex: _drawn.putIfAbsent((
+        sequence: sequence,
+        station: index,
+      ), () => min + _random.nextInt(station.maxDistanceIndex! - min + 1)),
+      maxDistanceIndex: null,
+    );
+  }
 
   int get _sequence => finished && played > 0 ? played - 1 : played;
 
@@ -260,5 +282,8 @@ class CustomGameSession {
     roundIndex: 0,
     progress: progress,
     timeMs: config.isTimeRound || config.isScoreTiesOnTime ? timeMs : null,
+    distances: config.stations.any((s) => s.isRandom)
+        ? [for (int i = 0; i < played; i++) stationAt(i).distanceIndex!]
+        : null,
   );
 }

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:dgputt/models/format_config.dart';
 import 'package:dgputt/screens/league/views/event/views/register_score/components/first_last_putts.dart';
 import 'package:dgputt/utils/custom_game_session.dart';
@@ -329,6 +331,83 @@ void main() {
       }
       expect(s.played, 10);
       expect(s.statsRound!.incomplete, isTrue);
+    });
+  });
+
+  group('random distances', () {
+    StationDef random(int i, int min, int max) =>
+        st(i).copyWith(distanceIndex: min, maxDistanceIndex: max);
+
+    test('are drawn from the whole range, both ends included', () {
+      final cfg = base.copyWith(stations: [random(1, 2, 5)]);
+      final drawn = {
+        for (int seed = 0; seed < 200; seed++)
+          CustomGameSession(cfg, random: Random(seed)).station.distanceIndex,
+      };
+      expect(drawn, {2, 3, 4, 5});
+    });
+
+    test('stay the same until the station is entered, also after undo', () {
+      final cfg = base.copyWith(
+        stations: [for (int i = 1; i <= 8; i++) random(i, 0, 11)],
+      );
+      final s = play(cfg);
+      final first = s.station.distanceIndex;
+      expect(s.station.distanceIndex, first);
+      s.enter(3);
+      final second = s.station.distanceIndex;
+      s.undo();
+      expect(s.station.distanceIndex, first);
+      s.enter(5);
+      expect(s.station.distanceIndex, second);
+    });
+
+    test('are drawn again every lap', () {
+      final s = play(
+        base.copyWith(
+          roundEnd: RoundEnd.targetScore,
+          targetScore: 999,
+          maxLaps: FormatConfig.unlimitedLaps,
+          stations: [random(1, 0, 11)],
+        ),
+      );
+      final drawn = <int?>{};
+      for (int i = 0; i < 30; i++) {
+        drawn.add(s.station.distanceIndex);
+        s.enter(1);
+      }
+      expect(drawn.length, greaterThan(1));
+    });
+
+    test('count in the statistics where they were putted', () {
+      final s = play(base.copyWith(stations: [random(1, 0, 11), st(2)]));
+      final drawn = s.station.distanceIndex!;
+      s
+        ..enter(3)
+        ..enter(4);
+      final stats = s.statsRound!;
+      final putts = List<int>.filled(FormatConfig.standardDistanceCount, 0);
+      putts[drawn] += 5;
+      putts[2] += 5;
+      expect(stats.puttsPerDst, putts);
+      expect(stats.details['distancePerSequence'], [drawn, 2]);
+    });
+
+    test('in a gauntlet follow the station', () {
+      final s = play(
+        base.copyWith(
+          roundEnd: RoundEnd.gauntlet,
+          gauntletRoute: GauntletRoute.oneWay,
+          stations: [random(1, 0, 3), random(2, 8, 11)],
+        ),
+      );
+      expect(s.station.distanceIndex, lessThanOrEqualTo(3));
+      s.enter(5);
+      expect(s.station.distanceIndex, greaterThanOrEqualTo(8));
+      s
+        ..undo()
+        ..enter(0);
+      expect(s.station.distanceIndex, lessThanOrEqualTo(3));
     });
   });
 }

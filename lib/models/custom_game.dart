@@ -109,6 +109,12 @@ class CustomGame {
       survivalPutting: puttingMatters(config)
           ? config.survivalPutting
           : SurvivalPutting.makeAll,
+      stations: [
+        for (final s in config.stations)
+          s.maxDistanceIndex == s.distanceIndex
+              ? s.copyWith(maxDistanceIndex: null)
+              : s,
+      ],
     ),
   );
 

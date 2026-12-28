@@ -110,6 +110,7 @@ class StationVariant {
 
   static String _station(FormatConfig cfg, StationDef s) {
     final StringBuffer out = StringBuffer('${s.putts}@${s.distanceIndex}');
+    if (s.isRandom) out.write('to${s.maxDistanceIndex}');
     // One point per hit, whatever the station says.
     if (cfg.onePointPerHit) return out.toString();
     if (s.weight != 1) out.write(',w${s.weight}');

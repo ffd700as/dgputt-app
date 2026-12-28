@@ -38,6 +38,7 @@ Map<String, dynamic> formatConfigToFlatDoc({
             if (m['key'] != null) 'key': m['key'],
             if (m['putts'] != null) 'putts': m['putts'],
             if (m['distanceIndex'] != null) 'distanceIndex': m['distanceIndex'],
+            'maxDistanceIndex': ?m['maxDistanceIndex'],
             if (m['customDistance'] != null)
               'customDistance': m['customDistance'],
             // Persist human label under 'label' (model uses labelOverride)
@@ -64,6 +65,7 @@ FormatConfig formatConfigFromFlatDoc(Map<String, dynamic> data) {
           'key': m['key'],
           'putts': m['putts'],
           'distanceIndex': m['distanceIndex'],
+          'maxDistanceIndex': m['maxDistanceIndex'],
           'customDistance': m['customDistance'],
           // Accept legacy 'label' or 'labelOverride', map into labelOverride
           'labelOverride': (m['label'] ?? m['labelOverride']),
@@ -238,11 +240,14 @@ class FormatConfigService {
         .toList();
   }
 
-  /// Load templates owned by a specific user.
+  /// Load templates owned by a specific user. The player's own practice games
+  /// are among them, except those with random distances: an event has no draw
+  /// everyone could share.
   Future<List<FormatTemplate>> loadUserTemplates(String uid) async {
     final flatSnap = await _userFlatCol(uid).get();
     return flatSnap.docs
         .map((d) => FormatTemplate.fromDoc(d, isUser: true))
+        .where((t) => !t.config.stations.any((s) => s.isRandom))
         .toList();
   }
 

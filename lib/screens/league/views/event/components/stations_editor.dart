@@ -481,6 +481,7 @@ class _StationsEditorState extends State<StationsEditor> {
                     _roundEnd = r;
                     _syncLosePuttsStation();
                     _syncByMakesStations();
+                    _syncRandomDistances();
                   });
                   _emit();
                 },
@@ -1457,8 +1458,22 @@ class _StationsEditorState extends State<StationsEditor> {
           _distanceMode = StationDistanceMode.standard;
         }
       }
+      _syncRandomDistances();
     });
     _emit();
+  }
+
+  /// Whether a station can have its distance drawn at random.
+  bool get _canBeRandom => widget.personalGame && !_increasingOn;
+
+  bool get _increasingOn =>
+      _roundEnd == RoundEnd.survival && _survivalIncreasing;
+
+  /// Increasing distance steps up from a set one, so a random one becomes its
+  /// shortest.
+  void _syncRandomDistances() {
+    if (!_increasingOn) return;
+    _stations = [for (final s in _stations) s.copyWith(maxDistanceIndex: null)];
   }
 
   Widget _buildDistanceModeSection(bool locked) {
@@ -1543,14 +1558,16 @@ class _StationsEditorState extends State<StationsEditor> {
 
   /// A new station after [last], scored the same way since neighbours usually
   /// are. A personal game also copies the rest, one distance further out,
-  /// since most games step through the distances.
+  /// since most games step through the distances. Random ones stay the same.
   StationDef _stationAfter(StationDef last) => widget.personalGame
-      ? last.copyWith(
-          distanceIndex: math.min(
-            (last.distanceIndex ?? -1) + 1,
-            FormatConfig.standardDistanceCount - 1,
-          ),
-        )
+      ? last.isRandom
+            ? last
+            : last.copyWith(
+                distanceIndex: math.min(
+                  (last.distanceIndex ?? -1) + 1,
+                  FormatConfig.standardDistanceCount - 1,
+                ),
+              )
       : StationDef.blank.copyWith(points: last.points);
 
   /// Whether a personal game's stations are added and removed one by one,
@@ -1684,6 +1701,7 @@ class _StationsEditorState extends State<StationsEditor> {
         customDistanceUnit: _distanceUnit,
         locked: locked,
         personalGame: widget.personalGame,
+        canBeRandom: _canBeRandom,
         onRemove: _canChooseStations && _stations.length > 1
             ? () => _removeStation(index)
             : null,
@@ -1730,6 +1748,7 @@ class _StationTile extends StatefulWidget {
     required this.locked,
     required this.onChanged,
     this.personalGame = false,
+    this.canBeRandom = false,
     this.onRemove,
   });
 
@@ -1739,6 +1758,9 @@ class _StationTile extends StatefulWidget {
 
   /// See [StationsEditor.personalGame].
   final bool personalGame;
+
+  /// Whether the distance can be drawn at random.
+  final bool canBeRandom;
 
   /// Removes the station, or null when it can't be removed.
   final VoidCallback? onRemove;
@@ -2208,16 +2230,29 @@ class _StationTileState extends State<_StationTile> {
 
   /// "10 m · 3 putts", or just "3 putts" when the station has no distance.
   String _summaryLine(StationDef s) {
-    final String? distance = FormatConfig(
-      id: '',
-      name: '',
-      version: 1,
-      stations: const <StationDef>[],
-      distanceUnit: widget.customDistanceUnit,
-      distanceMode: widget.distanceMode,
-    ).stationDistanceText(s, widget.standardDistances);
+    final String? distance = s.isRandom
+        ? _randomText(s)
+        : FormatConfig(
+            id: '',
+            name: '',
+            version: 1,
+            stations: const <StationDef>[],
+            distanceUnit: widget.customDistanceUnit,
+            distanceMode: widget.distanceMode,
+          ).stationDistanceText(s, widget.standardDistances);
     final String putts = '${s.putts} ${s.putts == 1 ? 'putt' : 'putts'}';
     return distance == null ? putts : '$distance · $putts';
+  }
+
+  /// 'Random 5m to 8m'.
+  String _randomText(StationDef s) {
+    String label(int i) =>
+        widget.standardDistances[math.min(
+          i,
+          widget.standardDistances.length - 1,
+        )];
+    return 'Random ${label(s.distanceIndex!)} to '
+        '${label(s.maxDistanceIndex!)}';
   }
 
   Widget _buildDistanceSection(bool locked, StationDef s) {
@@ -2227,10 +2262,108 @@ class _StationTileState extends State<_StationTile> {
     return _buildCustomDistanceField(locked);
   }
 
+  /// Choice in the distance list that draws it at random.
+  static const int _randomChoice = -2;
+
+  /// How many distances further out a new random range goes.
+  static const int _randomSpan = 3;
+
+  void _pickDistance(int choice) {
+    if (choice != _randomChoice) {
+      _emit(
+        _currentStation.copyWith(
+          distanceIndex: choice,
+          maxDistanceIndex: null,
+          customDistance: null,
+        ),
+      );
+      return;
+    }
+    if (_currentStation.isRandom) return;
+    // Starts around the distance the station had.
+    final int last = widget.standardDistances.length - 1;
+    final int from = math.max(0, _currentStation.distanceIndex ?? 0);
+    final int max = math.min(from + _randomSpan, last);
+    _setRange(math.min(from, math.max(0, max - _randomSpan)), max);
+  }
+
+  void _setRange(int min, int max) => _emit(
+    _currentStation.copyWith(
+      distanceIndex: min,
+      maxDistanceIndex: max,
+      customDistance: null,
+    ),
+  );
+
+  /// Shortest and longest distance to draw from. Picking one past the other
+  /// moves both, so the range is always valid.
+  Widget _buildRandomRange(bool locked, StationDef s) {
+    final int min = s.distanceIndex!;
+    final int max = s.maxDistanceIndex!;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const VerticalGap.small(),
+        Row(
+          children: [
+            Expanded(
+              child: _rangePicker(
+                'Min distance',
+                min,
+                locked ? null : (v) => _setRange(v, math.max(v, max)),
+              ),
+            ),
+            const HorizontalGap.small(),
+            Expanded(
+              child: _rangePicker(
+                'Max distance',
+                max,
+                locked ? null : (v) => _setRange(math.min(min, v), v),
+              ),
+            ),
+          ],
+        ),
+        const VerticalGap.tiny(),
+        AppText.bodySmall(
+          'A new distance is picked every time you putt here.',
+          color: context.appColors.textMuted,
+        ),
+      ],
+    );
+  }
+
+  Widget _rangePicker(String title, int value, ValueChanged<int>? onPick) =>
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AppText.bodySmall(title, fontWeight: FontWeight.bold),
+          const VerticalGap.tiny(),
+          DropdownButtonFormField<int>(
+            key: ValueKey('${title}_${widget.index}_$value'),
+            initialValue: value,
+            isExpanded: true,
+            decoration: const InputDecoration(border: OutlineInputBorder()),
+            items: [
+              for (final (i, label) in widget.standardDistances.indexed)
+                DropdownMenuItem(value: i, child: AppText.body(label)),
+            ],
+            onChanged: onPick == null
+                ? null
+                : (v) {
+                    if (v != null) onPick(v);
+                  },
+          ),
+        ],
+      );
+
   Widget _buildStandardDistancePicker(bool locked, StationDef s) {
     final List<String> labels = widget.standardDistances;
     final int di = s.distanceIndex ?? -1;
-    final int value = (di >= 0 && di < labels.length) ? di : -1;
+    final int value = s.isRandom
+        ? _randomChoice
+        : (di >= 0 && di < labels.length)
+        ? di
+        : -1;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -2248,16 +2381,15 @@ class _StationTileState extends State<_StationTile> {
               DropdownMenuItem(value: -1, child: AppText.body('Not set')),
             for (int i = 0; i < labels.length; i++)
               DropdownMenuItem(value: i, child: AppText.body(labels[i])),
+            if (widget.canBeRandom || s.isRandom)
+              DropdownMenuItem(
+                value: _randomChoice,
+                child: AppText.body('Random'),
+              ),
           ],
-          onChanged: locked
-              ? null
-              : (v) => _emit(
-                  _currentStation.copyWith(
-                    distanceIndex: v ?? -1,
-                    customDistance: null,
-                  ),
-                ),
+          onChanged: locked ? null : (v) => _pickDistance(v ?? -1),
         ),
+        if (s.isRandom) _buildRandomRange(locked, s),
       ],
     );
   }
