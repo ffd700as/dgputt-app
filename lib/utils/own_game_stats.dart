@@ -1,4 +1,3 @@
-import 'package:dgputt/models/format_config.dart';
 import 'package:dgputt/models/hit_putt_data.dart';
 import 'package:dgputt/models/station_variant.dart';
 import 'package:dgputt/services/data/personal_best_service.dart';
@@ -109,11 +108,6 @@ class OwnGameStats {
 
   /// What the results count: 'score', 'stations', 'time' or 'putts'.
   String get unit => _label(0).label;
-
-  /// [unit] of games decided the way [end] says.
-  static String unitOf(RoundEnd end) =>
-      stationsRoundLabel({'game': StationVariant.gameFor(end), 'score': 0})!
-          .label;
 
   String get bestText => best == null ? '-' : _label(best!).value;
 

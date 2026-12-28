@@ -49,9 +49,16 @@ class ScoreBoard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        _puttFrom(),
-        const VerticalGap.small(),
-        OwnGameCards(session: session, stats: stats),
+        OwnGameCards(
+          stats: stats,
+          child: Column(
+            children: [
+              _puttFrom(),
+              const VerticalGap.medium(),
+              _number(context),
+            ],
+          ),
+        ),
         const VerticalGap.medium(),
         ...switch (_config.roundEnd) {
           RoundEnd.allStations when _config.isByMakes => _byMakes(context),
@@ -69,30 +76,61 @@ class ScoreBoard extends StatelessWidget {
   Widget _puttFrom() {
     final putts = session.puttsNow;
     final word = putts == 1 ? 'putt' : 'putts';
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        AppText.body(
-          _config.isSurvival ? 'Make $putts from ' : '$putts $word from ',
-        ),
-        AppText.body(_distance(session.station), fontWeight: FontWeight.bold),
-      ],
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AppText.body(
+            _config.isSurvival ? 'Make $putts from ' : '$putts $word from ',
+          ),
+          AppText.body(_distance(session.station), fontWeight: FontWeight.bold),
+        ],
+      ),
     );
   }
+
+  /// The number the game is about.
+  Widget _number(BuildContext context) => switch (_config.roundEnd) {
+    RoundEnd.allStations when _config.isByMakes => _Number(
+      '${session.points}',
+      'points',
+    ),
+    RoundEnd.allStations when _config.isTimeLimit => _Number(
+      LeagueEventProvider.formatTime(_config.timeLimitMs - session.clockMs),
+      session.timeIsUp ? "Time's up. Enter this station." : 'left',
+      color: session.timeIsUp ? context.appColors.error : null,
+    ),
+    RoundEnd.allStations => _Number(
+      '${session.points}',
+      'points of ${_config.maxPoints}',
+    ),
+    RoundEnd.targetScore => _Number(
+      '${math.max(0, _config.targetScore - session.points)}',
+      'points to go',
+    ),
+    RoundEnd.survival => _Number(
+      '${session.played}',
+      '${session.played == 1 ? 'station' : 'stations'} played',
+    ),
+    RoundEnd.time => _Number(
+      LeagueEventProvider.formatTime(session.resultMs),
+      session.penaltySeconds == 0
+          ? 'total time'
+          : 'with ${session.penaltySeconds} s for ${session.missed} '
+                '${session.missed == 1 ? 'miss' : 'misses'}',
+    ),
+    RoundEnd.gauntlet => _Number('${session.taken}', 'putts used'),
+  };
 
   List<Widget> _score(BuildContext context) => [
     if (_config.isScoreTiesOnTime) ...[
       _clock(context),
       const VerticalGap.medium(),
     ],
-    _Line(
-      'Station ${session.played + 1} of ${_config.stations.length}',
-      '${_puttsLeft()} putts left',
-    ),
+    _Hint('${_puttsLeft()} putts left'),
     const VerticalGap.medium(),
     _strip(),
-    const VerticalGap.medium(),
-    _Hint('Max ${_config.maxPoints} points.'),
   ];
 
   int _puttsLeft() =>
@@ -110,10 +148,8 @@ class ScoreBoard extends StatelessWidget {
   ];
 
   List<Widget> _timeLimit(BuildContext context) => [
-    _Number(
-      LeagueEventProvider.formatTime(_config.timeLimitMs - session.clockMs),
-      session.timeIsUp ? "Time's up. Enter this station." : 'left',
-      color: session.timeIsUp ? context.appColors.error : null,
+    AppText.heading2(
+      '${session.points} ${session.points == 1 ? 'point' : 'points'}',
     ),
     const VerticalGap.medium(),
     _lapLine(),
@@ -125,8 +161,6 @@ class ScoreBoard extends StatelessWidget {
     final target = _config.targetScore;
     final points = session.points;
     return [
-      _Number('${math.max(0, target - points)}', 'points to go'),
-      const VerticalGap.medium(),
       ClipRRect(
         borderRadius: BorderRadius.circular(context.appDimensions.radiusCard),
         child: LinearProgressIndicator(
@@ -141,7 +175,7 @@ class ScoreBoard extends StatelessWidget {
       const VerticalGap.tiny(),
       _Line('$points points', 'Target $target'),
       const VerticalGap.medium(),
-      _lapLine(),
+      _lapLine('${session.played} played'),
       const VerticalGap.medium(),
       _strip(),
       if (_config.isExactTarget) ...[
@@ -213,16 +247,7 @@ class ScoreBoard extends StatelessWidget {
   }
 
   List<Widget> _time(BuildContext context) {
-    final misses = session.missed;
-    final penalty = session.penaltySeconds;
     return [
-      if (penalty > 0) ...[
-        _Hint(
-          'The time includes $penalty s for $misses '
-          '${misses == 1 ? 'miss' : 'misses'}.',
-        ),
-        const VerticalGap.medium(),
-      ],
       StationList(
         current: session.played,
         rows: [
@@ -305,14 +330,12 @@ class ScoreBoard extends StatelessWidget {
     );
   }
 
-  /// Which lap and station it is, when the stations repeat.
-  Widget _lapLine() {
-    final stations = _config.stations.length;
-    final station = 'station ${session.played - session.lapStart + 1}';
+  /// Which lap it is, when the stations repeat.
+  Widget _lapLine([String end = '']) {
     final laps = _config.hasLapLimit && !_config.isTimeLimit
         ? ' of ${_config.maxLaps}'
         : '';
-    return _Line('Lap ${session.lap}$laps, $station of $stations', '');
+    return _Line('Lap ${session.lap}$laps', end);
   }
 
   /// Hits at the stations of this lap; misses where those are entered.
@@ -349,14 +372,17 @@ class _Number extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(
     children: [
-      Text(
-        value,
-        style: context.appText.heading1.copyWith(
-          fontSize: 48,
-          height: 1.1,
-          color: color,
-          // Keeps a running clock from moving sideways.
-          fontFeatures: const [FontFeature.tabularFigures()],
+      FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          value,
+          style: context.appText.heading1.copyWith(
+            fontSize: 48,
+            height: 1.1,
+            color: color,
+            // Keeps a running clock from moving sideways.
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
         ),
       ),
       AppText.bodySmall(

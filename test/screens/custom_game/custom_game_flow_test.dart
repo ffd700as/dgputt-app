@@ -18,7 +18,6 @@ import 'package:dgputt/theme/theme.dart';
 import 'package:firebase_core/firebase_core.dart';
 // ignore: depend_on_referenced_packages
 import 'package:dgputt/components/games/game_data_cards.dart';
-import 'package:dgputt/providers/league_event_provider.dart';
 import 'package:firebase_core_platform_interface/test.dart';
 import 'package:flutter/services.dart'
     show FontLoader, SystemChannels, rootBundle;
@@ -143,7 +142,7 @@ void main() {
     ),
   );
 
-  /// Number and caption of the avg (0), result (1) or PB (2) card.
+  /// Number and caption of the avg (0) or PB (1) card.
   (String, String) card(WidgetTester tester, int index) {
     final widget = tester.widget<GameDataCard>(
       find.byType(GameDataCard).at(index),
@@ -380,12 +379,11 @@ void main() {
 
   testWidgets('plays every station and adds up the points', (tester) async {
     await pump(tester, PlayGameScreen(game: game(weight: 2)));
-    expect(find.text('Station 1 of 2'), findsOneWidget);
+    expect(find.textContaining('Station'), findsNothing);
     expect(tester.widget<AppBar>(find.byType(AppBar)).backgroundColor!.a, 1);
     await tester.tap(find.widgetWithText(ScoreButton, '3'));
     await tester.pumpAndSettle();
-    expect(find.text('Max 15 points.'), findsOneWidget);
-    expect(card(tester, 1), ('3', 'score'));
+    expect(find.text('points of 15'), findsOneWidget);
     expect(find.text('5 putts left'), findsOneWidget);
     await tester.tap(find.byIcon(Icons.backspace));
     await tester.pumpAndSettle();
@@ -455,13 +453,13 @@ void main() {
     return g.copyWith(config: change(g.config));
   }
 
-  group('avg, result and PB cards count what decides the game', () {
+  group('avg and PB cards count what decides the game', () {
     Future<void> check(
       WidgetTester tester,
       FormatConfig Function(FormatConfig) rules, {
       required List<int> scores,
       required (String, String) avg,
-      required (String, String) now,
+      required String now,
       required (String, String) pb,
       bool totals = true,
     }) async {
@@ -486,8 +484,8 @@ void main() {
         await score(tester, '3');
       }
       expect(card(tester, 0), avg);
-      expect(card(tester, 1), now);
-      expect(card(tester, 2), pb);
+      expect(find.text(now), findsOneWidget);
+      expect(card(tester, 1), pb);
       expect(tester.takeException(), isNull);
     }
 
@@ -498,7 +496,7 @@ void main() {
         (c) => c,
         scores: [2, 5],
         avg: ('3.5', 'avg'),
-        now: ('3', 'score'),
+        now: 'points of 6',
         pb: ('5', 'pb'),
         totals: false,
       ),
@@ -511,7 +509,7 @@ void main() {
         (c) => c.copyWith(roundEnd: RoundEnd.targetScore, targetScore: 20),
         scores: [9, 7],
         avg: ('8.0', 'avg'),
-        now: ('1', 'stations'),
+        now: 'points to go',
         pb: ('7', 'pb'),
       ),
     );
@@ -526,7 +524,7 @@ void main() {
         ),
         scores: [9, 7],
         avg: ('8.0', 'avg'),
-        now: ('1', 'stations'),
+        now: 'station played',
         pb: ('9', 'pb'),
       ),
     );
@@ -538,7 +536,7 @@ void main() {
         (c) => c.copyWith(roundEnd: RoundEnd.gauntlet),
         scores: [12, 9],
         avg: ('10.5', 'avg'),
-        now: ('3', 'putts'),
+        now: 'putts used',
         pb: ('9', 'pb'),
       ),
     );
@@ -550,7 +548,7 @@ void main() {
         (c) => c.copyWith(roundEnd: RoundEnd.time),
         scores: [75, 90],
         avg: ('1:23', 'avg'),
-        now: (LeagueEventProvider.formatTime(0), 'time'),
+        now: 'total time',
         pb: ('1:15', 'pb'),
       ),
     );
@@ -562,7 +560,7 @@ void main() {
         (c) => c,
         scores: [],
         avg: ('-', 'avg'),
-        now: ('3', 'score'),
+        now: 'points of 6',
         pb: ('-', 'pb'),
       ),
     );
