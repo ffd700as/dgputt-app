@@ -11,7 +11,6 @@ import 'package:dgputt/screens/putt/components/add_tile.dart';
 import 'package:dgputt/screens/putt/components/all_games_sheet.dart';
 import 'package:dgputt/screens/putt/components/practice_game_actions.dart';
 import 'package:dgputt/screens/putt/components/shortcut_card.dart';
-import 'package:dgputt/screens/putt/edit_practice_screen.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -64,12 +63,6 @@ class _PracticeHomeViewState extends State<PracticeHomeView> {
     context.read<PracticeHomeProvider>().load(uid);
   }
 
-  void _edit() => Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) => EditPracticeScreen(fullAccess: widget.fullAccess),
-    ),
-  );
-
   @override
   Widget build(BuildContext context) {
     final fullAccess = widget.fullAccess;
@@ -115,14 +108,7 @@ class _PracticeHomeViewState extends State<PracticeHomeView> {
               ),
             ),
           ),
-        box(
-          Row(
-            children: [
-              Expanded(child: AppText.heading2('My games')),
-              AppButton.text(label: 'Edit', icon: Icons.edit, onPressed: _edit),
-            ],
-          ),
-        ),
+        box(AppText.heading2('My games')),
         if (own.failed)
           box(
             Column(

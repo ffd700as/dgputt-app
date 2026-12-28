@@ -7,6 +7,7 @@ import 'package:dgputt/providers/custom_games_provider.dart';
 import 'package:dgputt/providers/home_screen_provider.dart';
 import 'package:dgputt/providers/practice_home_provider.dart';
 import 'package:dgputt/screens/putt/components/practice_home_view.dart';
+import 'package:dgputt/screens/putt/components/practice_menu.dart';
 import 'package:dgputt/screens/putt/components/shortcut_card.dart';
 import 'package:dgputt/services/custom_game/custom_game_service.dart';
 import 'package:dgputt/theme/theme.dart';
@@ -79,6 +80,11 @@ void main() {
         child: MaterialApp(
           theme: buildAppTheme(Brightness.light, tester.view),
           home: Scaffold(
+            appBar: AppBar(
+              actions: [
+                PracticeMenuButton(showAdmin: false, fullAccess: fullAccess),
+              ],
+            ),
             body: PracticeHomeView(
               fullAccess: fullAccess,
               onShortcut: opened.add,
@@ -87,6 +93,13 @@ void main() {
         ),
       ),
     );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> openEdit(WidgetTester tester) async {
+    await tester.tap(find.byIcon(Icons.menu));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Edit practice'));
     await tester.pumpAndSettle();
   }
 
@@ -158,8 +171,7 @@ void main() {
 
   testWidgets('games can be removed and added again', (tester) async {
     await pump(tester, home: chosen(['jyly', 'own:gone', 'twenty']));
-    await tester.tap(find.text('Edit'));
-    await tester.pumpAndSettle();
+    await openEdit(tester);
     await tester.tap(find.byTooltip('Remove JYLY'));
     await tester.pumpAndSettle();
     // A game that can't be found now may only not be loaded.
@@ -179,8 +191,7 @@ void main() {
 
   testWidgets('games can be dragged into another order', (tester) async {
     await pump(tester, home: chosen(['jyly', 'twenty', 'fifty', 'streak']));
-    await tester.tap(find.text('Edit'));
-    await tester.pumpAndSettle();
+    await openEdit(tester);
     final drag = await tester.startGesture(
       tester.getCenter(find.text('streak')),
     );
@@ -244,8 +255,7 @@ void main() {
 
   testWidgets('no more than four shortcuts', (tester) async {
     await pump(tester, home: chosen(['jyly']));
-    await tester.tap(find.text('Edit'));
-    await tester.pumpAndSettle();
+    await openEdit(tester);
     await tester.tap(find.text('add shortcut'));
     await tester.pumpAndSettle();
     for (final s in HomeShortcut.values) {
@@ -262,8 +272,7 @@ void main() {
       width: 320,
       home: chosen(['jyly', 'own:g1'], HomeShortcut.values.take(4).toList()),
     );
-    await tester.tap(find.text('Edit'));
-    await tester.pumpAndSettle();
+    await openEdit(tester);
     expect(tester.takeException(), isNull);
   });
 }

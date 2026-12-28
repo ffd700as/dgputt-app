@@ -15,6 +15,7 @@ import 'package:dgputt/screens/custom_game/edit_game_screen.dart';
 import 'package:dgputt/screens/custom_game/play_game_screen.dart';
 import 'package:dgputt/screens/putt/components/add_tile.dart';
 import 'package:dgputt/screens/putt/components/practice_home_view.dart';
+import 'package:dgputt/screens/putt/components/practice_menu.dart';
 import 'package:dgputt/services/custom_game/custom_game_service.dart';
 import 'package:dgputt/theme/theme.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -115,6 +116,9 @@ void main() {
   }
 
   Widget page({bool locked = false}) => Scaffold(
+    appBar: AppBar(
+      actions: [PracticeMenuButton(showAdmin: false, fullAccess: !locked)],
+    ),
     body: PracticeHomeView(fullAccess: !locked, onShortcut: (_) {}),
   );
 
@@ -198,7 +202,9 @@ void main() {
   testWidgets('a game is deleted from Edit practice', (tester) async {
     games.stored['g1'] = game();
     await pump(tester, page());
-    await tapText(tester, 'Edit');
+    await tester.tap(find.byIcon(Icons.menu));
+    await tester.pumpAndSettle();
+    await tapText(tester, 'Edit practice');
     await tester.ensureVisible(find.byTooltip('Edit Garage ladder'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Edit Garage ladder'));
