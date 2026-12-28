@@ -1,5 +1,4 @@
-import 'dart:math';
-
+import 'package:dgputt/models/format_config.dart';
 import 'package:dgputt/models/hit_putt_data.dart';
 import 'package:dgputt/models/station_variant.dart';
 import 'package:dgputt/services/data/personal_best_service.dart';
@@ -18,6 +17,7 @@ class OwnGameStats {
     required this.unfinished,
     required this.average,
     required this.best,
+    required this.bestPercent,
     required this.hitsPerDst,
     required this.puttsPerDst,
   });
@@ -34,6 +34,9 @@ class OwnGameStats {
   final double? average;
   final int? best;
 
+  /// Putts made in the best round, in percent.
+  final double? bestPercent;
+
   final List<int> hitsPerDst;
   final List<int> puttsPerDst;
 
@@ -46,6 +49,9 @@ class OwnGameStats {
   }) {
     int count = 0;
     final List<int> scores = [];
+    final lowest = PersonalBestService.lowerIsBetter(gameKey);
+    int? best;
+    double? bestPercent;
     final List<int> hits = [];
     final List<int> putts = [];
     for (final round in rounds) {
@@ -59,9 +65,14 @@ class OwnGameStats {
       final incomplete =
           tags is List && tags.contains(StationsStatsRound.incompleteTag);
       final score = round['score'];
-      if (!incomplete && score is num) scores.add(score.toInt());
+      if (incomplete || score is! num) continue;
+      final value = score.toInt();
+      scores.add(value);
+      if (best == null || (lowest ? value < best : value > best)) {
+        best = value;
+        bestPercent = _percent(round['hits'], round['putts']);
+      }
     }
-    final lowest = PersonalBestService.lowerIsBetter(gameKey);
     return OwnGameStats._(
       gameKey: gameKey,
       rounds: count,
@@ -69,11 +80,21 @@ class OwnGameStats {
       average: scores.isEmpty
           ? null
           : scores.reduce((a, b) => a + b) / scores.length,
-      best: scores.isEmpty ? null : scores.reduce(lowest ? min : max),
+      best: best,
+      bestPercent: bestPercent,
       hitsPerDst: hits,
       puttsPerDst: putts,
     );
   }
+
+  static double? _percent(Object? hits, Object? putts) =>
+      hits is num && putts is num && putts > 0 ? hits / putts * 100 : null;
+
+  /// Putts made in all the rounds together, in percent.
+  double? get averagePercent =>
+      _percent(hitsPerDst.fold<int>(0, _sum), puttsPerDst.fold<int>(0, _sum));
+
+  static int _sum(int a, int b) => a + b;
 
   static void _add(List<int> sums, Object? perDst) {
     if (perDst is! List) return;
@@ -88,6 +109,11 @@ class OwnGameStats {
 
   /// What the results count: 'score', 'stations', 'time' or 'putts'.
   String get unit => _label(0).label;
+
+  /// [unit] of games decided the way [end] says.
+  static String unitOf(RoundEnd end) =>
+      stationsRoundLabel({'game': StationVariant.gameFor(end), 'score': 0})!
+          .label;
 
   String get bestText => best == null ? '-' : _label(best!).value;
 

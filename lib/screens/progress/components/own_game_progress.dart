@@ -6,14 +6,9 @@ import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/models/custom_game.dart';
 import 'package:dgputt/models/hit_putt_data.dart';
 import 'package:dgputt/models/station_variant.dart';
-import 'package:dgputt/services/data/db_service.dart';
+import 'package:dgputt/services/custom_game/own_game_rounds.dart';
 import 'package:dgputt/utils/own_game_stats.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
-
-typedef LoadGameRounds = Future<List<Map<Object?, Object?>>> Function(
-  String gameKey,
-);
 
 /// Progress for one of the player's own games, as it is set up now.
 ///
@@ -54,19 +49,7 @@ class _OwnGameProgressState extends State<OwnGameProgress> {
   String get _gameKey => StationVariant.gameKeyFor(widget.game.config);
 
   Future<List<Map<Object?, Object?>>> _load() =>
-      (widget.loadRounds ?? _fromDatabase)(_gameKey);
-
-  static Future<List<Map<Object?, Object?>>> _fromDatabase(
-    String gameKey,
-  ) async {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
-    if (uid == null) return const [];
-    final rounds = await DbService().fetchUserRoundsOfGame(uid, gameKey);
-    return [
-      for (final r in rounds.children)
-        if (r.value case final Map m) m,
-    ];
-  }
+      (widget.loadRounds ?? loadOwnGameRounds)(_gameKey);
 
   @override
   void didUpdateWidget(OwnGameProgress old) {

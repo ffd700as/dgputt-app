@@ -17,6 +17,8 @@ void main() {
   }) => {
     'game': game,
     'score': score,
+    'hits': score,
+    'putts': 5,
     'hitsPerDst': [0, score],
     'puttsPerDst': [0, 5],
     'dateTime': DateTime(2026, month, 5).toIso8601String(),
@@ -28,6 +30,8 @@ void main() {
     expect(stats.rounds, 2);
     expect(stats.averageText, '3.5');
     expect(stats.bestText, '5');
+    expect(stats.averagePercent, 70);
+    expect(stats.bestPercent, 100);
     final distances = stats.perDistance(['4m', '5m', '6m']);
     expect(distances[1].putts, 10);
     expect(distances[1].hitPercentage, 70);

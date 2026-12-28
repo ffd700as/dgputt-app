@@ -63,6 +63,10 @@ class GameDataCards extends StatelessWidget {
 class GameDataCard extends StatelessWidget {
   final int? flex;
   final String? data;
+
+  /// Shown as it is, instead of counting up to [data]: a time, a decimal, or
+  /// '-' for nothing yet.
+  final String? text;
   final String? subtitle;
   final double? percent;
   final Color? color;
@@ -72,6 +76,7 @@ class GameDataCard extends StatelessWidget {
     super.key,
     this.flex,
     this.data,
+    this.text,
     this.subtitle,
     this.color,
     this.percent,
@@ -94,13 +99,16 @@ class GameDataCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             mainAxisSize: MainAxisSize.min,
             children: [
-              TweenAnimationBuilder(
-                tween: Tween<double>(begin: 0, end: double.parse(data!)),
-                duration: Duration(milliseconds: animationDuration),
-                builder: (BuildContext context, double value, Widget? child) {
-                  return AppText.heading2(value.toInt().toString());
-                },
-              ),
+              if (text case final text?)
+                FittedBox(fit: BoxFit.scaleDown, child: AppText.heading2(text))
+              else
+                TweenAnimationBuilder(
+                  tween: Tween<double>(begin: 0, end: double.parse(data!)),
+                  duration: Duration(milliseconds: animationDuration),
+                  builder: (BuildContext context, double value, Widget? child) {
+                    return AppText.heading2(value.toInt().toString());
+                  },
+                ),
               AppText.bodySmall(subtitle!.toUpperCase()),
               AppText.bodySmall(
                 percent == 100.0

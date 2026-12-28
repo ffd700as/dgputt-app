@@ -17,6 +17,8 @@ import 'package:dgputt/services/custom_game/custom_game_service.dart';
 import 'package:dgputt/theme/theme.dart';
 import 'package:firebase_core/firebase_core.dart';
 // ignore: depend_on_referenced_packages
+import 'package:dgputt/components/games/game_data_cards.dart';
+import 'package:dgputt/providers/league_event_provider.dart';
 import 'package:firebase_core_platform_interface/test.dart';
 import 'package:flutter/services.dart'
     show FontLoader, SystemChannels, rootBundle;
@@ -140,6 +142,14 @@ void main() {
       ],
     ),
   );
+
+  /// Number and caption of the avg (0), result (1) or PB (2) card.
+  (String, String) card(WidgetTester tester, int index) {
+    final widget = tester.widget<GameDataCard>(
+      find.byType(GameDataCard).at(index),
+    );
+    return (widget.text ?? widget.data!, widget.subtitle!);
+  }
 
   Future<void> ownGameMenu(WidgetTester tester, String action) async {
     await tester.tap(
@@ -374,7 +384,8 @@ void main() {
     expect(tester.widget<AppBar>(find.byType(AppBar)).backgroundColor!.a, 1);
     await tester.tap(find.widgetWithText(ScoreButton, '3'));
     await tester.pumpAndSettle();
-    expect(find.text('points of 15'), findsOneWidget);
+    expect(find.text('Max 15 points.'), findsOneWidget);
+    expect(card(tester, 1), ('3', 'score'));
     expect(find.text('5 putts left'), findsOneWidget);
     await tester.tap(find.byIcon(Icons.backspace));
     await tester.pumpAndSettle();
@@ -443,6 +454,119 @@ void main() {
     final g = game(putts: 3);
     return g.copyWith(config: change(g.config));
   }
+
+  group('avg, result and PB cards count what decides the game', () {
+    Future<void> check(
+      WidgetTester tester,
+      FormatConfig Function(FormatConfig) rules, {
+      required List<int> scores,
+      required (String, String) avg,
+      required (String, String) now,
+      required (String, String) pb,
+      bool totals = true,
+    }) async {
+      await pump(
+        tester,
+        PlayGameScreen(
+          game: withRules(rules).copyWith(countInTotals: totals),
+          loadRounds: (key) async => [
+            for (final s in scores)
+              {
+                'game': key,
+                'score': s,
+                'hits': 3,
+                'putts': 6,
+                'hitsPerDst': [3],
+                'puttsPerDst': [6],
+              },
+          ],
+        ),
+      );
+      if (find.byType(ScoreButton).evaluate().isNotEmpty) {
+        await score(tester, '3');
+      }
+      expect(card(tester, 0), avg);
+      expect(card(tester, 1), now);
+      expect(card(tester, 2), pb);
+      expect(tester.takeException(), isNull);
+    }
+
+    testWidgets(
+      'score: points, most is best',
+      (tester) => check(
+        tester,
+        (c) => c,
+        scores: [2, 5],
+        avg: ('3.5', 'avg'),
+        now: ('3', 'score'),
+        pb: ('5', 'pb'),
+        totals: false,
+      ),
+    );
+
+    testWidgets(
+      'target: stations, fewest is best',
+      (tester) => check(
+        tester,
+        (c) => c.copyWith(roundEnd: RoundEnd.targetScore, targetScore: 20),
+        scores: [9, 7],
+        avg: ('8.0', 'avg'),
+        now: ('1', 'stations'),
+        pb: ('7', 'pb'),
+      ),
+    );
+
+    testWidgets(
+      'survival: stations, most is best',
+      (tester) => check(
+        tester,
+        (c) => c.copyWith(
+          roundEnd: RoundEnd.survival,
+          survivalPutting: SurvivalPutting.fixedPutts,
+        ),
+        scores: [9, 7],
+        avg: ('8.0', 'avg'),
+        now: ('1', 'stations'),
+        pb: ('9', 'pb'),
+      ),
+    );
+
+    testWidgets(
+      'gauntlet: putts, fewest is best',
+      (tester) => check(
+        tester,
+        (c) => c.copyWith(roundEnd: RoundEnd.gauntlet),
+        scores: [12, 9],
+        avg: ('10.5', 'avg'),
+        now: ('3', 'putts'),
+        pb: ('9', 'pb'),
+      ),
+    );
+
+    testWidgets(
+      'time: lowest is best',
+      (tester) => check(
+        tester,
+        (c) => c.copyWith(roundEnd: RoundEnd.time),
+        scores: [75, 90],
+        avg: ('1:23', 'avg'),
+        now: (LeagueEventProvider.formatTime(0), 'time'),
+        pb: ('1:15', 'pb'),
+      ),
+    );
+
+    testWidgets(
+      'nothing to show before the first round',
+      (tester) => check(
+        tester,
+        (c) => c,
+        scores: [],
+        avg: ('-', 'avg'),
+        now: ('3', 'score'),
+        pb: ('-', 'pb'),
+      ),
+    );
+  });
 
   testWidgets('target score counts down to the target', (tester) async {
     await pump(

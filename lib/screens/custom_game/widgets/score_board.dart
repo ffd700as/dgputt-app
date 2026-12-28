@@ -6,9 +6,11 @@ import 'package:dgputt/design_system/horizontal_gap.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
 import 'package:dgputt/models/format_config.dart';
 import 'package:dgputt/providers/league_event_provider.dart';
+import 'package:dgputt/screens/custom_game/widgets/own_game_cards.dart';
 import 'package:dgputt/screens/custom_game/widgets/station_list.dart';
 import 'package:dgputt/screens/custom_game/widgets/station_scoresheet.dart';
 import 'package:dgputt/utils/custom_game_session.dart';
+import 'package:dgputt/utils/own_game_stats.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// What the player sees while playing: the number the game is about, and the
@@ -19,7 +21,7 @@ class ScoreBoard extends StatelessWidget {
     required this.session,
     required this.color,
     required this.distances,
-    required this.best,
+    required this.stats,
   });
 
   final CustomGameSession session;
@@ -30,8 +32,8 @@ class ScoreBoard extends StatelessWidget {
   /// Standard distance labels in the player's own unit.
   final List<String> distances;
 
-  /// The player's best result in this game, or null before the first.
-  final int? best;
+  /// The player's earlier rounds of this game, or null until loaded.
+  final OwnGameStats? stats;
 
   FormatConfig get _config => session.config;
 
@@ -48,6 +50,8 @@ class ScoreBoard extends StatelessWidget {
     return Column(
       children: [
         _puttFrom(),
+        const VerticalGap.small(),
+        OwnGameCards(session: session, stats: stats),
         const VerticalGap.medium(),
         ...switch (_config.roundEnd) {
           RoundEnd.allStations when _config.isByMakes => _byMakes(context),
@@ -77,30 +81,25 @@ class ScoreBoard extends StatelessWidget {
   }
 
   List<Widget> _score(BuildContext context) => [
-    _Number('${session.points}', 'points of ${_config.maxPoints}'),
     if (_config.isScoreTiesOnTime) ...[
-      const VerticalGap.small(),
       _clock(context),
+      const VerticalGap.medium(),
     ],
-    const VerticalGap.medium(),
     _Line(
       'Station ${session.played + 1} of ${_config.stations.length}',
       '${_puttsLeft()} putts left',
     ),
     const VerticalGap.medium(),
     _strip(),
+    const VerticalGap.medium(),
+    _Hint('Max ${_config.maxPoints} points.'),
   ];
 
   int _puttsLeft() =>
       _config.stations.skip(session.played).fold(0, (sum, s) => sum + s.putts);
 
   List<Widget> _byMakes(BuildContext context) => [
-    _Number('${session.points}', 'points'),
-    const VerticalGap.medium(),
-    _Line(
-      'Attempt ${session.played + 1} of ${_config.byMakesAttempts}',
-      _bestText('points'),
-    ),
+    _Line('Attempt ${session.played + 1} of ${_config.byMakesAttempts}', ''),
     const VerticalGap.small(),
     _ladder(
       done: (_) => false,
@@ -116,12 +115,8 @@ class ScoreBoard extends StatelessWidget {
       session.timeIsUp ? "Time's up. Enter this station." : 'left',
       color: session.timeIsUp ? context.appColors.error : null,
     ),
-    const VerticalGap.small(),
-    AppText.heading2(
-      '${session.points} ${session.points == 1 ? 'point' : 'points'}',
-    ),
     const VerticalGap.medium(),
-    _lapLine(_bestText('points')),
+    _lapLine(),
     const VerticalGap.medium(),
     _strip(),
   ];
@@ -146,7 +141,7 @@ class ScoreBoard extends StatelessWidget {
       const VerticalGap.tiny(),
       _Line('$points points', 'Target $target'),
       const VerticalGap.medium(),
-      _lapLine('${session.played} played${_bestSuffix()}'),
+      _lapLine(),
       const VerticalGap.medium(),
       _strip(),
       if (_config.isExactTarget) ...[
@@ -159,13 +154,8 @@ class ScoreBoard extends StatelessWidget {
   List<Widget> _survival(BuildContext context) => [
     _lives(context),
     const VerticalGap.medium(),
-    _Number(
-      '${session.played}',
-      '${session.played == 1 ? 'station' : 'stations'} played${_bestSuffix()}',
-    ),
-    const VerticalGap.medium(),
     if (_config.stations.length > 1) ...[
-      _lapLine(''),
+      _lapLine(),
       const VerticalGap.medium(),
       _strip(),
       const VerticalGap.medium(),
@@ -226,16 +216,13 @@ class ScoreBoard extends StatelessWidget {
     final misses = session.missed;
     final penalty = session.penaltySeconds;
     return [
-      _Number(
-        LeagueEventProvider.formatTime(session.resultMs),
-        penalty == 0
-            ? _config.isContinuousTime
-                  ? 'total time'
-                  : 'total time, all stations'
-            : 'with $penalty s for $misses '
-                  '${misses == 1 ? 'miss' : 'misses'}',
-      ),
-      const VerticalGap.medium(),
+      if (penalty > 0) ...[
+        _Hint(
+          'The time includes $penalty s for $misses '
+          '${misses == 1 ? 'miss' : 'misses'}.',
+        ),
+        const VerticalGap.medium(),
+      ],
       StationList(
         current: session.played,
         rows: [
@@ -275,14 +262,6 @@ class ScoreBoard extends StatelessWidget {
       GauntletMiss.backToStart => 'Miss them all and start over.',
     };
     return [
-      Row(
-        children: [
-          Expanded(child: _Number('${session.taken}', 'putts used')),
-          if (best case final best?)
-            Expanded(child: _Number('$best', 'your best')),
-        ],
-      ),
-      const VerticalGap.medium(),
       _Line(
         _config.gauntletThereAndBack
             ? state.goingUp
@@ -327,13 +306,13 @@ class ScoreBoard extends StatelessWidget {
   }
 
   /// Which lap and station it is, when the stations repeat.
-  Widget _lapLine(String end) {
+  Widget _lapLine() {
     final stations = _config.stations.length;
     final station = 'station ${session.played - session.lapStart + 1}';
     final laps = _config.hasLapLimit && !_config.isTimeLimit
         ? ' of ${_config.maxLaps}'
         : '';
-    return _Line('Lap ${session.lap}$laps, $station of $stations', end);
+    return _Line('Lap ${session.lap}$laps, $station of $stations', '');
   }
 
   /// Hits at the stations of this lap; misses where those are entered.
@@ -357,9 +336,6 @@ class ScoreBoard extends StatelessWidget {
     final station = _config.stationAtSequence(sequence);
     return station.isRandom ? '?' : _distance(station);
   }
-
-  String _bestText(String unit) => best == null ? '' : 'Best $best $unit';
-  String _bestSuffix() => best == null ? '' : ' · best $best';
 }
 
 /// The number the game is about, with what it counts.

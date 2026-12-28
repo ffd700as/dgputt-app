@@ -22,6 +22,7 @@ import 'package:dgputt/screens/custom_game/widgets/game_result.dart';
 import 'package:dgputt/screens/custom_game/widgets/score_board.dart';
 import 'package:dgputt/screens/custom_game/widgets/score_entry.dart';
 import 'package:dgputt/screens/putt/games/game_session_mixin.dart';
+import 'package:dgputt/services/custom_game/own_game_rounds.dart';
 import 'package:dgputt/services/data/finish_round.dart';
 import 'package:dgputt/services/data/round_summary_service.dart';
 import 'package:dgputt/services/data/session_highlight_service.dart';
@@ -29,6 +30,7 @@ import 'package:dgputt/services/league/stations/stations_stats_round.dart';
 import 'package:dgputt/services/sound_effects_service.dart';
 import 'package:dgputt/utils/custom_game_round.dart';
 import 'package:dgputt/utils/custom_game_session.dart';
+import 'package:dgputt/utils/own_game_stats.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:material_ui/material_ui.dart';
@@ -36,9 +38,15 @@ import 'package:provider/provider.dart';
 
 /// Plays a game the player made, whichever way it is played.
 class PlayGameScreen extends StatefulWidget {
-  const PlayGameScreen({super.key, required this.game});
+  const PlayGameScreen({
+    super.key,
+    required this.game,
+    this.loadRounds = loadOwnGameRounds,
+  });
 
   final CustomGame game;
+
+  final LoadGameRounds loadRounds;
 
   @override
   State<PlayGameScreen> createState() => _PlayGameScreenState();
@@ -50,6 +58,9 @@ class _PlayGameScreenState extends State<PlayGameScreen>
   late CustomGameSession _session = CustomGameSession(_game.config);
   List<String> _tags = [];
   bool _saving = false;
+
+  /// The player's earlier rounds of this setup, or null until loaded.
+  OwnGameStats? _stats;
 
   /// Repaints a running clock.
   Timer? _ticker;
@@ -81,6 +92,22 @@ class _PlayGameScreenState extends State<PlayGameScreen>
     _ticker?.cancel();
     _justStopped?.cancel();
     super.dispose();
+  }
+
+  @override
+  Future<void> loadSessionStats() =>
+      Future.wait([super.loadSessionStats(), _loadOwnStats()]);
+
+  /// From the rounds themselves, so games kept out of the totals have an
+  /// average and a best too.
+  Future<void> _loadOwnStats() async {
+    final key = _statsKey;
+    try {
+      final stats = OwnGameStats.of(key, await widget.loadRounds(key));
+      if (mounted && key == _statsKey) setState(() => _stats = stats);
+    } catch (error) {
+      debugPrint('Earlier rounds not loaded: $error');
+    }
   }
 
   void _newSession() {
@@ -141,6 +168,7 @@ class _PlayGameScreenState extends State<PlayGameScreen>
     } else {
       setState(() {
         _game = game;
+        _stats = null;
         _newSession();
       });
       // The rules may have changed, and with them which rounds compare.
@@ -180,14 +208,6 @@ class _PlayGameScreenState extends State<PlayGameScreen>
 
   @override
   void restartRound() => setState(_newSession);
-
-  /// The player's best result, or null before the first.
-  int? get _best {
-    final perGame = sessionStats?['statsPerGame'];
-    final game = perGame is Map ? perGame[_statsKey] : null;
-    final best = game is Map ? game['pb'] : null;
-    return best is num && best > 0 ? best.toInt() : null;
-  }
 
   /// A round without a result, such as a target not reached, is never a best.
   String _highlight(GameResult result) => _session.statsRound!.incomplete
@@ -287,7 +307,7 @@ class _PlayGameScreenState extends State<PlayGameScreen>
             session: _session,
             color: _game.color.of(context),
             distances: distances,
-            best: _best,
+            stats: _stats,
           ),
         ),
       ),
