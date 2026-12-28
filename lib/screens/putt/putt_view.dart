@@ -17,6 +17,7 @@ import 'package:dgputt/screens/profile/views/settings.dart';
 import 'package:dgputt/screens/measure/measure_screen.dart';
 import 'package:dgputt/screens/putt/components/about_dgputt.dart';
 import 'package:dgputt/screens/putt/components/admin_entrance.dart';
+import 'package:dgputt/screens/putt_check/putt_check_screen.dart';
 import 'package:dgputt/services/measure_ar_support.dart';
 import 'package:dgputt/providers/watch_connectivity_provider.dart';
 import 'package:dgputt/utils/check_connection.dart';
@@ -237,7 +238,7 @@ class _ProfileButton extends StatelessWidget {
   }
 }
 
-enum _MenuAction { settings, about, admin }
+enum _MenuAction { settings, about, puttCheck, admin }
 
 class _MenuButton extends StatelessWidget {
   final bool showAdmin;
@@ -257,6 +258,13 @@ class _MenuButton extends StatelessWidget {
       ),
     ];
     if (showAdmin) {
+      // Only for us until TechDisc has agreed to commercial use of its API.
+      entries.add(
+        const PopupMenuItem(
+          value: _MenuAction.puttCheck,
+          child: _MenuRow(icon: Icons.sensors, label: 'Putt check'),
+        ),
+      );
       entries.add(
         const PopupMenuItem(
           value: _MenuAction.admin,
@@ -278,6 +286,12 @@ class _MenuButton extends StatelessWidget {
             break;
           case _MenuAction.about:
             AboutDgputt.show(context);
+            break;
+          case _MenuAction.puttCheck:
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const PuttCheckScreen()),
+            );
             break;
           case _MenuAction.admin:
             Navigator.push(

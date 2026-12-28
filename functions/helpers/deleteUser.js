@@ -73,6 +73,14 @@ async function deleteUser(data, context) {
     throw new functions.https.HttpsError("internal", error.message);
   }
 
+  // 5b) Delete saved TechDisc putt checks
+  try {
+    await admin.database().ref(`/_puttChecks/${uid}`).remove();
+  } catch (error) {
+    console.error(`Error deleting /_puttChecks data: ${error}`);
+    throw new functions.https.HttpsError("internal", error.message);
+  }
+
   // 6) Send confirmation email via Nodemailer
   const smtpServer = "smtp.proisp.no";
   const smtpUser = process.env.SMTP_ACCOUNT1_USER;

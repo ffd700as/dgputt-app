@@ -101,6 +101,19 @@ describe("RTDB _appConfig", () => {
   });
 });
 
+describe("RTDB _puttChecks", () => {
+  it("a user can save and read their own putt checks", async () => {
+    await assertSucceeds(db("alice").ref("_puttChecks/alice/P1").set({ distanceIndex: 3, date: 1 }));
+    await assertSucceeds(db("alice").ref("_puttChecks/alice").get());
+  });
+  it("nobody else can read or write them", async () => {
+    await assertFails(db("bob").ref("_puttChecks/alice").get());
+    await assertFails(db("bob").ref("_puttChecks/alice/P1").set({ distanceIndex: 3, date: 1 }));
+    await assertFails(env.unauthenticatedContext().database().ref("_puttChecks/alice").get());
+    await assertFails(db("alice").ref("_puttChecks").get());
+  });
+});
+
 describe("RTDB _users", () => {
   it("a user can update their own profile", async () => {
     await assertSucceeds(db("alice").ref("_users/alice/displayName").set("Alice B"));
