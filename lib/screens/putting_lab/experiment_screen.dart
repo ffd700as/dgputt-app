@@ -282,15 +282,7 @@ class _ExperimentScreenState extends State<ExperimentScreen>
                 buttons: _buttons(e, result, unopened),
                 children: [
                   _headline(e, result, unopened),
-                  if (_notSaved) ...[
-                    const VerticalGap.medium(),
-                    AppText.body(
-                      'The session is not saved yet. Check your connection.',
-                      color: context.appColors.error,
-                      textAlign: TextAlign.center,
-                    ),
-                    AppButton.text(label: 'Save again', onPressed: _save),
-                  ],
+                  if (_notSaved) ..._saveAgain(),
                   if (result.totalPutts > 0) ...[
                     const VerticalGap.medium(),
                     if (unopened)
@@ -313,6 +305,16 @@ class _ExperimentScreenState extends State<ExperimentScreen>
       ),
     );
   }
+
+  List<Widget> _saveAgain() => [
+    const VerticalGap.medium(),
+    AppText.body(
+      'The session is not saved yet. Check your connection.',
+      color: context.appColors.error,
+      textAlign: TextAlign.center,
+    ),
+    AppButton.text(label: 'Save again', onPressed: _save),
+  ];
 
   List<Widget> _buttons(LabExperiment e, LabResult result, bool unopened) {
     if (e.finished || result.verdict != LabVerdict.open) {
@@ -573,6 +575,7 @@ class _ExperimentScreenState extends State<ExperimentScreen>
               '${result.totalPutts} putts, '
               '${labCount(e.current.length, 'session')}. What is your guess?',
         ),
+        if (_notSaved) ..._saveAgain(),
         const VerticalGap.medium(),
         GridView.extent(
           maxCrossAxisExtent: 260,

@@ -627,6 +627,24 @@ void main() {
     expect((database.read('_dgputt2/me')! as Map).length, 1);
   });
 
+  testWidgets('a hidden answer says so when it is not saved', (tester) async {
+    store('e1', a: 5, b: 1, sets: 9, sealed: true);
+    await open(tester);
+    await tap(tester, 'Luna or Aviar');
+    await tap(tester, 'Keep putting');
+    database.failing = true;
+    // Ends the block, with an answer.
+    await tap(tester, '1');
+    await tap(tester, '5');
+    await tap(tester, 'See result');
+    expect(find.text('The answer is in'), findsOneWidget);
+    expect(find.textContaining('not saved yet'), findsOneWidget);
+    database.failing = false;
+    await tap(tester, 'Save again');
+    expect(find.textContaining('not saved yet'), findsNothing);
+    expect((database.read('_puttLab/me/sessions/e1')! as Map).length, 2);
+  });
+
   testWidgets('a session the app was closed in is counted later, once', (
     tester,
   ) async {
