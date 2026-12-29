@@ -27,11 +27,7 @@ class PutterStatsScreen extends StatelessWidget {
     } catch (e) {
       debugPrint('Putter not changed: $e');
       if (!context.mounted) return;
-      showErrorSnackbar(
-        'Nothing was changed',
-        'Check your connection and try again.',
-        context,
-      );
+      showErrorSnackbar('Nothing was changed', 'Please try again.', context);
     }
   }
 

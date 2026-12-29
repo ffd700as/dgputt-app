@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dgputt/models/battle_entry.dart';
 import 'package:dgputt/models/battle_record.dart';
 import 'package:dgputt/models/experiment.dart';
@@ -44,6 +46,11 @@ class PuttingLabProvider extends ChangeNotifier {
   /// Counts the changes made here, so that a load can tell when what it has
   /// read is out of date.
   int _changes = 0;
+
+  /// Changes made here that still wait for a connection. They are lost if the
+  /// app is closed before that.
+  int _waiting = 0;
+  bool get isWaiting => _waiting > 0;
 
   bool loading = false;
   bool failed = false;
@@ -255,30 +262,82 @@ class PuttingLabProvider extends ChangeNotifier {
     }
   }
 
-  /// Adds a putter, or brings back the one they already have.
+  /// Adds a putter, or brings back the one they already have: a player has one
+  /// of each mold in a plastic.
   Future<String> addPutter(String moldId, String plasticId) async {
-    final String id = await _service!
-        .own(_putters, moldId: moldId, plasticId: plasticId)
-        .timeout(timeout);
-    await _reloadPutters();
+    for (final Putter p in _putters) {
+      if (p.moldId.toLowerCase() != moldId.toLowerCase() ||
+          p.plasticId.toLowerCase() != plasticId.toLowerCase()) {
+        continue;
+      }
+      if (p.retired) await bringBack(p.id);
+      return p.id;
+    }
+    final PuttingLabService service = _service!;
+    final String id = service.newPutterKey();
+    await _write(service.addPutter(id, moldId: moldId, plasticId: plasticId));
+    _putters = [
+      for (final Putter p in _putters)
+        if (p.id != id) p,
+      Putter.fromJson(id, {
+        'mold': moldId,
+        'plastic': plasticId,
+        'createdAt': DateTime.now().millisecondsSinceEpoch,
+      }, _catalog),
+    ];
+    _changed();
     return id;
   }
 
-  Future<void> retire(String id) => _changePutter(_service!.retire(id));
+  Future<void> retire(String id) => _changePutter(
+    id,
+    _service!.retire(id),
+    (Putter p) => p.copyWith(retired: true),
+  );
 
-  Future<void> bringBack(String id) => _changePutter(_service!.bringBack(id));
+  Future<void> bringBack(String id) => _changePutter(
+    id,
+    _service!.bringBack(id),
+    (Putter p) => p.copyWith(retired: false),
+  );
 
-  Future<void> setNickname(String id, String nickname) =>
-      _changePutter(_service!.setNickname(id, nickname.trim()));
-
-  Future<void> _changePutter(Future<void> change) async {
-    await change.timeout(timeout);
-    await _reloadPutters();
+  Future<void> setNickname(String id, String nickname) {
+    final String name = nickname.trim();
+    return _changePutter(
+      id,
+      _service!.setNickname(id, name),
+      (Putter p) => p.withNickname(name.isEmpty ? null : name),
+    );
   }
 
-  Future<void> _reloadPutters() async {
-    _putters = await _service!.fetchPutters(_catalog).timeout(timeout);
+  Future<void> _changePutter(
+    String id,
+    Future<void> write,
+    Putter Function(Putter) change,
+  ) async {
+    await _write(write);
+    _putters = [for (final Putter p in _putters) p.id == id ? change(p) : p];
     _changed();
+  }
+
+  /// Waits until [write] is saved. Without a connection it stays in line and
+  /// goes through later, so after a while it counts as done here, and the
+  /// player sees that it [isWaiting]. Throws when it was turned down.
+  Future<void> _write(Future<void> write) async {
+    try {
+      await write.timeout(timeout);
+    } on TimeoutException {
+      _waiting++;
+      _notify();
+      unawaited(
+        write
+            .catchError((Object e) => debugPrint('Turned down later: $e'))
+            .whenComplete(() {
+              _waiting--;
+              _notify();
+            }),
+      );
+    }
   }
 
   PuttingLabService get service => _service!;
@@ -287,7 +346,7 @@ class PuttingLabProvider extends ChangeNotifier {
 
   /// Saves the setup of a new or changed experiment.
   Future<void> saveExperiment(LabExperiment experiment) async {
-    await _service!.saveExperiment(experiment).timeout(timeout);
+    await _write(_service!.saveExperiment(experiment));
     // Its sessions may have been saved or counted in the meantime.
     _put(
       experiment.copyWith(sessions: this.experiment(experiment.id)?.sessions),
@@ -295,7 +354,7 @@ class PuttingLabProvider extends ChangeNotifier {
   }
 
   Future<void> deleteExperiment(String id) async {
-    await _service!.deleteExperiment(id).timeout(timeout);
+    await _write(_service!.deleteExperiment(id));
     _experiments = [
       for (final LabExperiment e in _experiments)
         if (e.id != id) e,

@@ -105,11 +105,7 @@ class _ExperimentScreenState extends State<ExperimentScreen>
     } catch (e) {
       debugPrint('Experiment not changed: $e');
       if (mounted) {
-        showErrorSnackbar(
-          'Nothing was changed',
-          'Check your connection and try again.',
-          context,
-        );
+        showErrorSnackbar('Nothing was changed', 'Please try again.', context);
       }
       return false;
     }

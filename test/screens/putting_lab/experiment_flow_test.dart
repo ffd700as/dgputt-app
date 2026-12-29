@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -588,6 +589,27 @@ void main() {
     await tap(tester, 'Delete');
     expect(database.read('_puttLab'), isNull);
     expect(find.text('What makes you hit more?'), findsOneWidget);
+  });
+
+  testWidgets('without a connection a delete is done, and says it waits', (
+    tester,
+  ) async {
+    store('e1');
+    await open(tester);
+    await tap(tester, 'Luna or Aviar');
+    await tester.tap(find.byType(PopupMenuButton<VoidCallback>));
+    await tester.pumpAndSettle();
+    await tap(tester, 'Delete experiment');
+    final Completer<void> offline = database.offline = Completer<void>();
+    await tap(tester, 'Delete');
+    await tester.pump(const Duration(seconds: 11));
+    await tester.pumpAndSettle();
+    expect(find.text('What makes you hit more?'), findsOneWidget);
+    expect(find.textContaining('Not everything is saved yet'), findsOneWidget);
+    offline.complete();
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Not everything is saved yet'), findsNothing);
+    expect(database.read('_puttLab'), isNull);
   });
 
   testWidgets('a session that is not saved can be saved again', (tester) async {

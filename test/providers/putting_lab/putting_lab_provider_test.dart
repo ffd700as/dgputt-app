@@ -88,4 +88,49 @@ void main() {
     await lab.load();
     expect(lab.experiments.map((LabExperiment e) => e.id), contains('e2'));
   });
+
+  test('a putter the player has is not added twice', () async {
+    final String id = await lab.addPutter('My mold', 'Soft');
+    await lab.setNickname(id, ' Old faithful ');
+    await lab.retire(id);
+    Future<void> check({required bool retired, required String name}) async {
+      expect(lab.allPutters.single.retired, retired);
+      expect(lab.allPutters.single.name, name);
+      // The same as what is saved.
+      await lab.load();
+      expect(lab.allPutters.single.retired, retired);
+      expect(lab.allPutters.single.name, name);
+    }
+
+    await check(retired: true, name: 'Old faithful');
+    expect(await lab.addPutter('my mold', 'soft'), id);
+    await lab.setNickname(id, '');
+    await check(retired: false, name: 'My mold Soft');
+  });
+
+  test('without a connection a change is made here, and saved later', () async {
+    final Completer<void> offline = database.offline = Completer<void>();
+    final String id = await lab.addPutter('luna', 'z');
+    expect(await lab.addPutter('luna', 'z'), id);
+    await lab.saveExperiment(experiment('e1'));
+    expect(lab.putters.single.name, 'Luna Big Z');
+    expect(lab.experiment('e1'), isNotNull);
+    expect(lab.isWaiting, isTrue);
+    expect(database.read('_putters'), isNull);
+
+    offline.complete();
+    await pumpEventQueue();
+    expect(lab.isWaiting, isFalse);
+    expect((database.read('_putters/me')! as Map).keys, [id]);
+    expect(database.read('_puttLab/me/experiments/e1'), isNotNull);
+  });
+
+  test('a change that is turned down is not made', () async {
+    database.failing = true;
+    await expectLater(lab.saveExperiment(experiment('e1')), throwsStateError);
+    await expectLater(lab.addPutter('luna', 'z'), throwsStateError);
+    expect(lab.experiments, isEmpty);
+    expect(lab.putters, isEmpty);
+    expect(lab.isWaiting, isFalse);
+  });
 }

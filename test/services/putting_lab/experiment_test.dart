@@ -1,6 +1,5 @@
 import 'package:dgputt/models/battle_record.dart';
 import 'package:dgputt/models/experiment.dart';
-import 'package:dgputt/models/putter.dart';
 import 'package:dgputt/services/putting_lab/best_chance.dart';
 import 'package:dgputt/services/putting_lab/experiment_result.dart';
 import 'package:dgputt/services/putting_lab/putting_lab_service.dart';
@@ -375,26 +374,6 @@ void main() {
       };
       await service.countSession('e1', played);
       expect(database.read('_puttLab/me/sessions/e1/s1/counted'), isTrue);
-    });
-
-    test('a putter the player has is not added twice', () async {
-      const PutterCatalog none = PutterCatalog(molds: {}, plastics: {});
-      final String id = await service.own(
-        const [],
-        moldId: 'My mold',
-        plasticId: 'Soft',
-      );
-      await service.setNickname(id, 'Old faithful');
-      await service.retire(id);
-      List<Putter> mine = await service.fetchPutters(none);
-      expect(mine.single.retired, isTrue);
-      expect(mine.single.name, 'Old faithful');
-      expect(mine.single.fullName, 'My mold Soft');
-      expect(await service.own(mine, moldId: 'my mold', plasticId: 'soft'), id);
-      await service.setNickname(id, '');
-      mine = await service.fetchPutters(none);
-      expect(mine.single.retired, isFalse);
-      expect(mine.single.name, 'My mold Soft');
     });
   });
 

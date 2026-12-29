@@ -73,7 +73,9 @@ void main() {
   });
 
   test('adding a putter stores mold and plastic for this player', () async {
-    final String id = await service.addPutter(
+    final String id = service.newPutterKey();
+    await service.addPutter(
+      id,
       moldId: 'discraft-luna',
       plasticId: 'discraft-jawbreaker',
     );

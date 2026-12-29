@@ -3,7 +3,9 @@ import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/horizontal_gap.dart';
 import 'package:dgputt/design_system/vertical_gap.dart';
+import 'package:dgputt/providers/putting_lab/putting_lab_provider.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 /// `78%`.
 String labPercent(double rate) => '${(100 * rate).round()}%';
@@ -289,7 +291,8 @@ class LabPulldown<T> extends StatelessWidget {
   }
 }
 
-/// A page with its buttons always in reach at the bottom.
+/// A page with its buttons always in reach at the bottom. Says so on top when
+/// something still waits to be saved.
 class LabPage extends StatelessWidget {
   const LabPage({super.key, required this.children, this.buttons = const []});
 
@@ -299,9 +302,25 @@ class LabPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final EdgeInsets page = context.appDimensions.paddingPage;
+    final bool waiting = context.select(
+      (PuttingLabProvider lab) => lab.isWaiting,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (waiting)
+          Padding(
+            padding: page.copyWith(
+              top: context.appSpacing.verticalSm,
+              bottom: context.appSpacing.verticalSm,
+            ),
+            child: AppText.bodySmall(
+              'Not everything is saved yet. Keep the app open until you are '
+              'online again.',
+              color: context.appColors.error,
+              textAlign: TextAlign.center,
+            ),
+          ),
         Expanded(
           child: SingleChildScrollView(
             padding: page,

@@ -113,6 +113,25 @@ class Putter implements BattleEntry {
     );
   }
 
+  Putter copyWith({bool? retired}) =>
+      _with(retired: retired ?? this.retired, nickname: nickname);
+
+  /// Null for none.
+  Putter withNickname(String? nickname) =>
+      _with(retired: retired, nickname: nickname);
+
+  Putter _with({required bool retired, required String? nickname}) => Putter(
+    id: id,
+    moldId: moldId,
+    plasticId: plasticId,
+    mold: mold,
+    plastic: plastic,
+    maker: maker,
+    nickname: nickname,
+    createdAt: createdAt,
+    retired: retired,
+  );
+
   @override
   final String id;
   final String moldId;

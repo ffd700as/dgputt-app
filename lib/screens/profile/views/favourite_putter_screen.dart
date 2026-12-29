@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dgputt/components/error_snackbar.dart';
 import 'package:dgputt/design_system/app_button.dart';
 import 'package:dgputt/design_system/app_text.dart';
@@ -48,6 +50,14 @@ class _FavouritePutterScreenState extends State<FavouritePutterScreen> {
         putter == null
             ? null
             : FavouritePutter(id: putter.id, name: putter.fullName),
+      );
+    } on TimeoutException {
+      // It stays in line and goes through later.
+      if (!mounted) return;
+      showErrorSnackbar(
+        'Not saved yet',
+        'Keep the app open until you are online again.',
+        context,
       );
     } catch (e) {
       debugPrint('Favourite putter not saved: $e');

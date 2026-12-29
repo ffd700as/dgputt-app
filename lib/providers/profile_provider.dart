@@ -156,15 +156,26 @@ class ProfileProvider extends ChangeNotifier {
     }
   }
 
-  /// Null shows no putter on the profile. Throws when it could not be saved.
+  /// Null shows no putter on the profile. Throws when it could not be saved,
+  /// and a [TimeoutException] when it is changed here but still waits for a
+  /// connection.
   Future<void> saveFavouritePutter(FavouritePutter? putter) async {
-    await dbUsersRef
-        .child(FirebaseAuth.instance.currentUser!.uid)
-        .child('favouritePutter')
-        .set(putter?.toJson())
-        .timeout(const Duration(seconds: 10));
-    favouritePutter = putter;
-    notifyListeners();
+    void change() {
+      favouritePutter = putter;
+      notifyListeners();
+    }
+
+    try {
+      await dbUsersRef
+          .child(FirebaseAuth.instance.currentUser!.uid)
+          .child('favouritePutter')
+          .set(putter?.toJson())
+          .timeout(const Duration(seconds: 10));
+      change();
+    } on TimeoutException {
+      change();
+      rethrow;
+    }
   }
 
   dynamic resetData() {

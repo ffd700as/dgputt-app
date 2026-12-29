@@ -45,19 +45,18 @@ class PuttingLabService {
     ]..sort((Putter a, Putter b) => a.createdAt.compareTo(b.createdAt));
   }
 
-  /// Saves a new putter and returns its id.
-  Future<String> addPutter({
+  /// An id for a new putter.
+  String newPutterKey() => _putters.push().key!;
+
+  Future<void> addPutter(
+    String id, {
     required String moldId,
     required String plasticId,
-  }) async {
-    final DatabaseReference ref = _putters.push();
-    await ref.set({
-      'mold': moldId,
-      'plastic': plasticId,
-      'createdAt': ServerValue.timestamp,
-    });
-    return ref.key!;
-  }
+  }) => _putters.child(id).set({
+    'mold': moldId,
+    'plastic': plasticId,
+    'createdAt': ServerValue.timestamp,
+  });
 
   /// Brings a retired putter back, with everything it has done.
   Future<void> bringBack(String putterId) =>
@@ -236,25 +235,6 @@ class PuttingLabService {
       if (saved == null) rethrow;
       await _session(experimentId, id).child('counted').set(true);
     }
-  }
-
-  /// The id of the player's [moldId] in [plasticId]. They have one of each, so
-  /// one that is already among [owned] is used again, and brought back when it
-  /// was retired.
-  Future<String> own(
-    List<Putter> owned, {
-    required String moldId,
-    required String plasticId,
-  }) async {
-    for (final Putter p in owned) {
-      if (p.moldId.toLowerCase() != moldId.toLowerCase() ||
-          p.plasticId.toLowerCase() != plasticId.toLowerCase()) {
-        continue;
-      }
-      if (p.retired) await bringBack(p.id);
-      return p.id;
-    }
-    return addPutter(moldId: moldId, plasticId: plasticId);
   }
 
   /// No longer offered, but its results are kept.
