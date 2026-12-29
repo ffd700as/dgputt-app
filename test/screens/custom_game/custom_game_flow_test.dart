@@ -679,26 +679,46 @@ void main() {
       await tapText(tester, 'Save game');
       final saved = games.stored.values.single.config;
       expect(OwnGameWay.of(saved), way);
-      expect(saved.hasLapLimit, way != OwnGameWay.survival);
+      expect(saved.hasLapLimit, !way.hasMaxLaps);
       await tapText(tester, 'mine');
       expect(find.byType(PlayGameScreen), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }
 
-  testWidgets('leaving Survival brings the lap limit back', (tester) async {
+  testWidgets('Target and Survival start without a lap limit', (tester) async {
     await pump(tester, EditGameScreen(game: game()));
-    await chooseWay(tester, OwnGameWay.survival);
-    expect(find.text('No limit'), findsOneWidget);
+    for (final way in [OwnGameWay.target, OwnGameWay.survival]) {
+      await chooseWay(tester, OwnGameWay.score);
+      await chooseWay(tester, way);
+      expect(find.text('No limit'), findsOneWidget, reason: way.label);
+    }
+    // Laps the player picked stay when trying the other one.
+    await step(tester, 'Max laps', times: 9, down: true);
+    expect(find.textContaining('after 3 laps'), findsOneWidget);
     await chooseWay(tester, OwnGameWay.target);
-    expect(find.text('No limit'), findsNothing);
+    expect(find.textContaining('after 3 laps'), findsOneWidget);
+  });
+
+  testWidgets('a saved Target game keeps its lap limit', (tester) async {
+    final g = game();
+    await pump(
+      tester,
+      EditGameScreen(
+        game: g.copyWith(
+          config: g.config.copyWith(roundEnd: RoundEnd.targetScore, maxLaps: 3),
+        ),
+      ),
+    );
     expect(find.textContaining('after 3 laps'), findsOneWidget);
   });
 
   testWidgets('a mistake is shown where it is', (tester) async {
     await pump(tester, EditGameScreen(game: game()));
     await chooseWay(tester, OwnGameWay.target);
+    await step(tester, 'Max laps', times: 9, down: true);
     final field = numberField('Points to reach');
+    await tester.ensureVisible(field);
     await tester.enterText(field, '900');
     await tester.pumpAndSettle();
     expect(find.textContaining('at most 30 points here'), findsOneWidget);

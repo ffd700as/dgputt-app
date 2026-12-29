@@ -56,16 +56,17 @@ extension OwnGameSetup on FormatConfig {
     )._withReachableTarget(to);
   }
 
-  /// Survival goes on until the lives are gone unless the player says
-  /// otherwise. Laps they picked themselves are kept.
+  /// Target and Survival go on until the points are reached or the lives are
+  /// gone unless the player says otherwise. Laps they picked themselves are
+  /// kept.
   int _lapsFor(OwnGameWay to) {
-    if (to == OwnGameWay.survival && maxLaps == FormatConfig.defaultMaxLaps) {
+    if (to.hasMaxLaps == way.hasMaxLaps) return maxLaps;
+    if (to.hasMaxLaps && maxLaps == FormatConfig.defaultMaxLaps) {
       return FormatConfig.unlimitedLaps;
     }
-    if (way == OwnGameWay.survival && !hasLapLimit) {
-      return FormatConfig.defaultMaxLaps;
-    }
-    return maxLaps;
+    return !to.hasMaxLaps && !hasLapLimit
+        ? FormatConfig.defaultMaxLaps
+        : maxLaps;
   }
 
   /// A new target game starts with a score that can be reached: two thirds of

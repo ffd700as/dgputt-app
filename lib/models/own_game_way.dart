@@ -50,4 +50,8 @@ enum OwnGameWay {
     score || clock || target || makes => true,
     survival || time || gauntlet => false,
   };
+
+  /// Whether the stations repeat until the game is over, up to a number of
+  /// laps.
+  bool get hasMaxLaps => this == target || this == survival;
 }
