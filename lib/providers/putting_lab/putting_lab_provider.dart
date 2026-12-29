@@ -41,6 +41,10 @@ class PuttingLabProvider extends ChangeNotifier {
   Map<String, List<String>> _ownTags = const {};
   bool _disposed = false;
 
+  /// Counts the changes made here, so that a load can tell when what it has
+  /// read is out of date.
+  int _changes = 0;
+
   bool loading = false;
   bool failed = false;
 
@@ -106,15 +110,13 @@ class PuttingLabProvider extends ChangeNotifier {
       _ownTags = const {};
     }
     _service = service;
+    final int changes = _changes;
     loading = true;
     failed = false;
     _notify();
     final Future<void> tags = _loadOwnTags(service);
     try {
-      final (
-        PutterCatalog catalog,
-        ({List<BattleRecord> battles, List<LabExperiment> experiments}) lab,
-      ) = await (
+      final (PutterCatalog catalog, LabContent lab) = await (
         service.fetchCatalog(),
         service.fetchLab(),
       ).wait.timeout(timeout);
@@ -128,11 +130,14 @@ class PuttingLabProvider extends ChangeNotifier {
         putters,
       );
       if (!identical(service, _service)) return;
-      _unfinished = unfinished;
       _catalog = catalog;
-      _putters = putters;
-      _battles = lab.battles;
-      _experiments = lab.experiments;
+      // Anything changed while this was read is newer here.
+      if (!loaded || changes == _changes) {
+        _unfinished = unfinished;
+        _putters = putters;
+        _battles = lab.battles;
+        _experiments = lab.experiments;
+      }
       loaded = true;
     } catch (e) {
       debugPrint('Putting Lab did not load: $e');
@@ -176,7 +181,7 @@ class PuttingLabProvider extends ChangeNotifier {
         for (final UnfinishedBattle b in _unfinished)
           if (b.id != unfinished.id) b,
       ];
-      _notify();
+      _changed();
     }
     await UnfinishedBattles(uid).save(unfinished);
   }
@@ -187,7 +192,7 @@ class PuttingLabProvider extends ChangeNotifier {
         for (final UnfinishedBattle b in _unfinished)
           if (b.id != id) b,
       ];
-      _notify();
+      _changed();
     }
     await UnfinishedBattles(uid).remove(id);
   }
@@ -273,7 +278,7 @@ class PuttingLabProvider extends ChangeNotifier {
 
   Future<void> _reloadPutters() async {
     _putters = await _service!.fetchPutters(_catalog).timeout(timeout);
-    _notify();
+    _changed();
   }
 
   PuttingLabService get service => _service!;
@@ -295,7 +300,7 @@ class PuttingLabProvider extends ChangeNotifier {
       for (final LabExperiment e in _experiments)
         if (e.id != id) e,
     ];
-    _notify();
+    _changed();
   }
 
   /// Keeps the session as it is now. Nothing waits for it to be saved: the
@@ -353,6 +358,11 @@ class PuttingLabProvider extends ChangeNotifier {
       for (final LabExperiment e in _experiments)
         e.id == experiment.id ? experiment : e,
     ];
+    _changed();
+  }
+
+  void _changed() {
+    _changes++;
     _notify();
   }
 

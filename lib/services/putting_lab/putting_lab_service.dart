@@ -4,6 +4,12 @@ import 'package:dgputt/models/putter.dart';
 import 'package:dgputt/services/putting_lab/putter_battle.dart';
 import 'package:firebase_database/firebase_database.dart';
 
+/// What a player has done in Putting Lab.
+typedef LabContent = ({
+  List<BattleRecord> battles,
+  List<LabExperiment> experiments,
+});
+
 /// Reads and writes what Putting Lab stores.
 ///
 /// - `_putterCatalog`: molds and plastics, the same for everyone.
@@ -125,8 +131,7 @@ class PuttingLabService {
   }
 
   /// Every finished battle, latest first, and every experiment, newest first.
-  Future<({List<BattleRecord> battles, List<LabExperiment> experiments})>
-  fetchLab() async {
+  Future<LabContent> fetchLab() async {
     final Object? node = (await _lab.get()).value;
     Map<Object?, Object?> part(String name) =>
         node is Map && node[name] is Map ? node[name] as Map : const {};
