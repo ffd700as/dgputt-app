@@ -85,11 +85,14 @@ class PutterBattle {
   /// Rounds saved so far.
   int get rounds => _past.length;
 
-  bool get isOver => rounds >= plannedRounds;
-  bool get canUndo => _past.isNotEmpty || _sets.isNotEmpty;
+  /// The player has asked for the result.
+  bool _ended = false;
+
+  bool get isOver => _ended || rounds >= plannedRounds;
+  bool get canUndo => !_ended && hasStarted;
 
   /// Whether there is anything to keep. A few taps alone are not.
-  bool get hasStarted => canUndo;
+  bool get hasStarted => _past.isNotEmpty || _sets.isNotEmpty;
 
   /// One option at a time, instead of all at once.
   bool get bySets => parameter != LabParameter.putter;
@@ -121,6 +124,10 @@ class PutterBattle {
     for (final BattleStanding s in standings)
       if (s.place == 1) s.putterId,
   ];
+
+  /// Settles the result as it stands. It may be saved from here on, even when
+  /// the phone never hears so, and is then not to change.
+  void end() => _ended = true;
 
   // All at once.
 
@@ -187,6 +194,7 @@ class PutterBattle {
   /// Back to the last round as it was right before it was saved, or only one
   /// set back when the options take turns.
   void undo() {
+    if (_ended) return;
     if (_sets.isEmpty) {
       if (_past.isEmpty) return;
       final _Round last = _past.removeLast();
@@ -241,6 +249,7 @@ class PutterBattle {
     'names': names,
     'rounds': [for (final _Round r in _past) bySets ? r.sets : r.taps.toJson()],
     'now': bySets ? _sets : _taps.toJson(),
+    'ended': _ended,
   };
 
   /// Plays the rounds again. Null when [json] is not a battle.
@@ -291,6 +300,7 @@ class PutterBattle {
           }
         }
       }
+      if (all['ended'] == true) battle.end();
       return battle;
     } on Object {
       return null;

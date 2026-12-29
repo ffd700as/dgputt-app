@@ -205,12 +205,15 @@ class PuttingLabProvider extends ChangeNotifier {
   }
 
   /// Saves the result of a battle, which is then no longer under way. Can be
-  /// called again after a failure.
+  /// called again after a failure, but not with more rounds.
   Future<void> finishBattle(
     PuttingLabService service,
     UnfinishedBattle unfinished,
   ) async {
     final String id = unfinished.id;
+    unfinished.battle.end();
+    // If the app is closed before the answer comes, it can only be saved again.
+    await UnfinishedBattles(service.uid).save(unfinished);
     await service.saveBattle(id, unfinished.battle).timeout(timeout);
     if (service.uid == _service?.uid) {
       _battles = [

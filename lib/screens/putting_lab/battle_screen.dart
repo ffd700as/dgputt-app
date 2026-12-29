@@ -289,7 +289,7 @@ class _BattleScreenState extends State<BattleScreen> with SortLock {
 
   Widget _hiddenNote() => AppText.bodySmall(
     _battle.isOver
-        ? 'All rounds are done. Ready to see who won?'
+        ? 'The battle is over. Ready to see who won?'
         : 'The leaderboard is hidden until the last round.',
   );
 

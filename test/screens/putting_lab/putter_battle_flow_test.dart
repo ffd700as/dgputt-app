@@ -303,6 +303,15 @@ void main() {
     database.failing = false;
     await openLab(tester);
     expect(find.textContaining('1 of 20 rounds'), findsOneWidget);
+
+    // The save may still go through, so there are no more rounds or undo.
+    await tap(tester, 'Ready for the result');
+    expect(find.textContaining('Save, all in'), findsNothing);
+    await tap(tester, 'Undo round');
+    await tap(tester, 'See the champion');
+    expect(find.textContaining('not saved yet'), findsNothing);
+    final Map saved = database.read('_puttLab/me/battles')! as Map;
+    expect((saved.values.single as Map)['rounds'], 1);
   });
 
   testWidgets('leaving before the first round keeps nothing', (tester) async {
