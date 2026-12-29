@@ -147,11 +147,12 @@ class _FakeRef extends Fake implements DatabaseReference {
 
   @override
   Future<void> update(Map<String, Object?> value) async {
-    if (_db.offline case final Completer<void> offline) await offline.future;
     if (_db.failing) throw StateError('Not saved');
     for (final String k in value.keys) {
       await _db._answer('$path/$k');
     }
+    // Last, so that writes go through in the order they were made.
+    if (_db.offline case final Completer<void> offline) await offline.future;
     // All or nothing.
     value.forEach((String k, Object? v) => _db.rules?.call('$path/$k', v));
     value.forEach((String k, Object? v) => _db.write('$path/$k', v));

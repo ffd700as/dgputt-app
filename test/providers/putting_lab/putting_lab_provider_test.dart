@@ -133,4 +133,42 @@ void main() {
     expect(lab.putters, isEmpty);
     expect(lab.isWaiting, isFalse);
   });
+
+  group('deleting an experiment', () {
+    setUp(() async {
+      await lab.saveExperiment(experiment('e1', count: true));
+      lab.recordSession('e1', session('s1'));
+      await pumpEventQueue();
+      expect(database.read('_dgputt2'), isNull);
+    });
+
+    void isCounted() {
+      expect(database.read('_puttLab'), isNull);
+      expect(database.read('_dgputt2/me/s1/putts'), 10);
+      expect(database.read('_dgputt2/me/s1/hits'), 7);
+    }
+
+    test('counts the putts that were not in Progress yet', () async {
+      await lab.deleteExperiment('e1');
+      expect(lab.experiments, isEmpty);
+      isCounted();
+    });
+
+    test('counts them without a connection too', () async {
+      final Completer<void> offline = database.offline = Completer<void>();
+      await lab.deleteExperiment('e1');
+      expect(lab.experiments, isEmpty);
+      offline.complete();
+      await pumpEventQueue();
+      isCounted();
+      expect(lab.isWaiting, isFalse);
+    });
+
+    test('keeps it when they cannot be counted', () async {
+      database.failing = true;
+      await expectLater(lab.deleteExperiment('e1'), throwsStateError);
+      expect(lab.experiment('e1'), isNotNull);
+      expect(database.read('_puttLab/me/sessions/e1/s1'), isNotNull);
+    });
+  });
 }

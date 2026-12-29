@@ -356,7 +356,17 @@ class PuttingLabProvider extends ChangeNotifier {
     );
   }
 
+  /// Its putts stay in Progress, so any not counted yet are counted first.
   Future<void> deleteExperiment(String id) async {
+    final LabExperiment? e = experiment(id);
+    if (e != null && e.countInProgress) {
+      await _write(
+        Future.wait([
+          for (final LabSession s in e.sessions)
+            if (!s.counted && s.sets.isNotEmpty) _service!.countSession(id, s),
+        ]),
+      );
+    }
     await _write(_service!.deleteExperiment(id));
     _experiments = [
       for (final LabExperiment e in _experiments)
