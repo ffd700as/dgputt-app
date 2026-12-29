@@ -173,10 +173,11 @@ jobs:
     needs: prepare
     if: needs.prepare.outputs.run_ios == 'true'
     # macOS 26 has Xcode 26 with the watchOS 26.4+ SDK the watch app targets.
-    # Go back to the xcode-27 image before April 2027, when App Store Connect
-    # requires the iOS 27 SDK (ITMS-90725). In December 2026 GitHub often had
-    # no xcode-27 runner to give us.
-    runs-on: macos-26
+    # Intel, because GitHub is short of arm64 Macs and cancels jobs that get
+    # none within 15 minutes (actions/runner-images#15291). Go back to the
+    # xcode-27 image before April 2027, when App Store Connect requires the
+    # iOS 27 SDK (ITMS-90725).
+    runs-on: macos-26-intel
     timeout-minutes: 90
     environment: ${{ needs.prepare.outputs.environment }}
     strategy:
