@@ -1,4 +1,6 @@
 // ignore_for_file: subtype_of_sealed_class
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dgputt/models/custom_game.dart';
 import 'package:dgputt/services/custom_game/custom_game_service.dart';
@@ -6,6 +8,9 @@ import 'package:dgputt/services/league/stations/format_config_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 typedef _Json = Map<String, dynamic>;
+
+/// Writes are stored, but the server never answers.
+bool _offline = false;
 
 /// One collection, whatever path is asked for.
 class _Store extends Fake implements FirebaseFirestore {
@@ -42,12 +47,22 @@ class _Doc extends Fake implements DocumentReference<_Json> {
   @override
   final String id;
 
+  Future<void> _answer() =>
+      _offline ? Completer<void>().future : Future.value();
+
   @override
   CollectionReference<_Json> collection(String path) => items;
 
   @override
-  Future<void> set(_Json data, [SetOptions? options]) async {
+  Future<void> set(_Json data, [SetOptions? options]) {
     items.docs[id] = data;
+    return _answer();
+  }
+
+  @override
+  Future<void> delete() {
+    items.docs.remove(id);
+    return _answer();
   }
 }
 
@@ -105,5 +120,30 @@ void main() {
     );
     await save();
     await expectLater(save(), throwsStateError);
+  });
+
+  testWidgets('without a connection a game is saved and deleted anyway', (
+    tester,
+  ) async {
+    _offline = true;
+    addTearDown(() => _offline = false);
+    CustomGame? saved;
+    unawaited(games.save('ada', game).then((g) => saved = g));
+    await tester.pump(const Duration(seconds: 6));
+    expect(saved?.id, isNotNull);
+    expect(store.items.docs.keys, [saved!.id]);
+
+    bool deleted = false;
+    unawaited(games.delete('ada', saved!.id!).then((_) => deleted = true));
+    await tester.pump(const Duration(seconds: 6));
+    expect(deleted, isTrue);
+    expect(store.items.docs, isEmpty);
+  });
+
+  test('a write the server refuses fails', () async {
+    await expectLater(
+      CustomGameService.sentOrQueued(Future.error(StateError('refused'))),
+      throwsStateError,
+    );
   });
 }

@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dgputt/models/custom_game.dart';
 import 'package:dgputt/models/custom_game_color.dart';
 import 'package:dgputt/models/custom_game_icon.dart';
 import 'package:dgputt/services/league/stations/format_config_service.dart';
+import 'package:flutter/foundation.dart';
 
 /// Loads and saves the practice games players make.
 ///
@@ -59,14 +62,21 @@ class CustomGameService {
   /// Creates [game], or updates it when it has an id. Returns it as saved.
   Future<CustomGame> save(String uid, CustomGame game) async {
     final data = toDoc(game);
-    final id = game.id;
-    if (id == null) {
-      final doc = await _games(uid).add(data);
-      return game.copyWith(id: doc.id);
-    }
-    await _games(uid).doc(id).set(data, SetOptions(merge: true));
-    return game;
+    final doc = _games(uid).doc(game.id);
+    await sentOrQueued(doc.set(data, SetOptions(merge: true)));
+    return game.copyWith(id: doc.id);
   }
 
-  Future<void> delete(String uid, String id) => _games(uid).doc(id).delete();
+  Future<void> delete(String uid, String id) =>
+      sentOrQueued(_games(uid).doc(id).delete());
+
+  /// Waits for [write], but not for ever: Firestore only completes one when
+  /// the server answers. Without a connection it is already stored on the
+  /// phone by then and is sent later, so it counts as done. A write the
+  /// server refuses still fails.
+  @visibleForTesting
+  static Future<void> sentOrQueued(
+    Future<void> write, {
+    Duration patience = const Duration(seconds: 5),
+  }) => write.timeout(patience, onTimeout: () {});
 }
