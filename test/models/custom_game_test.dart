@@ -56,6 +56,56 @@ void main() {
     expect(target(46).problem, contains('at most 45 points'));
   });
 
+  group('an exact target', () {
+    CustomGame exact(int score, List<StationDef> stations, {int maxLaps = 0}) =>
+        withStations(ladder, stations).copyWith(
+          config: ladder.config.copyWith(
+            stations: stations,
+            roundEnd: RoundEnd.targetScore,
+            targetScore: score,
+            targetExact: true,
+            maxLaps: maxLaps,
+          ),
+        );
+    const twos = StationDef(key: 'S1', distanceIndex: 1, putts: 5, weight: 2);
+    const ones = StationDef(key: 'S2', distanceIndex: 2, putts: 1);
+
+    test('has to be a score the stations can add up to', () {
+      expect(exact(11, [twos]).problem, contains('exactly 11'));
+      expect(exact(12, [twos]).problem, isNull);
+      expect(exact(11, [twos, ones]).problem, isNull);
+    });
+
+    test('only counts the laps there are', () {
+      expect(exact(11, [twos, ones], maxLaps: 1).problem, isNull);
+      const threes = StationDef(
+        key: 'S1',
+        distanceIndex: 1,
+        putts: 5,
+        weight: 3,
+      );
+      expect(exact(17, [threes, ones], maxLaps: 1).problem, isNotNull);
+      expect(exact(17, [threes, ones], maxLaps: 2).problem, isNull);
+    });
+
+    test('can use a bonus', () {
+      final bonus = twos.copyWith(
+        points: const StationPointsRules(
+          firstBonus: StationBonus(enabled: true, points: 1),
+        ),
+      );
+      expect(exact(11, [bonus]).problem, isNull);
+    });
+
+    test('an ordinary target may be passed instead', () {
+      final game = exact(11, [twos]);
+      expect(
+        game.copyWith(config: game.config.copyWith(targetExact: false)).problem,
+        isNull,
+      );
+    });
+  });
+
   test('survives being stored', () {
     final stored = formatConfigToFlatDoc(
       name: ladder.name,

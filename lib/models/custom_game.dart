@@ -75,9 +75,15 @@ class CustomGame {
     if (config.hasRounds && config.rounds < 1) return 'Enter 1 or more rounds.';
     if (config.roundEnd != RoundEnd.targetScore) return null;
     final reachable = config.maxPoints * config.lapLimit;
-    if (config.targetScore <= reachable) return null;
-    return 'You can reach at most $reachable points here. Lower the target '
-        'score, or add laps, putts or stations.';
+    if (config.targetScore > reachable) {
+      return 'You can reach at most $reachable points here. Lower the target '
+          'score, or add laps, putts or stations.';
+    }
+    if (config.isExactTarget && !config.canHitExactTarget) {
+      return 'No scores here add up to exactly ${config.targetScore}. Change '
+          'the target score or the points, or turn off Exact score.';
+    }
+    return null;
   }
 
   /// Every station once for points, with every hit worth one: the score is the

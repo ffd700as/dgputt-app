@@ -1118,6 +1118,52 @@ class FormatConfig {
     return st.putts;
   }
 
+  /// Whether one player can land on [targetScore] exactly within the lap
+  /// limit, by the rules of [exactWalk].
+  bool get canHitExactTarget {
+    // Per station and number of putts: the points it can give.
+    final Map<(int, int), Set<int>> results = {};
+    Set<int> resultsAt(int station, int putts) =>
+        results[(station, putts)] ??= _possiblePoints(stations[station], putts);
+
+    final Set<int> totals = {0};
+    for (int lap = 0; lap < lapLimit; lap++) {
+      final int before = totals.length;
+      for (int i = 0; i < stations.length; i++) {
+        for (final int total in totals.toList()) {
+          final int left = targetScore - total;
+          for (final int points in resultsAt(i, exactPuttsAt(i, left))) {
+            if (points == left) return true;
+            if (points < left) totals.add(total + points);
+          }
+        }
+      }
+      // Another lap can't add anything either.
+      if (totals.length == before) return false;
+    }
+    return false;
+  }
+
+  /// Every score [putts] putts at [st] can give.
+  static Set<int> _possiblePoints(StationDef st, int putts) => {
+    for (int hits = 0; hits <= putts; hits++)
+      for (final int first in const [0, 1])
+        for (final int last in putts == 1 ? [first] : const [0, 1])
+          if (putts == 1
+              ? hits == first
+              : hits >= first + last && hits - first - last <= putts - 2)
+            st.points.stationPoints(
+              hits: hits,
+              putts: putts,
+              weight: st.weight,
+              madeMask: putts == 1
+                  ? first
+                  : first |
+                        last << (putts - 1) |
+                        ((1 << (hits - first - last)) - 1) << 1,
+            ),
+  };
+
   /// Exact target: walks station sequences for a team (one member in
   /// singles) whose points count [factor] times. Before each station the
   /// putts drop to [exactPuttsAt] for the team's points left; a station
