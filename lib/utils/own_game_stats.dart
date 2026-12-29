@@ -86,6 +86,38 @@ class OwnGameStats {
     );
   }
 
+  /// [rounds] of [gameKey] laid out like the player's stored statistics, all
+  /// together and for the year and month of [date], for
+  /// SessionHighlightService. Rounds kept out of the totals are not in the
+  /// stored ones.
+  static Map<String, Object?> asTotals(
+    String gameKey,
+    Iterable<Map<Object?, Object?>> rounds,
+    DateTime date,
+  ) {
+    Map<String, Object?> node([DateTime? since]) {
+      final stats = OwnGameStats.of(gameKey, rounds, since: since);
+      final finished = stats.rounds - stats.unfinished;
+      return {
+        'statsPerGame': {
+          gameKey: {
+            'rounds': finished,
+            'score': ((stats.average ?? 0) * finished).round(),
+            'pb': ?stats.best,
+          },
+        },
+      };
+    }
+
+    return {
+      ...node(),
+      '${date.year}': {
+        ...node(DateTime(date.year)),
+        '${date.month}': node(DateTime(date.year, date.month)),
+      },
+    };
+  }
+
   static double? _percent(Object? hits, Object? putts) =>
       hits is num && putts is num && putts > 0 ? hits / putts * 100 : null;
 

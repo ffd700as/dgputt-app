@@ -1,6 +1,7 @@
 import 'package:dgputt/models/custom_game.dart';
 import 'package:dgputt/models/format_config.dart';
 import 'package:dgputt/models/station_variant.dart';
+import 'package:dgputt/services/data/session_highlight_service.dart';
 import 'package:dgputt/services/league/stations/stations_stats_round.dart';
 import 'package:dgputt/utils/own_game_stats.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -79,6 +80,43 @@ void main() {
     final stats = OwnGameStats.of(time, [round(time, 75), round(time, 90)]);
     expect(stats.bestText, '1:15');
     expect(stats.averageText, '1:23');
+  });
+
+  group('the badge of a game kept out of the totals', () {
+    String badge(String game, List<Map<String, Object?>> rounds, int value) {
+      final date = DateTime(2026, 12, 20);
+      return SessionHighlightService().describe(
+        stats: OwnGameStats.asTotals(game, rounds, date),
+        game: game,
+        statsKey: game,
+        value: value,
+        flawless: false,
+        date: date,
+      );
+    }
+
+    test('knows the best score, also of the year and month', () {
+      final rounds = [
+        {...round(key, 9), 'dateTime': '2025-05-05T12:00:00'},
+        round(key, 6, month: 5),
+        round(key, 2),
+      ];
+      expect(badge(key, rounds, 10), 'PERSONAL BEST');
+      expect(badge(key, rounds, 9), 'TIED MY BEST');
+      expect(badge(key, rounds, 7), 'BEST THIS YEAR');
+      expect(badge(key, rounds, 3), 'BEST THIS MONTH');
+      expect(badge(key, rounds, 1), SessionHighlightService.fallback);
+      expect(badge(key, const [], 9), SessionHighlightService.fallback);
+    });
+
+    test('goes by the lowest where that is best', () {
+      final gauntlet = '${StationVariant.gameFor(RoundEnd.gauntlet)}0a';
+      final rounds = [
+        round(gauntlet, 14),
+        round(gauntlet, 3, incomplete: true),
+      ];
+      expect(badge(gauntlet, rounds, 12), 'PERSONAL BEST');
+    });
   });
 
   test('rounds before the period are left out', () {

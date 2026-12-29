@@ -64,6 +64,9 @@ class _PlayGameScreenState extends State<PlayGameScreen>
   /// The player's earlier rounds of this setup, or null until loaded.
   OwnGameStats? _stats;
 
+  /// The rounds behind [_stats].
+  List<Map<Object?, Object?>>? _rounds;
+
   /// Repaints a running clock.
   Timer? _ticker;
 
@@ -105,8 +108,12 @@ class _PlayGameScreenState extends State<PlayGameScreen>
   Future<void> _loadOwnStats() async {
     final key = _statsKey;
     try {
-      final stats = OwnGameStats.of(key, await widget.loadRounds(key));
-      if (mounted && key == _statsKey) setState(() => _stats = stats);
+      final rounds = await widget.loadRounds(key);
+      if (!mounted || key != _statsKey) return;
+      setState(() {
+        _rounds = rounds;
+        _stats = OwnGameStats.of(key, rounds);
+      });
     } catch (error) {
       debugPrint('Earlier rounds not loaded: $error');
     }
@@ -180,6 +187,7 @@ class _PlayGameScreenState extends State<PlayGameScreen>
       setState(() {
         _game = game;
         _stats = null;
+        _rounds = null;
         _newSession();
       });
       // The rules may have changed, and with them which rounds compare.
@@ -224,7 +232,14 @@ class _PlayGameScreenState extends State<PlayGameScreen>
   String _highlight(GameResult result) => _session.statsRound!.incomplete
       ? SessionHighlightService.fallback
       : SessionHighlightService().describe(
-          stats: sessionStats,
+          stats: switch (_rounds) {
+            final rounds? => OwnGameStats.asTotals(
+              _statsKey,
+              rounds,
+              sessionDate,
+            ),
+            null => sessionStats,
+          },
           game: _statsKey,
           gameName: _game.name,
           statsKey: _statsKey,

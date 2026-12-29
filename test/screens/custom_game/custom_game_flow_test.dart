@@ -723,6 +723,23 @@ void main() {
     );
   });
 
+  testWidgets('a best is celebrated for a game not in the totals', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      PlayGameScreen(
+        game: game().copyWith(countInTotals: false),
+        loadRounds: (key) async => [
+          {'game': key, 'score': 4, 'hits': 4, 'putts': 10},
+        ],
+      ),
+    );
+    await score(tester, '4');
+    await score(tester, '4');
+    expect(find.text('PERSONAL BEST'), findsOneWidget);
+  });
+
   testWidgets('target score counts down to the target', (tester) async {
     await pump(
       tester,
