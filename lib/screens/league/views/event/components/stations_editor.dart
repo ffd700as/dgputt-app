@@ -5,7 +5,6 @@ import 'package:flutter/foundation.dart';
 import 'package:provider/provider.dart';
 import 'package:dgputt/design_system/app_button.dart';
 import 'package:dgputt/models/format_config.dart';
-import 'package:dgputt/utils/next_station.dart';
 import 'package:dgputt/providers/setting_provider.dart';
 
 import 'dart:math' as math;
@@ -35,7 +34,6 @@ class StationsEditor extends StatefulWidget {
     required this.onChanged,
     this.existingNames = const {},
     this.winConditionLocked = false,
-    this.personalGame = false,
   });
 
   /// The config to edit.
@@ -47,12 +45,6 @@ class StationsEditor extends StatefulWidget {
   /// If true, the win condition can't change: the event has other rounds,
   /// and every round's scores add up under the same one.
   final bool winConditionLocked;
-
-  /// A game someone made to practice alone. Every rule is the same as in an
-  /// event, but its name is edited elsewhere, distances are always standard,
-  /// and what only matters to a group (labels, descriptions, tags) is left
-  /// out.
-  final bool personalGame;
 
   /// Labels for standard distances in meters.
   final List<String> meterDistances;
@@ -98,11 +90,9 @@ class _StationsEditorState extends State<StationsEditor> {
   late int _missPenalty;
   late bool _scoreTiesOnTime;
   late int _timeLimitSeconds;
-  late int _rounds;
   late bool _saveToStats;
   late TextEditingController _horseCtrl;
   late TextEditingController _targetCtrl;
-  late TextEditingController _roundsCtrl;
   String? _nameError;
 
   /// Standard distances are shown in the editing admin's own unit setting.
@@ -147,11 +137,8 @@ class _StationsEditorState extends State<StationsEditor> {
     _scoreTiesOnTime = widget.initialConfig.scoreTiesOnTime;
     _timeLimitSeconds = widget.initialConfig.timeLimitSeconds;
     _saveToStats = widget.initialConfig.saveToStats;
-    if (_puttingHidden) _syncLosePuttsStation();
     _horseCtrl = TextEditingController(text: _horseWord);
     _targetCtrl = TextEditingController(text: '$_targetScore');
-    _rounds = widget.initialConfig.rounds;
-    _roundsCtrl = TextEditingController(text: '$_rounds');
   }
 
   @override
@@ -180,10 +167,6 @@ class _StationsEditorState extends State<StationsEditor> {
         if (widget.initialConfig.horseWord != _horseWord) {
           _horseCtrl.text = widget.initialConfig.horseWord;
         }
-        if (widget.initialConfig.rounds != _rounds) {
-          _roundsCtrl.text = '${widget.initialConfig.rounds}';
-        }
-        _rounds = widget.initialConfig.rounds;
         _targetScore = widget.initialConfig.targetScore;
         _targetExact = widget.initialConfig.targetExact;
         _maxLaps = widget.initialConfig.maxLaps;
@@ -212,7 +195,6 @@ class _StationsEditorState extends State<StationsEditor> {
   void dispose() {
     _nameCtrl.dispose();
     _targetCtrl.dispose();
-    _roundsCtrl.dispose();
     _horseCtrl.dispose();
     super.dispose();
   }
@@ -262,7 +244,6 @@ class _StationsEditorState extends State<StationsEditor> {
       scoreTiesOnTime: _scoreTiesOnTime,
       // Only Score in order plays to a time limit.
       timeLimitSeconds: _timeLimitOn ? _timeLimitSeconds : 0,
-      rounds: _rounds,
       saveToStats: _saveToStats,
     ).normalizedForDistanceMode();
 
@@ -359,41 +340,7 @@ class _StationsEditorState extends State<StationsEditor> {
           'never converted.',
   };
 
-  String _winConditionHelp() =>
-      widget.personalGame ? _personalHelp() : _eventHelp();
-
-  /// How often the stations are played in a player's own game.
-  String get _allStations => _rounds <= 1
-      ? 'every station once'
-      : 'through all the stations $_rounds times';
-
-  /// What the win condition means when playing alone.
-  String _personalHelp() => switch (_roundEnd) {
-    RoundEnd.allStations when _byMakes =>
-      'You start on the last station. Your makes pick the next one: none '
-          'sends you to station 1, and each make is one station further. '
-          'Get as many points as you can.',
-    RoundEnd.allStations when _timeLimitOn =>
-      'Get as many points as you can in '
-          '${FormatConfig.timeLimitLabel(_timeLimitSeconds)}. The station you '
-          'are putting at when the time runs out still counts.',
-    RoundEnd.allStations =>
-      'Play $_allStations and get as many points as you can.',
-    RoundEnd.targetScore =>
-      'Repeat the stations until you reach the target score, in as few '
-          'stations as you can.',
-    RoundEnd.survival =>
-      'Every miss costs a life. Repeat the stations and stay in as long as '
-          'you can. Station points and bonuses do not apply.',
-    RoundEnd.time =>
-      'Play $_allStations, as fast as you can. Every miss adds time. '
-          'Station points and bonuses do not apply.',
-    RoundEnd.gauntlet =>
-      'Clear a station to move on to the next. Reach the end with as few '
-          'putts as you can. Station points and bonuses do not apply.',
-  };
-
-  String _eventHelp() => switch (_roundEnd) {
+  String _winConditionHelp() => switch (_roundEnd) {
     RoundEnd.allStations when _byMakes =>
       'Each player on their own, so a group putts from different stations. '
           'Everyone starts on the last station; the makes in an attempt pick '
@@ -440,18 +387,6 @@ class _StationsEditorState extends State<StationsEditor> {
           'be distances or different challenges, each '
           'with its own putts, or a ladder of distances. Fewest putts wins.',
   };
-
-  /// Alone, Survival goes on until the lives are gone unless the player says
-  /// otherwise. Laps they picked themselves are kept.
-  void _suggestMaxLaps({required RoundEnd from, required RoundEnd to}) {
-    if (!widget.personalGame || from == to) return;
-    if (to == RoundEnd.survival && _maxLaps == FormatConfig.defaultMaxLaps) {
-      _maxLaps = FormatConfig.unlimitedLaps;
-    } else if (from == RoundEnd.survival &&
-        _maxLaps == FormatConfig.unlimitedLaps) {
-      _maxLaps = FormatConfig.defaultMaxLaps;
-    }
-  }
 
   Widget _maxLapsPicker(bool locked) => Row(
     mainAxisSize: MainAxisSize.min,
@@ -506,11 +441,9 @@ class _StationsEditorState extends State<StationsEditor> {
               : (r) {
                   if (r == null) return;
                   setState(() {
-                    _suggestMaxLaps(from: _roundEnd, to: r);
                     _roundEnd = r;
                     _syncLosePuttsStation();
                     _syncByMakesStations();
-                    _syncOpenDistances();
                   });
                   _emit();
                 },
@@ -526,11 +459,7 @@ class _StationsEditorState extends State<StationsEditor> {
         if (_roundEnd == RoundEnd.allStations) _buildStationOrder(locked),
         if (_roundEnd == RoundEnd.allStations && !_byMakes)
           _buildTimeLimit(locked),
-        // Alone there is no equal score to settle.
-        if (!widget.personalGame &&
-            _roundEnd == RoundEnd.allStations &&
-            !_byMakes &&
-            !_timeLimitOn)
+        if (_roundEnd == RoundEnd.allStations && !_byMakes && !_timeLimitOn)
           SwitchListTile.adaptive(
             activeTrackColor: context.appColors.secondary,
             contentPadding: EdgeInsets.zero,
@@ -551,8 +480,7 @@ class _StationsEditorState extends State<StationsEditor> {
                   },
           ),
         if (_roundEnd == RoundEnd.time ||
-            (!widget.personalGame &&
-                _roundEnd == RoundEnd.allStations &&
+            (_roundEnd == RoundEnd.allStations &&
                 !_byMakes &&
                 !_timeLimitOn &&
                 _scoreTiesOnTime)) ...[
@@ -575,11 +503,10 @@ class _StationsEditorState extends State<StationsEditor> {
             _timeMode == TimeMode.continuous
                 ? 'One clock from the first Start to the last station, '
                       'where the player presses Stop and then enters the '
-                      'score.'
-                      '${widget.personalGame ? '' : ' The time is fixed when the round is saved. Each '
-                                'player plays every station in one go: '
-                                'after a score, they move straight on to their next '
-                                'station.'}'
+                      'score. The time is fixed when the round is saved. Each '
+                      'player plays every station in one go: '
+                      'after a score, they move straight on to their next '
+                      'station.'
                 : 'Each station gets its own clock: press Start, putt, '
                       'press Stop, then enter the hits.',
             color: context.appColors.textMuted,
@@ -616,7 +543,6 @@ class _StationsEditorState extends State<StationsEditor> {
             ),
           ],
         ],
-        if (_hasRounds) _buildRounds(locked),
         if (survival) ...[
           const VerticalGap.small(),
           AppText.bodySmall('Lives as', fontWeight: FontWeight.bold),
@@ -671,31 +597,29 @@ class _StationsEditorState extends State<StationsEditor> {
               _maxLapsPicker(locked),
             ],
           ),
-          if (!_puttingHidden) ...[
-            const VerticalGap.small(),
-            AppText.bodySmall('Putting', fontWeight: FontWeight.bold),
-            const VerticalGap.tiny(),
-            DropdownButtonFormField<SurvivalPutting>(
-              key: ValueKey('putting_${_survivalPutting.name}'),
-              initialValue: _survivalPutting,
-              isExpanded: true,
-              decoration: const InputDecoration(border: OutlineInputBorder()),
-              items: [
-                for (final SurvivalPutting v in SurvivalPutting.values)
-                  DropdownMenuItem(value: v, child: AppText.body(v.label)),
-              ],
-              onChanged: locked
-                  ? null
-                  : (v) {
-                      if (v != null) _setSurvivalPutting(v);
-                    },
-            ),
-            const VerticalGap.tiny(),
-            AppText.bodySmall(
-              _survivalPuttingHelp(),
-              color: context.appColors.textMuted,
-            ),
-          ],
+          const VerticalGap.small(),
+          AppText.bodySmall('Putting', fontWeight: FontWeight.bold),
+          const VerticalGap.tiny(),
+          DropdownButtonFormField<SurvivalPutting>(
+            key: ValueKey('putting_${_survivalPutting.name}'),
+            initialValue: _survivalPutting,
+            isExpanded: true,
+            decoration: const InputDecoration(border: OutlineInputBorder()),
+            items: [
+              for (final SurvivalPutting v in SurvivalPutting.values)
+                DropdownMenuItem(value: v, child: AppText.body(v.label)),
+            ],
+            onChanged: locked
+                ? null
+                : (v) {
+                    if (v != null) _setSurvivalPutting(v);
+                  },
+          ),
+          const VerticalGap.tiny(),
+          AppText.bodySmall(
+            _survivalPuttingHelp(),
+            color: context.appColors.textMuted,
+          ),
           SwitchListTile.adaptive(
             activeTrackColor: context.appColors.secondary,
             contentPadding: EdgeInsets.zero,
@@ -752,12 +676,7 @@ class _StationsEditorState extends State<StationsEditor> {
           ),
           const VerticalGap.tiny(),
           AppText.bodySmall(
-            widget.personalGame
-                ? (noLimit
-                      ? 'No lap limit: play until you reach the target.'
-                      : 'After $_maxLaps $lapWord the round ends, also short '
-                            'of the target.')
-                : noLimit
+            noLimit
                 ? 'No lap limit: the stations repeat until someone reaches '
                       'the target.'
                 : 'After $_maxLaps $lapWord the round ends. Players short of '
@@ -773,8 +692,6 @@ class _StationsEditorState extends State<StationsEditor> {
                   ? 'Hit $_targetScore exactly. Close to it, the putts drop to '
                         'what can still reach it (3 left at 1 point a hit is '
                         '3 putts). Going past it scores 0 for that station.'
-                  : widget.personalGame
-                  ? 'Off: reaching $_targetScore or more is enough.'
                   : 'Off: reaching $_targetScore or more wins.',
               color: context.appColors.textMuted,
             ),
@@ -875,12 +792,8 @@ class _StationsEditorState extends State<StationsEditor> {
             ],
           ),
           AppText.bodySmall(
-            widget.personalGame
-                ? 'The round ends after $_gauntletMaxAttempts attempts if you '
-                      'are not through.'
-                : 'A player not through after $_gauntletMaxAttempts attempts '
-                      'is out of the Gauntlet, ranked by how far they got, '
-                      'then fewest putts.',
+            'A player not through after $_gauntletMaxAttempts attempts is out '
+            'of the Gauntlet, ranked by how far they got, then fewest putts.',
             color: context.appColors.textMuted,
           ),
           if (_gauntletRoute == GauntletRoute.thereAndBack &&
@@ -895,12 +808,7 @@ class _StationsEditorState extends State<StationsEditor> {
         if (survival) ...[
           const VerticalGap.tiny(),
           AppText.bodySmall(
-            widget.personalGame
-                ? (noLimit
-                      ? 'No lap limit: play until you are out of lives.'
-                      : 'After $_maxLaps $lapWord the round ends, also with '
-                            'lives left.')
-                : noLimit
+            noLimit
                 ? 'No lap limit: play goes on until one player is left.'
                 : 'After $_maxLaps $lapWord the round ends with everyone still '
                       'in ranked by fewest misses, then most putts made.',
@@ -914,13 +822,6 @@ class _StationsEditorState extends State<StationsEditor> {
   bool get _forceOneStation =>
       _roundEnd == RoundEnd.survival &&
       (_survivalIncreasing || _survivalPutting == SurvivalPutting.losePutts);
-
-  /// With one life the first miss ends a personal game, so it makes no
-  /// difference how the putting is done. [CustomGame.simplified] sets it.
-  bool get _puttingHidden =>
-      widget.personalGame &&
-      _roundEnd == RoundEnd.survival &&
-      _editorLives == 1;
 
   bool get _losePutts =>
       _roundEnd == RoundEnd.survival &&
@@ -949,44 +850,6 @@ class _StationsEditorState extends State<StationsEditor> {
   bool get _timeLimitOn =>
       _roundEnd == RoundEnd.allStations && !_byMakes && _timeLimitSeconds > 0;
 
-  /// Own games only: a round of an event is set up in the event.
-  bool get _hasRounds =>
-      widget.personalGame &&
-      (_roundEnd == RoundEnd.time ||
-          (_roundEnd == RoundEnd.allStations && !_byMakes && !_timeLimitOn));
-
-  /// Score in order and Time: how many times to play all the stations.
-  Widget _buildRounds(bool locked) {
-    final int typed = int.tryParse(_roundsCtrl.text) ?? 0;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const VerticalGap.small(),
-        TextField(
-          controller: _roundsCtrl,
-          enabled: !locked,
-          keyboardType: TextInputType.number,
-          inputFormatters: [
-            FilteringTextInputFormatter.digitsOnly,
-            LengthLimitingTextInputFormatter(2),
-          ],
-          decoration: InputDecoration(
-            labelText: 'Rounds',
-            helperText: 'Times to play through all the stations.',
-            errorText: typed < 1 ? 'Enter 1 or more rounds' : null,
-          ),
-          onChanged: (txt) {
-            final int v = int.tryParse(txt) ?? 0;
-            // Kept when it isn't valid too, so the game can't be saved with a
-            // number that is no longer in the field.
-            setState(() => _rounds = v);
-            _emit();
-          },
-        ),
-      ],
-    );
-  }
-
   /// Score in order: the time limit switch and its length.
   Widget _buildTimeLimit(bool locked) {
     final bool on = _timeLimitSeconds > 0;
@@ -1001,8 +864,6 @@ class _StationsEditorState extends State<StationsEditor> {
             on
                 ? 'Stations repeat until the clock runs out. Putts per '
                       "station is the player's stack of discs."
-                : widget.personalGame
-                ? 'Off: play the rounds you choose below.'
                 : 'Off: every station once.',
             color: context.appColors.textMuted,
           ),
@@ -1067,7 +928,7 @@ class _StationsEditorState extends State<StationsEditor> {
       next.add(
         next.isEmpty
             ? StationDef.blank.copyWith(putts: p)
-            : _stationAfter(next.last).copyWith(putts: p),
+            : StationDef.blank.copyWith(putts: p, points: next.last.points),
       );
     }
     _stations = _normalizeKeys(next);
@@ -1132,8 +993,6 @@ class _StationsEditorState extends State<StationsEditor> {
           _byMakes
               ? 'Your makes pick your next station. One station per number '
                     'of makes: S1 for none, S${_stations.length} for all.'
-              : widget.personalGame
-              ? 'The stations in order.'
               : 'Every station once, in order, the group together.',
           color: context.appColors.textMuted,
         ),
@@ -1443,11 +1302,6 @@ class _StationsEditorState extends State<StationsEditor> {
   /// Lose missed putts plays one station, S1, starting with one putt per
   /// life: keep its putts in step with the lives.
   void _syncLosePuttsStation() {
-    if (_puttingHidden && _losePutts) {
-      // Would keep it at one station, with nothing on screen saying why.
-      _survivalPutting = SurvivalPutting.makeAll;
-      return;
-    }
     if (!_losePutts || _stations.isEmpty) return;
     final int lives = math.min(_editorLives, StationDef.maxPutts);
     if (_stations.first.putts != lives) {
@@ -1528,26 +1382,8 @@ class _StationsEditorState extends State<StationsEditor> {
           _distanceMode = StationDistanceMode.standard;
         }
       }
-      _syncOpenDistances();
     });
     _emit();
-  }
-
-  /// Whether a station's distance can be left open until it is played: drawn
-  /// at random or chosen by the player.
-  bool get _canBeOpen => widget.personalGame && !_increasingOn;
-
-  bool get _increasingOn =>
-      _roundEnd == RoundEnd.survival && _survivalIncreasing;
-
-  /// Increasing distance steps up from a set one, so an open one is closed. A
-  /// random one becomes its shortest.
-  void _syncOpenDistances() {
-    if (!_increasingOn) return;
-    _stations = [
-      for (final s in _stations)
-        s.copyWith(maxDistanceIndex: null, choosesDistance: false),
-    ];
   }
 
   Widget _buildDistanceModeSection(bool locked) {
@@ -1630,44 +1466,18 @@ class _StationsEditorState extends State<StationsEditor> {
     );
   }
 
-  /// A new station after [last], scored the same way since neighbours usually
-  /// are. By makes in a personal game also copies the rest, one distance
-  /// further out. Open ones stay the same.
-  StationDef _stationAfter(StationDef last) => widget.personalGame
-      ? last.hasOpenDistance
-            ? last
-            : last.copyWith(
-                distanceIndex: math.min(
-                  (last.distanceIndex ?? -1) + 1,
-                  FormatConfig.standardDistanceCount - 1,
-                ),
-              )
-      : StationDef.blank.copyWith(points: last.points);
-
-  /// Whether a personal game's stations are added and removed one by one,
-  /// and not decided by the way to play.
-  bool get _canChooseStations =>
-      widget.personalGame && !_ladderOn && !_byMakes && !_forceOneStation;
-
-  void _removeStation(int index) {
-    setState(() {
-      _stations = _normalizeKeys([..._stations]..removeAt(index));
-    });
-    _emit();
-  }
-
   void _applyStationCount(int newCount) {
     if (widget.structureLocked) return;
     final int clamped = math.max(1, math.min(newCount, 36));
     final current = List<StationDef>.from(_stations);
     if (clamped > current.length) {
       for (int i = current.length; i < clamped; i++) {
+        // New stations start with the previous station's scoring rules,
+        // since neighbouring stations are usually scored the same way.
         current.add(
           current.isEmpty
               ? StationDef.blank
-              : widget.personalGame
-              ? nextStation(current)
-              : _stationAfter(current.last),
+              : StationDef.blank.copyWith(points: current.last.points),
         );
       }
     } else if (clamped < current.length) {
@@ -1685,23 +1495,21 @@ class _StationsEditorState extends State<StationsEditor> {
     final header = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (!widget.personalGame) ...[
-          TextField(
-            controller: _nameCtrl,
-            enabled: !locked,
-            decoration: InputDecoration(
-              labelText: 'Format name *',
-              hintText: 'Enter a unique name',
-              errorText: _nameError,
-            ),
-            onChanged: (_) => _emit(),
+        TextField(
+          controller: _nameCtrl,
+          enabled: !locked,
+          decoration: InputDecoration(
+            labelText: 'Format name *',
+            hintText: 'Enter a unique name',
+            errorText: _nameError,
           ),
-          const VerticalGap.small(),
-          _buildDistanceModeSection(locked),
-          const VerticalGap.medium(),
-        ],
+          onChanged: (_) => _emit(),
+        ),
+        const VerticalGap.small(),
+        _buildDistanceModeSection(locked),
+        const VerticalGap.medium(),
         _buildRoundEndSection(locked),
-        if (!widget.personalGame) _buildSaveToStats(locked),
+        _buildSaveToStats(locked),
         const VerticalGap.small(),
         if (_ladderOn)
           const SizedBox.shrink()
@@ -1712,13 +1520,9 @@ class _StationsEditorState extends State<StationsEditor> {
           )
         else if (!locked && _forceOneStation)
           AppText.bodySmall(
-            widget.personalGame
-                ? 'One station: set the distance it starts at.'
-                : 'One station: set the starting distance on S1.',
+            'One station: set the starting distance on S1.',
             fontWeight: FontWeight.bold,
           )
-        else if (widget.personalGame)
-          AppText.heading2('Stations')
         else if (!locked)
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1776,11 +1580,6 @@ class _StationsEditorState extends State<StationsEditor> {
         availableTags: widget.availableTags,
         customDistanceUnit: _distanceUnit,
         locked: locked,
-        personalGame: widget.personalGame,
-        canBeOpen: _canBeOpen,
-        onRemove: _canChooseStations && _stations.length > 1
-            ? () => _removeStation(index)
-            : null,
         onChanged: (upd) {
           setState(() => _stations[index] = upd);
           _emit();
@@ -1796,14 +1595,6 @@ class _StationsEditorState extends State<StationsEditor> {
         const VerticalGap.small(),
         // A ladder's stations come from its first and last distance.
         if (!_ladderOn) list,
-        if (_canChooseStations && _stations.length < 36) ...[
-          const VerticalGap.small(),
-          AppButton.outlined(
-            label: 'Add station',
-            icon: Icons.add,
-            onPressed: () => _applyStationCount(_stations.length + 1),
-          ),
-        ],
       ],
     );
   }
@@ -1823,23 +1614,11 @@ class _StationTile extends StatefulWidget {
     required this.customDistanceUnit,
     required this.locked,
     required this.onChanged,
-    this.personalGame = false,
-    this.canBeOpen = false,
-    this.onRemove,
   });
 
   final int index;
   final StationDef station;
   final StationDistanceMode distanceMode;
-
-  /// See [StationsEditor.personalGame].
-  final bool personalGame;
-
-  /// Whether the distance can be random or chosen while playing.
-  final bool canBeOpen;
-
-  /// Removes the station, or null when it can't be removed.
-  final VoidCallback? onRemove;
 
   /// HORSE: every hit is one point, so the station's points per hit and
   /// scoring options are hidden.
@@ -2043,8 +1822,6 @@ class _StationTileState extends State<_StationTile> {
 
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 6),
-      // Keeps the rounded corners when the station is open.
-      clipBehavior: widget.personalGame ? Clip.antiAlias : null,
       child: ExpansionTile(
         key: PageStorageKey('station_${s.key}_${widget.index}'),
         onExpansionChanged: _scrollToTopOnExpand,
@@ -2075,13 +1852,11 @@ class _StationTileState extends State<_StationTile> {
           ],
         ),
         children: [
-          if (!widget.personalGame) ...[
-            _buildLabelEditor(locked, s),
+          _buildLabelEditor(locked, s),
+          const VerticalGap.small(),
+          if (!locked || s.description != null) ...[
+            _buildDescriptionEditor(locked, s),
             const VerticalGap.small(),
-            if (!locked || s.description != null) ...[
-              _buildDescriptionEditor(locked, s),
-              const VerticalGap.small(),
-            ],
           ],
           _buildPuttsPickerRow(locked || widget.puttsFixed, s),
           const VerticalGap.small(),
@@ -2100,13 +1875,7 @@ class _StationTileState extends State<_StationTile> {
             ),
             const VerticalGap.small(),
           ],
-          if (!widget.personalGame) _buildTagsSection(locked),
-          if (widget.onRemove != null)
-            AppButton.text(
-              label: 'Remove station',
-              icon: Icons.delete_outline,
-              onPressed: widget.onRemove,
-            ),
+          _buildTagsSection(locked),
         ],
       ),
     );
@@ -2306,31 +2075,16 @@ class _StationTileState extends State<_StationTile> {
 
   /// "10 m · 3 putts", or just "3 putts" when the station has no distance.
   String _summaryLine(StationDef s) {
-    final String? distance = s.choosesDistance
-        ? _chooseLabel
-        : s.isRandom
-        ? _randomText(s)
-        : FormatConfig(
-            id: '',
-            name: '',
-            version: 1,
-            stations: const <StationDef>[],
-            distanceUnit: widget.customDistanceUnit,
-            distanceMode: widget.distanceMode,
-          ).stationDistanceText(s, widget.standardDistances);
+    final String? distance = FormatConfig(
+      id: '',
+      name: '',
+      version: 1,
+      stations: const <StationDef>[],
+      distanceUnit: widget.customDistanceUnit,
+      distanceMode: widget.distanceMode,
+    ).stationDistanceText(s, widget.standardDistances);
     final String putts = '${s.putts} ${s.putts == 1 ? 'putt' : 'putts'}';
     return distance == null ? putts : '$distance · $putts';
-  }
-
-  /// 'Random 5m to 8m'.
-  String _randomText(StationDef s) {
-    String label(int i) =>
-        widget.standardDistances[math.min(
-          i,
-          widget.standardDistances.length - 1,
-        )];
-    return 'Random ${label(s.distanceIndex!)} to '
-        '${label(s.maxDistanceIndex!)}';
   }
 
   Widget _buildDistanceSection(bool locked, StationDef s) {
@@ -2340,127 +2094,10 @@ class _StationTileState extends State<_StationTile> {
     return _buildCustomDistanceField(locked);
   }
 
-  /// Choice in the distance list that draws it at random.
-  static const int _randomChoice = -2;
-
-  /// Choice in the distance list that asks the player at the station.
-  static const int _chooseChoice = -3;
-  static const String _chooseLabel = 'Select per station';
-
-  /// How many distances further out a new random range goes.
-  static const int _randomSpan = 3;
-
-  void _pickDistance(int choice) {
-    if (choice == _chooseChoice) {
-      _emit(
-        _currentStation.copyWith(
-          distanceIndex: math.max(0, _currentStation.distanceIndex ?? 0),
-          maxDistanceIndex: null,
-          choosesDistance: true,
-          customDistance: null,
-        ),
-      );
-      return;
-    }
-    if (choice != _randomChoice) {
-      _emit(
-        _currentStation.copyWith(
-          distanceIndex: choice,
-          maxDistanceIndex: null,
-          choosesDistance: false,
-          customDistance: null,
-        ),
-      );
-      return;
-    }
-    if (_currentStation.isRandom) return;
-    // Starts around the distance the station had.
-    final int last = widget.standardDistances.length - 1;
-    final int from = math.max(0, _currentStation.distanceIndex ?? 0);
-    final int max = math.min(from + _randomSpan, last);
-    _setRange(math.min(from, math.max(0, max - _randomSpan)), max);
-  }
-
-  void _setRange(int min, int max) => _emit(
-    _currentStation.copyWith(
-      distanceIndex: min,
-      maxDistanceIndex: max,
-      choosesDistance: false,
-      customDistance: null,
-    ),
-  );
-
-  /// Shortest and longest distance to draw from. Picking one past the other
-  /// moves both, so the range is always valid.
-  Widget _buildRandomRange(bool locked, StationDef s) {
-    final int min = s.distanceIndex!;
-    final int max = s.maxDistanceIndex!;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const VerticalGap.small(),
-        Row(
-          children: [
-            Expanded(
-              child: _rangePicker(
-                'Min distance',
-                min,
-                locked ? null : (v) => _setRange(v, math.max(v, max)),
-              ),
-            ),
-            const HorizontalGap.small(),
-            Expanded(
-              child: _rangePicker(
-                'Max distance',
-                max,
-                locked ? null : (v) => _setRange(math.min(min, v), v),
-              ),
-            ),
-          ],
-        ),
-        const VerticalGap.tiny(),
-        AppText.bodySmall(
-          'A new distance is picked every time you putt here.',
-          color: context.appColors.textMuted,
-        ),
-      ],
-    );
-  }
-
-  Widget _rangePicker(String title, int value, ValueChanged<int>? onPick) =>
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          AppText.bodySmall(title, fontWeight: FontWeight.bold),
-          const VerticalGap.tiny(),
-          DropdownButtonFormField<int>(
-            key: ValueKey('${title}_${widget.index}_$value'),
-            initialValue: value,
-            isExpanded: true,
-            decoration: const InputDecoration(border: OutlineInputBorder()),
-            items: [
-              for (final (i, label) in widget.standardDistances.indexed)
-                DropdownMenuItem(value: i, child: AppText.body(label)),
-            ],
-            onChanged: onPick == null
-                ? null
-                : (v) {
-                    if (v != null) onPick(v);
-                  },
-          ),
-        ],
-      );
-
   Widget _buildStandardDistancePicker(bool locked, StationDef s) {
     final List<String> labels = widget.standardDistances;
     final int di = s.distanceIndex ?? -1;
-    final int value = s.choosesDistance
-        ? _chooseChoice
-        : s.isRandom
-        ? _randomChoice
-        : (di >= 0 && di < labels.length)
-        ? di
-        : -1;
+    final int value = (di >= 0 && di < labels.length) ? di : -1;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -2474,31 +2111,19 @@ class _StationTileState extends State<_StationTile> {
           isExpanded: true,
           decoration: const InputDecoration(border: OutlineInputBorder()),
           items: [
-            if (!widget.personalGame || value == -1)
-              DropdownMenuItem(value: -1, child: AppText.body('Not set')),
+            DropdownMenuItem(value: -1, child: AppText.body('Not set')),
             for (int i = 0; i < labels.length; i++)
               DropdownMenuItem(value: i, child: AppText.body(labels[i])),
-            if (widget.canBeOpen || s.choosesDistance)
-              DropdownMenuItem(
-                value: _chooseChoice,
-                child: AppText.body(_chooseLabel),
-              ),
-            if (widget.canBeOpen || s.isRandom)
-              DropdownMenuItem(
-                value: _randomChoice,
-                child: AppText.body('Random'),
-              ),
           ],
-          onChanged: locked ? null : (v) => _pickDistance(v ?? -1),
+          onChanged: locked
+              ? null
+              : (v) => _emit(
+                  _currentStation.copyWith(
+                    distanceIndex: v ?? -1,
+                    customDistance: null,
+                  ),
+                ),
         ),
-        if (s.isRandom) _buildRandomRange(locked, s),
-        if (s.choosesDistance) ...[
-          const VerticalGap.tiny(),
-          AppText.bodySmall(
-            'You choose the distance every time, right before you putt here.',
-            color: context.appColors.textMuted,
-          ),
-        ],
       ],
     );
   }

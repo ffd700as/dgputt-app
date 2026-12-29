@@ -3,6 +3,11 @@ import 'package:dgputt/models/custom_game_icon.dart';
 import 'package:dgputt/models/format_config.dart';
 import 'package:flutter/foundation.dart';
 
+/// Where in a [CustomGame] something is set up.
+enum GamePart { way, stations, laps }
+
+typedef GameFault = ({GamePart part, String text});
+
 /// A practice game a player made: a Stations format they play on their own.
 ///
 /// It is stored as one of the player's own station formats, so it follows the
@@ -68,20 +73,48 @@ class CustomGame {
   static bool isPlayable(FormatConfig config) =>
       config.savesToStats && config.validate() == null;
 
-  /// What has to change before the game can be saved, or null.
-  String? get problem {
-    final invalid = config.validate();
-    if (invalid != null) return invalid;
-    if (config.hasRounds && config.rounds < 1) return 'Enter 1 or more rounds.';
-    if (config.roundEnd != RoundEnd.targetScore) return null;
+  /// What has to change before the game can be saved, or null. The name is
+  /// not looked at.
+  GameFault? get fault {
+    if (config.hasRounds && config.rounds < 1) {
+      return const (part: GamePart.laps, text: 'Enter 1 or more laps.');
+    }
+    for (final (i, s) in config.stations.indexed) {
+      if (!config.onePointPerHit && s.weight < 0) {
+        return (
+          part: GamePart.stations,
+          text: 'Enter the points per hit at station ${i + 1}.',
+        );
+      }
+    }
+    final target = config.roundEnd == RoundEnd.targetScore;
+    if (target && config.targetScore < FormatConfig.minTargetScore) {
+      return const (part: GamePart.way, text: 'Enter the points to reach.');
+    }
+    if (config.isHorse && config.usesWord && config.horseWord.isEmpty) {
+      return const (part: GamePart.way, text: 'Enter a word.');
+    }
+    // As it is saved, when it also has a name.
+    final invalid = simplified().withName('x').config.validate();
+    if (invalid != null) return (part: GamePart.stations, text: invalid);
+    if (!target) return null;
     final reachable = config.maxPoints * config.lapLimit;
     if (config.targetScore > reachable) {
-      return 'You can reach at most $reachable points here. Lower the target '
-          'score, or add laps, putts or stations.';
+      return (
+        part: GamePart.way,
+        text:
+            'You can reach at most $reachable points here. Lower the points '
+            'to reach, or add laps, putts or stations.',
+      );
     }
     if (config.isExactTarget && !config.canHitExactTarget) {
-      return 'No scores here add up to exactly ${config.targetScore}. Change '
-          'the target score or the points, or turn off Exact score.';
+      return (
+        part: GamePart.way,
+        text:
+            'No scores here add up to exactly ${config.targetScore}. Change '
+            'the points to reach or the points per hit, or turn off Land on '
+            'it exactly.',
+      );
     }
     return null;
   }

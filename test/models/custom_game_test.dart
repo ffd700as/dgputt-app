@@ -52,8 +52,8 @@ void main() {
         maxLaps: 3,
       ),
     );
-    expect(target(45).problem, isNull);
-    expect(target(46).problem, contains('at most 45 points'));
+    expect(target(45).fault?.text, isNull);
+    expect(target(46).fault?.text, contains('at most 45 points'));
   });
 
   group('an exact target', () {
@@ -71,21 +71,21 @@ void main() {
     const ones = StationDef(key: 'S2', distanceIndex: 2, putts: 1);
 
     test('has to be a score the stations can add up to', () {
-      expect(exact(11, [twos]).problem, contains('exactly 11'));
-      expect(exact(12, [twos]).problem, isNull);
-      expect(exact(11, [twos, ones]).problem, isNull);
+      expect(exact(11, [twos]).fault?.text, contains('exactly 11'));
+      expect(exact(12, [twos]).fault?.text, isNull);
+      expect(exact(11, [twos, ones]).fault?.text, isNull);
     });
 
     test('only counts the laps there are', () {
-      expect(exact(11, [twos, ones], maxLaps: 1).problem, isNull);
+      expect(exact(11, [twos, ones], maxLaps: 1).fault?.text, isNull);
       const threes = StationDef(
         key: 'S1',
         distanceIndex: 1,
         putts: 5,
         weight: 3,
       );
-      expect(exact(17, [threes, ones], maxLaps: 1).problem, isNotNull);
-      expect(exact(17, [threes, ones], maxLaps: 2).problem, isNull);
+      expect(exact(17, [threes, ones], maxLaps: 1).fault?.text, isNotNull);
+      expect(exact(17, [threes, ones], maxLaps: 2).fault?.text, isNull);
     });
 
     test('can use a bonus', () {
@@ -94,13 +94,16 @@ void main() {
           firstBonus: StationBonus(enabled: true, points: 1),
         ),
       );
-      expect(exact(11, [bonus]).problem, isNull);
+      expect(exact(11, [bonus]).fault?.text, isNull);
     });
 
     test('an ordinary target may be passed instead', () {
       final game = exact(11, [twos]);
       expect(
-        game.copyWith(config: game.config.copyWith(targetExact: false)).problem,
+        game
+            .copyWith(config: game.config.copyWith(targetExact: false))
+            .fault
+            ?.text,
         isNull,
       );
     });
@@ -169,7 +172,7 @@ void main() {
       formatConfigToFlatDoc(name: 'Mine', config: chosen(1).config),
     );
     expect(back.stations.single.choosesDistance, true);
-    expect(chosen(1).problem, isNull);
+    expect(chosen(1).fault?.text, isNull);
     // What distance it held before says nothing about the game.
     expect(StationVariant.idFor(back), StationVariant.idFor(chosen(6).config));
   });
@@ -188,8 +191,11 @@ void main() {
     ).stations.single;
     expect((back.distanceIndex, back.maxDistanceIndex), (1, 4));
     expect(back.isRandom, true);
-    expect(between(4, 1).problem, isNotNull);
-    expect(between(1, FormatConfig.standardDistanceCount).problem, isNotNull);
+    expect(between(4, 1).fault?.text, isNotNull);
+    expect(
+      between(1, FormatConfig.standardDistanceCount).fault?.text,
+      isNotNull,
+    );
     expect(between(2, 2).simplified().config.stations.single.isRandom, false);
   });
 }

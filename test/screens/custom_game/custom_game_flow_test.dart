@@ -5,6 +5,7 @@ import 'package:dgputt/models/custom_game.dart';
 import 'package:dgputt/models/custom_game_color.dart';
 import 'package:dgputt/models/custom_game_icon.dart';
 import 'package:dgputt/models/format_config.dart';
+import 'package:dgputt/models/own_game_way.dart';
 import 'package:dgputt/providers/custom_games_provider.dart';
 import 'package:dgputt/providers/home_screen_provider.dart';
 import 'package:dgputt/providers/practice_home_provider.dart';
@@ -13,6 +14,8 @@ import 'package:dgputt/providers/setting_provider.dart';
 import 'package:dgputt/providers/tag_provider.dart';
 import 'package:dgputt/screens/custom_game/edit_game_screen.dart';
 import 'package:dgputt/screens/custom_game/play_game_screen.dart';
+import 'package:dgputt/screens/custom_game/widgets/setup_fields.dart';
+import 'package:dgputt/screens/custom_game/widgets/station_setup_list.dart';
 import 'package:dgputt/screens/putt/components/add_tile.dart';
 import 'package:dgputt/screens/putt/components/practice_home_view.dart';
 import 'package:dgputt/screens/putt/components/practice_menu.dart';
@@ -132,6 +135,64 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  final nameField = find.widgetWithText(TextField, 'Name');
+
+  /// Types the name of the game, wherever the page is scrolled to.
+  Future<void> enterName(WidgetTester tester, String name) async {
+    await tester.ensureVisible(nameField);
+    await tester.pumpAndSettle();
+    await tester.enterText(nameField, name);
+    await tester.pumpAndSettle();
+  }
+
+  /// Opens the options of the way to play (0) or the name (last).
+  Future<void> openOptions(WidgetTester tester, {bool ofName = false}) async {
+    final line = find.text('More options');
+    final at = ofName ? line.last : line.first;
+    await tester.ensureVisible(at);
+    await tester.pumpAndSettle();
+    await tester.tap(at);
+    await tester.pumpAndSettle();
+  }
+
+  /// Presses the button that raises or lowers [setting].
+  Future<void> step(
+    WidgetTester tester,
+    String setting, {
+    int times = 1,
+    bool down = false,
+  }) async {
+    final button = find.byTooltip(
+      '${down ? 'Decrease' : 'Increase'} ${setting.toLowerCase()}',
+    );
+    for (int i = 0; i < times; i++) {
+      await tester.ensureVisible(button);
+      await tester.pumpAndSettle();
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+    }
+  }
+
+  Future<void> chooseWay(WidgetTester tester, OwnGameWay way) async {
+    if (find.text('Change').evaluate().isNotEmpty) {
+      await tapText(tester, 'Change');
+    }
+    await tapText(tester, way.label);
+  }
+
+  Finder numberField(String label) => find.descendant(
+    of: find.widgetWithText(SetupNumber, label),
+    matching: find.byType(TextField),
+  );
+
+  Future<void> tapStation(WidgetTester tester, int index) async {
+    final row = find.byType(StationSetupRow).at(index);
+    await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
+    await tester.tapAt(tester.getTopLeft(row) + const Offset(80, 24));
+    await tester.pumpAndSettle();
+  }
+
   Future<void> create(WidgetTester tester) async {
     await tapText(tester, 'All games');
     await tapText(tester, 'Create game');
@@ -176,7 +237,7 @@ void main() {
     await pump(tester, page());
     await tapText(tester, 'All games');
     await ownGameMenu(tester, 'Edit game');
-    await tester.enterText(find.byType(TextField).first, 'Shed ladder');
+    await enterName(tester, 'Shed ladder');
     await tapText(tester, 'Save game');
     expect(games.stored['g1']!.name, 'Shed ladder');
     expect(find.text('shed ladder'), findsWidgets);
@@ -232,7 +293,7 @@ void main() {
   testWidgets('a new game shows up on the practice page', (tester) async {
     await pump(tester, page());
     await create(tester);
-    await tester.enterText(find.byType(TextField).first, 'Garage ladder');
+    await enterName(tester, 'Garage ladder');
     await tapText(tester, 'Add station');
     await tapText(tester, 'Save game');
     expect(games.stored.values.single.config.stations, hasLength(2));
@@ -243,7 +304,9 @@ void main() {
   testWidgets('keeps the chosen icon and statistics choice', (tester) async {
     await pump(tester, page());
     await create(tester);
-    await tester.enterText(find.byType(TextField).first, 'Garage ladder');
+    await enterName(tester, 'Garage ladder');
+    await tester.ensureVisible(find.byTooltip('Change icon and colour'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Change icon and colour'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
@@ -256,7 +319,8 @@ void main() {
     await tester.tap(find.byTooltip('trophy'));
     await tester.pumpAndSettle();
     expect(find.text('Colour and icon'), findsNothing);
-    await tester.tap(find.byType(Switch).first);
+    await openOptions(tester, ofName: true);
+    await tapText(tester, 'Count in Progress totals');
     await tapText(tester, 'Save game');
     expect(games.stored.values.single.icon, CustomGameIcon.trophy);
     expect(games.stored.values.single.countInTotals, isFalse);
@@ -266,7 +330,9 @@ void main() {
   testWidgets('keeps the chosen colour', (tester) async {
     await pump(tester, page());
     await create(tester);
-    await tester.enterText(find.byType(TextField).first, 'Garage ladder');
+    await enterName(tester, 'Garage ladder');
+    await tester.ensureVisible(find.byTooltip('Change icon and colour'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Change icon and colour'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Purple'));
@@ -283,28 +349,22 @@ void main() {
     games.stored['g1'] = game().copyWith(
       config: game().config.copyWith(
         roundEnd: RoundEnd.survival,
-        survivalLivesStyle: SurvivalLivesStyle.count,
         survivalLives: 2,
         survivalPutting: SurvivalPutting.losePutts,
+        stations: [game(putts: 2).config.stations.first],
       ),
     );
     await pump(tester, EditGameScreen(game: games.stored['g1']));
-    expect(find.text('Putting'), findsOneWidget);
-    final lives = find.byWidgetPredicate(
-      (w) => w is DropdownButton<int> && w.value == 2,
-    );
-    await tester.ensureVisible(lives.first);
-    await tester.tap(lives.first);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('1').last);
-    await tester.pumpAndSettle();
-    expect(find.text('Putting'), findsNothing);
+    await openOptions(tester);
+    expect(find.text('At each station'), findsOneWidget);
+    await step(tester, 'Lives', down: true);
+    expect(find.text('At each station'), findsNothing);
     await tapText(tester, 'Save game');
     expect(games.stored['g1']!.config.lives, 1);
     expect(games.stored['g1']!.config.survivalPutting, SurvivalPutting.makeAll);
   });
 
-  testWidgets('Score has no clock of its own to choose', (tester) async {
+  testWidgets('Score has no more options', (tester) async {
     final g = game();
     await pump(
       tester,
@@ -312,10 +372,9 @@ void main() {
         game: g.copyWith(config: g.config.copyWith(scoreTiesOnTime: true)),
       ),
     );
-    expect(find.text('Win condition'), findsOneWidget);
-    expect(find.text('Time the round'), findsNothing);
-    expect(find.text('Settle equal score on time'), findsNothing);
-    expect(find.text('Clock'), findsNothing);
+    // Only those of the name.
+    expect(find.text('More options'), findsOneWidget);
+    expect(find.textContaining('clock'), findsNothing);
   });
 
   testWidgets('a description is saved and shown with the rules', (
@@ -323,10 +382,12 @@ void main() {
   ) async {
     games.stored['g1'] = game();
     await pump(tester, EditGameScreen(game: game()));
-    await tester.enterText(
-      find.widgetWithText(TextField, 'Description (optional)'),
-      ' Warm-up before league night. ',
-    );
+    await openOptions(tester, ofName: true);
+    final field = find.widgetWithText(TextField, 'Description (optional)');
+    await tester.ensureVisible(field);
+    await tester.enterText(field, ' Warm-up before league night. ');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Description added'), findsOneWidget);
     await tapText(tester, 'Save game');
     final saved = games.stored['g1']!;
     expect(saved.description, 'Warm-up before league night.');
@@ -340,26 +401,26 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('rounds are typed, saved and played', (tester) async {
-    games.stored['g1'] = game();
+  testWidgets('laps are typed, saved and played', (tester) async {
     await pump(tester, EditGameScreen(game: game()));
-    final field = find.widgetWithText(TextField, 'Rounds');
+    final field = numberField('Laps');
     await tester.ensureVisible(field);
     await tester.enterText(field, '');
     await tester.pumpAndSettle();
-    expect(find.text('Enter 1 or more rounds'), findsOneWidget);
-    games.stored.clear();
+    expect(find.text('Enter 1 or more laps.'), findsOneWidget);
     await tapText(tester, 'Save game');
-    expect(find.text('Enter 1 or more rounds.'), findsOneWidget);
     expect(games.stored, isEmpty);
     await tester.ensureVisible(field);
-    await tester.enterText(field, '3');
+    await tester.enterText(field, '2');
     await tester.pumpAndSettle();
-    expect(find.text('Enter 1 or more rounds'), findsNothing);
+    await step(tester, 'Laps');
+    expect(find.text('Enter 1 or more laps.'), findsNothing);
     expect(
       find.textContaining('through all the stations 3 times'),
       findsOneWidget,
     );
+    expect(find.text('10 putts per lap'), findsOneWidget);
+    expect(find.textContaining('Best possible: 30'), findsOneWidget);
     await tapText(tester, 'Save game');
     final saved = games.stored['g1']!;
     expect((saved.config.rounds, saved.config.stations.length), (3, 2));
@@ -376,8 +437,8 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('only Score in order and Time have rounds', (tester) async {
-    final field = find.widgetWithText(TextField, 'Rounds');
+  testWidgets('only Score and Time have a number of laps', (tester) async {
+    final field = find.widgetWithText(SetupNumber, 'Laps');
     Future<void> check(
       FormatConfig Function(FormatConfig) rules,
       Matcher shown,
@@ -411,16 +472,8 @@ void main() {
     games.stored['g1'] = game();
     await pump(tester, EditGameScreen(game: game()));
     final labels = SettingsProvider().dst;
-    await tapText(tester, 'Station 1');
-    final list = find.byWidgetPredicate(
-      (w) => w is DropdownButtonFormField<int> && w.initialValue == 1,
-    );
-    await tester.ensureVisible(list);
-    await tester.pumpAndSettle();
-    await tester.tap(list);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Select per station').last);
-    await tester.pumpAndSettle();
+    await tapStation(tester, 0);
+    await tapText(tester, 'Select per station');
     expect(find.textContaining('You choose the distance'), findsOneWidget);
     await tapText(tester, 'Save game');
     final saved = games.stored['g1']!;
@@ -449,37 +502,15 @@ void main() {
   testWidgets('a station can have a random distance', (tester) async {
     games.stored['g1'] = game();
     await pump(tester, EditGameScreen(game: game()));
-    await tapText(tester, 'Station 1');
-    Future<void> pick(int field, String choice) async {
-      final list = find.byType(DropdownButtonFormField<int>).at(field);
-      await tester.ensureVisible(list);
-      await tester.pumpAndSettle();
-      await tester.tap(list);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(choice).last);
-      await tester.pumpAndSettle();
-    }
-
+    await tapStation(tester, 0);
     final labels = SettingsProvider().dst;
-    final fields = find.byType(DropdownButtonFormField<int>);
-    final distance = [for (int i = 0; i < fields.evaluate().length; i++) i]
-        .firstWhere(
-          (i) =>
-              tester
-                  .widget<DropdownButtonFormField<int>>(fields.at(i))
-                  .initialValue ==
-              1,
-        );
     expect(find.text('Min distance'), findsNothing);
-    await pick(distance, 'Random');
-    expect(find.text('Min distance'), findsOneWidget);
-    expect(
-      find.textContaining('Random ${labels[1]} to ${labels[4]}'),
-      findsOneWidget,
-    );
+    await tapText(tester, 'Random');
+    expect(find.text('Random ${labels[1]} to ${labels[4]}'), findsOneWidget);
     // A min past the max takes the max along.
-    await pick(distance + 1, labels[6]);
-    await pick(distance + 2, labels[8]);
+    await step(tester, 'Min distance', times: 5);
+    expect(find.text('Random ${labels[6]} to ${labels[6]}'), findsOneWidget);
+    await step(tester, 'Max distance', times: 2);
     await tapText(tester, 'Add station');
     await tapText(tester, 'Save game');
     final saved = games.stored['g1']!.config.stations;
@@ -492,7 +523,7 @@ void main() {
     games.stored['g1'] = game();
     await pump(tester, page());
     await create(tester);
-    await tester.enterText(find.byType(TextField).first, 'garage LADDER');
+    await enterName(tester, 'garage LADDER');
     await tapText(tester, 'Save game');
     expect(find.text('You already have a game with this name'), findsOneWidget);
     expect(games.stored, hasLength(1));
@@ -501,7 +532,7 @@ void main() {
   testWidgets('stays on the game when saving fails', (tester) async {
     await pump(tester, page());
     await create(tester);
-    await tester.enterText(find.byType(TextField).first, 'Garage ladder');
+    await enterName(tester, 'Garage ladder');
     games.offline = true;
     await tapText(tester, 'Save game');
     expect(find.byType(EditGameScreen), findsOneWidget);
@@ -544,8 +575,12 @@ void main() {
     for (int i = 0; i < 2; i++) {
       await tapText(tester, 'Add station');
     }
-    await tapText(tester, 'Station 2');
-    await tapText(tester, 'Remove station');
+    expect(find.text('20 putts'), findsOneWidget);
+    await tester.ensureVisible(find.byTooltip('Remove station 2'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Remove station 2'));
+    await tester.pumpAndSettle();
+    expect(find.text('15 putts'), findsOneWidget);
     await tapText(tester, 'Save game');
     final stations = games.stored.values.single.config.stations;
     // 1, 3 is continued with 5 and 7, and then 3 is removed.
@@ -553,41 +588,98 @@ void main() {
     expect(stations.map((s) => s.key), ['S1', 'S2', 'S3']);
   });
 
+  testWidgets('stations are dragged into another order', (tester) async {
+    await pump(tester, EditGameScreen(game: game(weight: 2)));
+    await tester.ensureVisible(find.byType(StationSetupRow).last);
+    await tester.pumpAndSettle();
+    final handles = find.byIcon(Icons.drag_indicator);
+    final drag = await tester.startGesture(tester.getCenter(handles.first));
+    await tester.pump(const Duration(milliseconds: 100));
+    for (int i = 0; i < 4; i++) {
+      await drag.moveBy(const Offset(0, 18));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await drag.up();
+    await tester.pumpAndSettle();
+    // The points followed the station they belong to.
+    expect(
+      tester
+          .widget<StationSetupRow>(find.byType(StationSetupRow).first)
+          .details,
+      '5 putts, 2 per hit',
+    );
+    await tapText(tester, 'Save game');
+    final stations = games.stored.values.single.config.stations;
+    expect(stations.map((s) => s.distanceIndex), [3, 1]);
+    expect(stations.map((s) => s.weight), [2, 1]);
+    expect(stations.map((s) => s.key), ['S1', 'S2']);
+  });
+
+  testWidgets('one station is open at a time', (tester) async {
+    await pump(tester, EditGameScreen(game: game()));
+    expect(find.text('Set distance'), findsNothing);
+    await tapStation(tester, 0);
+    expect(find.text('Set distance'), findsOneWidget);
+    await tapStation(tester, 1);
+    expect(find.text('Set distance'), findsOneWidget);
+    await tapStation(tester, 1);
+    expect(find.text('Set distance'), findsNothing);
+  });
+
+  testWidgets('station lines fit a narrow phone with large text', (
+    tester,
+  ) async {
+    final g = game();
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await pump(
+      tester,
+      EditGameScreen(
+        game: g.copyWith(
+          config: g.config.copyWith(
+            stations: [
+              g.config.stations.first.copyWith(maxDistanceIndex: 9),
+              g.config.stations.last.copyWith(choosesDistance: true),
+            ],
+          ),
+        ),
+      ),
+    );
+    tester.view.physicalSize = const Size(960, 2000);
+    await tester.pumpAndSettle();
+    // The remove buttons are in line, however long the distance is.
+    final removes = find.byIcon(Icons.close);
+    expect(
+      tester.getCenter(removes.first).dx,
+      tester.getCenter(removes.last).dx,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('the second station is a copy of the first', (tester) async {
     await pump(tester, page());
     await create(tester);
-    await tester.enterText(find.byType(TextField).first, 'Ladder');
+    await enterName(tester, 'Ladder');
     await tapText(tester, 'Add station');
     await tapText(tester, 'Save game');
     final stations = games.stored.values.single.config.stations;
     expect(stations.map((s) => s.distanceIndex), [1, 1]);
   });
 
-  for (final end in RoundEnd.values) {
-    testWidgets('${end.label} can be chosen, saved and opened', (tester) async {
+  for (final way in OwnGameWay.values) {
+    testWidgets('${way.label} can be chosen, saved and opened', (tester) async {
       await pump(tester, page());
       await create(tester);
-      await tester.enterText(find.byType(TextField).first, 'Mine');
-      if (end != RoundEnd.allStations) {
-        await tapText(tester, RoundEnd.allStations.label);
-        await tester.tap(find.text(end.label).last);
-        await tester.pumpAndSettle();
-      }
+      await chooseWay(tester, way);
+      await enterName(tester, 'Mine');
       // Words that only make sense in an event.
-      for (final word in ['player', 'group', 'event', 'wins']) {
+      for (final word in ['player', 'group', 'event']) {
         expect(find.textContaining(word), findsNothing, reason: word);
       }
       await tapText(tester, 'Save game');
-      if (end == RoundEnd.targetScore) {
-        // The suggested target is out of reach with one station.
-        expect(games.stored, isEmpty);
-        expect(find.textContaining('You can reach at most'), findsOneWidget);
-        await tester.enterText(find.byType(TextField).last, '5');
-        await tapText(tester, 'Save game');
-      }
       final saved = games.stored.values.single.config;
-      expect(saved.roundEnd, end);
-      expect(saved.hasLapLimit, end != RoundEnd.survival);
+      expect(OwnGameWay.of(saved), way);
+      expect(saved.hasLapLimit, way != OwnGameWay.survival);
       await tapText(tester, 'mine');
       expect(find.byType(PlayGameScreen), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -596,17 +688,140 @@ void main() {
 
   testWidgets('leaving Survival brings the lap limit back', (tester) async {
     await pump(tester, EditGameScreen(game: game()));
-    Future<void> choose(RoundEnd from, RoundEnd to) async {
-      await tapText(tester, from.label);
-      await tester.tap(find.text(to.label).last);
-      await tester.pumpAndSettle();
-    }
-
-    await choose(RoundEnd.allStations, RoundEnd.survival);
+    await chooseWay(tester, OwnGameWay.survival);
     expect(find.text('No limit'), findsOneWidget);
-    await choose(RoundEnd.survival, RoundEnd.targetScore);
+    await chooseWay(tester, OwnGameWay.target);
     expect(find.text('No limit'), findsNothing);
-    expect(find.textContaining('After 3 laps'), findsOneWidget);
+    expect(find.textContaining('after 3 laps'), findsOneWidget);
+  });
+
+  testWidgets('a mistake is shown where it is', (tester) async {
+    await pump(tester, EditGameScreen(game: game()));
+    await chooseWay(tester, OwnGameWay.target);
+    final field = numberField('Points to reach');
+    await tester.enterText(field, '900');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('at most 30 points here'), findsOneWidget);
+    // Saving from further down goes back up to it.
+    await tester.ensureVisible(find.text('Delete game'));
+    await tester.pumpAndSettle();
+    await tapText(tester, 'Save game');
+    expect(games.stored, isEmpty);
+    expect(field.hitTestable(), findsOneWidget);
+    await tester.enterText(field, '');
+    await tester.pumpAndSettle();
+    expect(find.text('Enter the points to reach.'), findsOneWidget);
+    await tester.enterText(field, '30');
+    await tapText(tester, 'Save game');
+    expect(games.stored.values.single.config.targetScore, 30);
+  });
+
+  testWidgets('a missing name is scrolled to', (tester) async {
+    await pump(tester, page());
+    await create(tester);
+    await tapText(tester, 'Save game');
+    expect(find.text('Give the game a name').hitTestable(), findsOneWidget);
+    expect(nameField.hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('bonuses are off or the points you pick', (tester) async {
+    await pump(tester, EditGameScreen(game: game()));
+    await tapStation(tester, 0);
+    await tapText(tester, 'Points');
+    await step(tester, 'Bonus, first putt made', times: 3);
+    await step(tester, 'Bonus, last putt made', times: 10);
+    await step(tester, 'Bonus, every putt made', times: 10);
+    await step(tester, 'Points per hit');
+    expect(find.text('5 putts, 2 per hit, 3 bonuses'), findsOneWidget);
+    await step(tester, 'Bonus, last putt made', times: 10, down: true);
+    await tapText(tester, 'Save game');
+    final saved = games.stored.values.single.config.stations.first;
+    expect(saved.weight, 2);
+    expect(saved.points.firstBonus.extra, 3);
+    expect(saved.points.lastBonus.extra, 0);
+    expect(saved.points.allBonus.extra, 50);
+  });
+
+  testWidgets('points that grow have no bonuses', (tester) async {
+    await pump(tester, EditGameScreen(game: game()));
+    await tapStation(tester, 0);
+    await tapText(tester, 'Points');
+    await step(tester, 'Bonus, first putt made');
+    await tapText(tester, 'More and more');
+    expect(find.text('Bonus, first putt made'), findsNothing);
+    await tester.enterText(numberField('Points per hit'), '');
+    await tester.pumpAndSettle();
+    expect(find.text('Enter the points per hit at station 1.'), findsOneWidget);
+    await tester.enterText(numberField('Points per hit'), '4');
+    await tapText(tester, 'Save game');
+    final saved = games.stored.values.single.config.stations.first;
+    expect(saved.weight, 4);
+    expect(saved.points.scoring, StationScoring.escalating);
+    expect(saved.points.firstBonus.enabled, isFalse);
+  });
+
+  testWidgets('a ladder is made from a min and a max distance', (tester) async {
+    await pump(tester, EditGameScreen(game: game()));
+    await chooseWay(tester, OwnGameWay.gauntlet);
+    await tapText(tester, 'Ladder');
+    expect(find.byType(StationSetupRow), findsNothing);
+    // From 1 to 3, the distances the stations had.
+    expect(find.textContaining('3 stations, one for every'), findsOneWidget);
+    await step(tester, 'Min distance', down: true);
+    await step(tester, 'Max distance', times: 2);
+    await step(tester, 'Putts per attempt', times: 3, down: true);
+    await step(tester, 'Makes to move on', down: true);
+    await tapText(tester, 'Save game');
+    final saved = games.stored.values.single.config;
+    expect(saved.stations.map((s) => s.distanceIndex), [0, 1, 2, 3, 4, 5]);
+    expect(saved.stations.map((s) => s.putts).toSet(), {2});
+    expect(saved.gauntletMakesToAdvance, 1);
+    expect(saved.gauntletLadder, isTrue);
+  });
+
+  testWidgets('trying another way keeps the stations', (tester) async {
+    await pump(tester, EditGameScreen(game: game(weight: 2)));
+    await chooseWay(tester, OwnGameWay.makes);
+    expect(find.byType(StationSetupRow), findsNWidgets(6));
+    await openOptions(tester);
+    await tapText(tester, 'Long, 10m to 15m');
+    await chooseWay(tester, OwnGameWay.gauntlet);
+    await tapText(tester, 'Ladder');
+    await chooseWay(tester, OwnGameWay.survival);
+    await openOptions(tester);
+    await tapText(tester, 'Increasing distance');
+    expect(find.byType(StationSetupRow), findsOneWidget);
+    await chooseWay(tester, OwnGameWay.score);
+    await tapText(tester, 'Save game');
+    expect(
+      [
+        for (final s in games.stored.values.single.config.stations)
+          (s.distanceIndex, s.weight),
+      ],
+      [(1, 1), (3, 2)],
+    );
+  });
+
+  testWidgets('lives can be a word', (tester) async {
+    await pump(tester, EditGameScreen(game: game()));
+    await chooseWay(tester, OwnGameWay.survival);
+    await openOptions(tester);
+    await tapText(tester, 'Lose missed putts');
+    await tapText(tester, 'A word');
+    final field = find.widgetWithText(TextField, 'Word');
+    await tester.ensureVisible(field);
+    await tester.enterText(field, '');
+    await tester.pumpAndSettle();
+    expect(find.text('Enter a word.'), findsOneWidget);
+    await tester.enterText(field, 'putt');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('spelled PUTT'), findsOneWidget);
+    await tapText(tester, 'Save game');
+    final saved = games.stored.values.single.config;
+    expect((saved.horseWord, saved.lives), ('PUTT', 4));
+    // One putt per life, on one station.
+    expect(saved.survivalPutting, SurvivalPutting.losePutts);
+    expect(saved.stations.map((s) => s.putts), [4]);
   });
 
   CustomGame withRules(FormatConfig Function(FormatConfig) change) {
