@@ -4,6 +4,7 @@ import 'package:dgputt/models/format_config.dart';
 import 'package:dgputt/models/station_variant.dart';
 import 'package:dgputt/providers/custom_games_provider.dart';
 import 'package:dgputt/screens/profile/views/my_stats.dart';
+import 'package:dgputt/screens/progress/components/small_progress_card.dart';
 import 'package:dgputt/services/custom_game/custom_game_service.dart';
 import 'package:dgputt/theme/theme.dart';
 import 'package:dgputt/utils/custom_game_round.dart';
@@ -107,6 +108,45 @@ void main() {
       findsNothing,
     );
     expect(find.text('Not in totals'), findsOneWidget);
+  });
+
+  testWidgets('PB and average follow the way the game is won', (tester) async {
+    final game = ladder.copyWith(
+      config: ladder.config.copyWith(roundEnd: RoundEnd.time),
+    );
+    final key = StationVariant.gameKeyFor(game.config);
+    final db = FakeEventDatabase()
+      ..write('', {
+        'a': {...round(key, 1, game), 'score': 125},
+        'b': {...round(key, 2, game), 'score': 90},
+        'c': {
+          ...round(key, 3, game),
+          'score': 20,
+          'tags': ['Incomplete'],
+        },
+      });
+    await tester.pumpWidget(
+      ChangeNotifierProvider(
+        create: (_) => CustomGamesProvider(service: _Games()..games = [game]),
+        child: MaterialApp(
+          theme: buildAppTheme(Brightness.light, tester.view),
+          home: MyStats(rounds: db.ref),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(DropdownButton<String>));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(Scrollable).last, const Offset(0, -2000));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Garage ladder').last);
+    await tester.pumpAndSettle();
+    String card(String subtitle) => tester
+        .widgetList<SmallProgressCard>(find.byType(SmallProgressCard))
+        .firstWhere((c) => c.subtitle == subtitle)
+        .data!;
+    expect(card('PB'), '1:30');
+    expect(card('AVG SCORE'), '1:48');
   });
 
   testWidgets('the longest name fits on a narrow phone', (tester) async {

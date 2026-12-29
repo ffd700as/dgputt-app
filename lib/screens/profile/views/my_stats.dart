@@ -15,8 +15,10 @@ import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
 import 'package:dgputt/design_system/horizontal_gap.dart';
 import 'package:dgputt/models/custom_game.dart';
+import 'package:dgputt/models/station_variant.dart';
 import 'package:dgputt/providers/custom_games_provider.dart';
 import 'package:dgputt/utils/custom_game_round.dart';
+import 'package:dgputt/utils/own_game_stats.dart';
 import 'package:dgputt/utils/stations_round_label.dart';
 import 'package:provider/provider.dart';
 
@@ -84,6 +86,24 @@ class _RoundsState extends State<MyStats> {
       if (filter == '$_ownGame${game.id}') return game.name;
     }
     return ConvertServices().convertDbGameString(filter);
+  }
+
+  /// Results of the own game in [filter] with the rules it has now, or null
+  /// when another game is chosen.
+  OwnGameStats? _ownStats(
+    String? filter,
+    List<CustomGame> ownGames,
+    List<dynamic> rounds,
+  ) {
+    for (final game in ownGames) {
+      if (filter == '$_ownGame${game.id}') {
+        return OwnGameStats.of(
+          StationVariant.gameKeyFor(game.config),
+          rounds.cast<Map<Object?, Object?>>(),
+        );
+      }
+    }
+    return null;
   }
 
   bool isDeleting = false;
@@ -279,6 +299,7 @@ class _RoundsState extends State<MyStats> {
                   var totalHits = sortedRounds
                       .map((e) => e['hits'])
                       .fold(0, (dynamic a, b) => a + b);
+                  final own = _ownStats(chosenFilter, ownGames, sortedRounds);
                   var pb = sortedRounds
                       .map((e) => e['score'] as int? ?? 0)
                       .reduce(max);
@@ -328,7 +349,7 @@ class _RoundsState extends State<MyStats> {
                                         color: context.appColors.surface,
                                         flex: 1,
                                         subtitle: 'pb'.toUpperCase(),
-                                        data: pb.toString(),
+                                        data: own?.bestText ?? pb.toString(),
                                       )
                                     : Container(),
                                 SmallProgressCard(
@@ -341,7 +362,9 @@ class _RoundsState extends State<MyStats> {
                                   color: context.appColors.surface,
                                   flex: 1,
                                   subtitle: 'avg score'.toUpperCase(),
-                                  data: chosenFilter == 'stormputt'
+                                  data: own != null
+                                      ? own.averageText
+                                      : chosenFilter == 'stormputt'
                                       ? ((totalHits / totalPutts) * 36)
                                             .toStringAsFixed(1)
                                       : chosenFilter == 'twenty'
@@ -362,8 +385,7 @@ class _RoundsState extends State<MyStats> {
                                       : chosenFilter == 'survival'
                                       ? (totalScore / totalRounds)
                                             .toStringAsFixed(0)
-                                      : chosenFilter == 'madslien' ||
-                                            chosenFilter!.startsWith(_ownGame)
+                                      : chosenFilter == 'madslien'
                                       ? (totalScore / totalRounds)
                                             .toStringAsFixed(0)
                                       : '-',
