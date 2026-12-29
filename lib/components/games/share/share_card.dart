@@ -108,7 +108,8 @@ class ShareCardContent extends StatelessWidget {
   Widget _content(BuildContext context) {
     // Per-game accent from the DS (single source of truth); icon from the
     // design's icon map.
-    final accent = GameIdentity.colorForKey(context, data.gameKey);
+    final accent =
+        data.color ?? GameIdentity.colorForKey(context, data.gameKey);
     final icon = data.iconData ?? GameIdentity.iconForKey(data.gameKey);
     final descriptor = (data.highlight?.trim().isNotEmpty ?? false)
         ? data.highlight!

@@ -85,7 +85,19 @@ async function deleteUser(data, context) {
     throw new functions.https.HttpsError("internal", error.message);
   }
 
-  // 6) Send confirmation email via Nodemailer
+  // 6) Delete the user's own games and station formats (Firestore)
+  try {
+    const db = admin.firestore();
+    await db.recursiveDelete(
+      db.collection("_leaguestations").doc("users").collection(uid),
+    );
+    console.log(`Removed user’s games in _leaguestations/users/${uid}`);
+  } catch (error) {
+    console.error(`Error deleting _leaguestations data: ${error}`);
+    throw new functions.https.HttpsError("internal", error.message);
+  }
+
+  // 7) Send confirmation email via Nodemailer
   const smtpServer = "smtp.proisp.no";
   const smtpUser = process.env.SMTP_ACCOUNT1_USER;
   const smtpPass = process.env.SMTP_ACCOUNT1_PASS;
@@ -146,7 +158,7 @@ Atle at dgputt
     );
   }
 
-  // 6) Return success
+  // 8) Return success
   return {
     success: true,
     message: "User deleted & confirmation email (with cc) sent.",

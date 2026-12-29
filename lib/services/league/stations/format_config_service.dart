@@ -38,6 +38,8 @@ Map<String, dynamic> formatConfigToFlatDoc({
             if (m['key'] != null) 'key': m['key'],
             if (m['putts'] != null) 'putts': m['putts'],
             if (m['distanceIndex'] != null) 'distanceIndex': m['distanceIndex'],
+            'maxDistanceIndex': ?m['maxDistanceIndex'],
+            'choosesDistance': ?m['choosesDistance'],
             if (m['customDistance'] != null)
               'customDistance': m['customDistance'],
             // Persist human label under 'label' (model uses labelOverride)
@@ -64,6 +66,8 @@ FormatConfig formatConfigFromFlatDoc(Map<String, dynamic> data) {
           'key': m['key'],
           'putts': m['putts'],
           'distanceIndex': m['distanceIndex'],
+          'maxDistanceIndex': m['maxDistanceIndex'],
+          'choosesDistance': m['choosesDistance'],
           'customDistance': m['customDistance'],
           // Accept legacy 'label' or 'labelOverride', map into labelOverride
           'labelOverride': (m['label'] ?? m['labelOverride']),
@@ -238,10 +242,12 @@ class FormatConfigService {
         .toList();
   }
 
-  /// Load templates owned by a specific user.
+  /// Load templates owned by a specific user, without the practice games kept
+  /// in the same place (see [isPracticeGame]).
   Future<List<FormatTemplate>> loadUserTemplates(String uid) async {
     final flatSnap = await _userFlatCol(uid).get();
     return flatSnap.docs
+        .where((d) => !isPracticeGame(d.data()))
         .map((d) => FormatTemplate.fromDoc(d, isUser: true))
         .toList();
   }
@@ -336,6 +342,7 @@ class FormatConfigService {
     void scan(Iterable<QueryDocumentSnapshot<Map<String, dynamic>>> docs) {
       for (final doc in docs) {
         final data = doc.data();
+        if (isPracticeGame(data)) continue;
         final String otherName =
             (data['name'] as String?)?.trim().toLowerCase() ?? '';
         if (otherName.isEmpty) {
@@ -374,6 +381,15 @@ class FormatConfigService {
     }
   }
 }
+
+/// Field on a stored format that is one of the player's own practice games.
+const String practiceGameField = 'practiceGame';
+
+/// Whether a stored format is a practice game. Those have nothing to do with
+/// the formats station events are set up with: neither shows up among the
+/// other, and they can have the same name.
+bool isPracticeGame(Map<String, dynamic> data) =>
+    data[practiceGameField] == true;
 
 enum _TemplateScope { global, user }
 
