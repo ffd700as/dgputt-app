@@ -72,6 +72,7 @@ class CustomGame {
   String? get problem {
     final invalid = config.validate();
     if (invalid != null) return invalid;
+    if (config.hasRounds && config.rounds < 1) return 'Enter 1 or more rounds.';
     if (config.roundEnd != RoundEnd.targetScore) return null;
     final reachable = config.maxPoints * config.lapLimit;
     if (config.targetScore <= reachable) return null;

@@ -363,7 +363,7 @@ class _StationsEditorState extends State<StationsEditor> {
       widget.personalGame ? _personalHelp() : _eventHelp();
 
   /// How often the stations are played in a player's own game.
-  String get _allStations => _rounds == 1
+  String get _allStations => _rounds <= 1
       ? 'every station once'
       : 'through all the stations $_rounds times';
 
@@ -977,9 +977,9 @@ class _StationsEditorState extends State<StationsEditor> {
           ),
           onChanged: (txt) {
             final int v = int.tryParse(txt) ?? 0;
-            setState(() {
-              if (v >= 1) _rounds = v;
-            });
+            // Kept when it isn't valid too, so the game can't be saved with a
+            // number that is no longer in the field.
+            setState(() => _rounds = v);
             _emit();
           },
         ),

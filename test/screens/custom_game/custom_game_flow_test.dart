@@ -348,6 +348,11 @@ void main() {
     await tester.enterText(field, '');
     await tester.pumpAndSettle();
     expect(find.text('Enter 1 or more rounds'), findsOneWidget);
+    games.stored.clear();
+    await tapText(tester, 'Save game');
+    expect(find.text('Enter 1 or more rounds.'), findsOneWidget);
+    expect(games.stored, isEmpty);
+    await tester.ensureVisible(field);
     await tester.enterText(field, '3');
     await tester.pumpAndSettle();
     expect(find.text('Enter 1 or more rounds'), findsNothing);
