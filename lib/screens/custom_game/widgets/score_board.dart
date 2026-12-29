@@ -139,7 +139,7 @@ class ScoreBoard extends StatelessWidget {
     _strip(),
   ];
 
-  String get _roundText => 'Round ${session.round} of ${session.rounds}';
+  String get _roundText => 'Lap ${session.round} of ${session.rounds}';
 
   int _puttsLeft() =>
       _config.stations.skip(session.played).fold(0, (sum, s) => sum + s.putts);

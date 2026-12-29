@@ -367,10 +367,10 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await pump(tester, PlayGameScreen(game: saved));
     expect(find.text('points of 30'), findsOneWidget);
-    expect(find.text('Round 1 of 3'), findsOneWidget);
+    expect(find.text('Lap 1 of 3'), findsOneWidget);
     await score(tester, '4');
     await score(tester, '4');
-    expect(find.text('Round 2 of 3'), findsOneWidget);
+    expect(find.text('Lap 2 of 3'), findsOneWidget);
     expect(find.text('20 putts left'), findsOneWidget);
     expect(find.byType(ScoresheetCell), findsNWidgets(2));
     expect(tester.takeException(), isNull);
