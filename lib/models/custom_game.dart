@@ -64,8 +64,7 @@ class CustomGame {
   );
 
   /// Whether [config] can be played alone: any way to play, all from standard
-  /// distances. A game made unplayable in the league's format editor is left
-  /// out.
+  /// distances. A stored game that can't be is left out.
   static bool isPlayable(FormatConfig config) =>
       config.savesToStats && config.validate() == null;
 

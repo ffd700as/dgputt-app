@@ -242,19 +242,13 @@ class FormatConfigService {
         .toList();
   }
 
-  /// Load templates owned by a specific user. The player's own practice games
-  /// are among them, except those an event can't play: with random or
-  /// chosen distances (everyone putts from the same one) or more than one
-  /// round.
+  /// Load templates owned by a specific user, without the practice games kept
+  /// in the same place (see [isPracticeGame]).
   Future<List<FormatTemplate>> loadUserTemplates(String uid) async {
     final flatSnap = await _userFlatCol(uid).get();
     return flatSnap.docs
+        .where((d) => !isPracticeGame(d.data()))
         .map((d) => FormatTemplate.fromDoc(d, isUser: true))
-        .where(
-          (t) =>
-              t.config.playedRounds == 1 &&
-              !t.config.stations.any((s) => s.hasOpenDistance),
-        )
         .toList();
   }
 
@@ -348,6 +342,7 @@ class FormatConfigService {
     void scan(Iterable<QueryDocumentSnapshot<Map<String, dynamic>>> docs) {
       for (final doc in docs) {
         final data = doc.data();
+        if (isPracticeGame(data)) continue;
         final String otherName =
             (data['name'] as String?)?.trim().toLowerCase() ?? '';
         if (otherName.isEmpty) {
@@ -386,6 +381,15 @@ class FormatConfigService {
     }
   }
 }
+
+/// Field on a stored format that is one of the player's own practice games.
+const String practiceGameField = 'practiceGame';
+
+/// Whether a stored format is a practice game. Those have nothing to do with
+/// the formats station events are set up with: neither shows up among the
+/// other, and they can have the same name.
+bool isPracticeGame(Map<String, dynamic> data) =>
+    data[practiceGameField] == true;
 
 enum _TemplateScope { global, user }
 

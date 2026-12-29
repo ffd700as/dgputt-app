@@ -6,15 +6,16 @@ import 'package:dgputt/services/league/stations/format_config_service.dart';
 
 /// Loads and saves the practice games players make.
 ///
-/// They are kept with the player's own station formats
+/// They are stored in the same place as the player's station event formats
 /// (`_leaguestations/users/{uid}/{id}`), which only the player can read and
-/// write. [_practiceField] tells them apart from formats made for a league.
+/// write. [_practiceField] keeps the two apart: neither is listed with the
+/// other.
 class CustomGameService {
   CustomGameService({this._firestore});
 
   final FirebaseFirestore? _firestore;
 
-  static const String _practiceField = 'practiceGame';
+  static const String _practiceField = practiceGameField;
   static const String _descriptionField = 'description';
   static const String _iconField = 'icon';
   static const String _colorField = 'color';
