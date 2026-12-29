@@ -18,6 +18,7 @@ class ProfileProvider extends ChangeNotifier {
   double hitPercentage = 0.0;
   Color firstGradientColor = kLightBlueC;
   String? country;
+  FavouritePutter? favouritePutter;
 
   bool isLoading = true;
   bool editMode = false;
@@ -81,6 +82,7 @@ class ProfileProvider extends ChangeNotifier {
       displayName = data.displayName;
       memberSince = data.memberSince ?? DateTime.now();
       country = data.country;
+      favouritePutter = data.favouritePutter;
       // Never replace a routine that is being edited.
       if (!editMode) routine = data.routine;
       totalPutts = data.totalPutts;
@@ -154,6 +156,28 @@ class ProfileProvider extends ChangeNotifier {
     }
   }
 
+  /// Null shows no putter on the profile. Throws when it could not be saved,
+  /// and a [TimeoutException] when it is changed here but still waits for a
+  /// connection.
+  Future<void> saveFavouritePutter(FavouritePutter? putter) async {
+    void change() {
+      favouritePutter = putter;
+      notifyListeners();
+    }
+
+    try {
+      await dbUsersRef
+          .child(FirebaseAuth.instance.currentUser!.uid)
+          .child('favouritePutter')
+          .set(putter?.toJson())
+          .timeout(const Duration(seconds: 10));
+      change();
+    } on TimeoutException {
+      change();
+      rethrow;
+    }
+  }
+
   dynamic resetData() {
     displayName = '';
     memberSince = DateTime.now();
@@ -164,6 +188,7 @@ class ProfileProvider extends ChangeNotifier {
     jylyRating = 0;
     routine = [];
     country = null;
+    favouritePutter = null;
     isLoading = false;
     notifyListeners();
   }

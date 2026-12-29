@@ -23,6 +23,12 @@ class FakeEventDatabase {
       ? Completer<void>().future
       : Future<void>.value();
 
+  /// Writes wait for this, in line, as without a connection.
+  Completer<void>? offline;
+
+  /// Makes every `set` and `update` fail.
+  bool failing = false;
+
   int _pushed = 0;
 
   /// Paths written to.
@@ -69,6 +75,9 @@ class FakeEventDatabase {
   static Object? _asStored(Object? value) {
     final Map<Object?, Object?> map;
     if (value is Map) {
+      if (value['.sv'] == 'timestamp') {
+        return DateTime.now().millisecondsSinceEpoch;
+      }
       map = value;
     } else if (value is List) {
       map = value.asMap();
@@ -130,20 +139,27 @@ class _FakeRef extends Fake implements DatabaseReference {
   }
 
   @override
-  Future<void> set(Object? value) async => _db.write(path, value);
+  Future<void> set(Object? value) async {
+    if (_db.offline case final Completer<void> offline) await offline.future;
+    if (_db.failing) throw StateError('Not saved');
+    _db.write(path, value);
+  }
 
   @override
   Future<void> update(Map<String, Object?> value) async {
+    if (_db.failing) throw StateError('Not saved');
     for (final String k in value.keys) {
       await _db._answer('$path/$k');
     }
+    // Last, so that writes go through in the order they were made.
+    if (_db.offline case final Completer<void> offline) await offline.future;
     // All or nothing.
     value.forEach((String k, Object? v) => _db.rules?.call('$path/$k', v));
     value.forEach((String k, Object? v) => _db.write('$path/$k', v));
   }
 
   @override
-  Future<void> remove() async => _db.write(path, null);
+  Future<void> remove() => set(null);
 
   @override
   DatabaseReference get root => _FakeRef(_db, '');

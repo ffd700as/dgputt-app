@@ -42,6 +42,7 @@ enum CustomGameIcon {
   target(Icons.gps_fixed, IconGroup.games),
   sevens(Icons.scoreboard, IconGroup.games),
   sevensHandicap(Icons.filter_7, IconGroup.games),
+  science(Icons.science, IconGroup.games),
 
   // Sport.
   golf(Icons.sports_golf, IconGroup.sport),
@@ -278,7 +279,6 @@ enum CustomGameIcon {
   saw(Icons.carpenter, IconGroup.things),
   construction(Icons.construction, IconGroup.things),
   telescope(Icons.biotech, IconGroup.things),
-  science(Icons.science, IconGroup.things),
   gasBottle(Icons.propane, IconGroup.things),
   satellite(Icons.satellite_alt, IconGroup.things),
   money(Icons.savings, IconGroup.things),

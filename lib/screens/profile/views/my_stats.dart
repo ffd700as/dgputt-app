@@ -59,6 +59,7 @@ class _RoundsState extends State<MyStats> {
     'sevens',
     'streak',
     'stations',
+    'puttinglab',
   ];
 
   /// Start of the filter values for the player's own games; the id follows.

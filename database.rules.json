@@ -22,6 +22,18 @@
         "isAdmin": {
           ".validate": "newData.val() === data.val() || (!data.exists() && newData.val() === false) || root.child('_users').child(auth.uid).child('isAdmin').val() === true"
         },
+        "favouritePutter": {
+          ".validate": "newData.hasChildren(['id', 'name'])",
+          "id": {
+            ".validate": "newData.isString() && newData.val().length <= 100"
+          },
+          "name": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 200"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
         "isTester": {
           ".validate": "newData.val() === data.val() || (!data.exists() && newData.val() === false) || root.child('_users').child(auth.uid).child('isAdmin').val() === true"
         }
@@ -55,6 +67,174 @@
         ],
         "$puttId": {
           ".write": "auth.uid === $uid && !data.exists()"
+        }
+      }
+    },
+    "_putterCatalog": {
+      ".read": "auth != null"
+    },
+    "_putters": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$putterId": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.hasChildren(['mold', 'plastic', 'createdAt'])",
+          "mold": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
+          },
+          "plastic": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
+          },
+          "createdAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "retiredAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "nickname": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 40"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "_puttLab": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "battles": {
+          "$battleId": {
+            ".write": "auth != null && auth.uid === $uid",
+            ".validate": "newData.hasChildren(['finishedAt', 'distanceIndex', 'plannedRounds', 'rounds', 'putters'])",
+            "finishedAt": {
+              ".validate": "newData.isNumber()"
+            },
+            "distanceIndex": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 11"
+            },
+            "plannedRounds": {
+              ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 100"
+            },
+            "rounds": {
+              ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= newData.parent().child('plannedRounds').val()"
+            },
+            "puttsPerSet": {
+              ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 10"
+            },
+            "putters": {
+              "$putterId": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= newData.parent().parent().child('rounds').val() * (newData.parent().parent().child('puttsPerSet').exists() ? newData.parent().parent().child('puttsPerSet').val() : 1)"
+              }
+            },
+            "parameter": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "names": {
+              "$putterId": {
+                ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100 && newData.parent().parent().child('putters').child($putterId).exists()"
+              }
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "experiments": {
+          "$experimentId": {
+            ".write": "auth != null && auth.uid === $uid",
+            ".validate": "newData.hasChildren(['parameter', 'options', 'distances', 'puttsPerSet', 'order', 'createdAt', 'run'])",
+            "parameter": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "options": {
+              ".validate": "newData.hasChildren(['0', '1'])",
+              "$i": {
+                ".validate": "$i.matches(/^[0-9]$/) && newData.hasChild('name')",
+                "name": {
+                  ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
+                },
+                "putter": {
+                  ".validate": "newData.isString() && newData.val().length <= 100"
+                },
+                "$other": {
+                  ".validate": false
+                }
+              }
+            },
+            "distances": {
+              "$i": {
+                ".validate": "$i.matches(/^[0-2]$/) && newData.isNumber() && newData.val() >= 0 && newData.val() <= 11"
+              }
+            },
+            "puttsPerSet": {
+              ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 10"
+            },
+            "order": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "createdAt": {
+              ".validate": "newData.isNumber()"
+            },
+            "sealed": {
+              ".validate": "newData.isBoolean()"
+            },
+            "countInProgress": {
+              ".validate": "newData.isBoolean()"
+            },
+            "run": {
+              ".validate": "newData.isNumber() && newData.val() >= 1"
+            },
+            "guess": {
+              ".validate": "newData.isNumber() && newData.val() >= -1 && newData.val() <= 10"
+            },
+            "finished": {
+              ".validate": "newData.isBoolean()"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "sessions": {
+          "$experimentId": {
+            ".write": "auth != null && auth.uid === $uid && !newData.exists()",
+            "$sessionId": {
+              ".write": "auth != null && auth.uid === $uid",
+              ".validate": "newData.hasChildren(['run', 'startedAt', 'finishedAt', 'puttsPerSet', 'options', 'distances', 'hits'])",
+              "options": {
+                ".validate": "newData.isString() && newData.val().matches(/^[A-J]+$/) && newData.val().length <= 2000"
+              },
+              "distances": {
+                "$i": {
+                  ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 11"
+                }
+              },
+              "hits": {
+                "$i": {
+                  ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= newData.parent().parent().child('puttsPerSet').val()"
+                }
+              },
+              "run": {
+                ".validate": "newData.isNumber() && newData.val() >= 1"
+              },
+              "startedAt": {
+                ".validate": "newData.isNumber()"
+              },
+              "finishedAt": {
+                ".validate": "newData.isNumber()"
+              },
+              "puttsPerSet": {
+                ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 10"
+              },
+              "counted": {
+                ".validate": "newData.isBoolean()"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          }
         }
       }
     },

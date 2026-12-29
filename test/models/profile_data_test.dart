@@ -22,6 +22,18 @@ void main() {
     }
   });
 
+  test('a favourite putter needs both an id and a name', () {
+    FavouritePutter? read(Object? node) =>
+        ProfileData.fromJson({'favouritePutter': node}, null).favouritePutter;
+    expect(
+      read({'id': 'p1', 'name': 'Luna Jawbreaker'})?.name,
+      'Luna Jawbreaker',
+    );
+    expect(read({'id': 'p1'}), isNull);
+    expect(read('Luna'), isNull);
+    expect(read(null), isNull);
+  });
+
   test('the stored profile wins over the login', () {
     final data = ProfileData.fromJson(
       {

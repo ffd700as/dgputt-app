@@ -11,6 +11,7 @@ import 'package:dgputt/screens/putt/games/stormputt.dart';
 import 'package:dgputt/screens/putt/games/streak.dart';
 import 'package:dgputt/screens/putt/games/survival.dart';
 import 'package:dgputt/screens/putt/games/twenty.dart';
+import 'package:dgputt/screens/putting_lab/putting_lab_screen.dart';
 import 'package:dgputt/utils/show_subscribe_bodysheet.dart';
 import 'package:dgputt/utils/navigator_key.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
@@ -250,5 +251,23 @@ final List<Game> _games = [
     time: 2,
     game: const Aim(),
     free: false,
+  ),
+  Game(
+    title: 'Putting Lab',
+    subtitle: 'Test what makes you hit more.\nBattles and comparisons',
+    dbString: 'puttinglab',
+    short: 'lab',
+    description: [
+      'Test 2 to 10 putters, stances or anything else. Change only that one thing, and putt with all of them from the same distance.',
+      'Battle: a set number of rounds. Putt once with every option each round. Tap the ones that missed, or the ones that went in, whichever is quicker.',
+      'Most hits after the last round wins. If it is a tie, they share the title.',
+      'Comparison: the app says what to putt with next. Keep going, over as many sessions as you like, until you are satisfied with the answer.',
+      'A comparison shows the chance of each option being your best. More putts and fewer options make the answer more reliable.',
+    ],
+    putters: '10',
+    icon: Icons.science,
+    time: 3,
+    game: const PuttingLabScreen(),
+    free: true,
   ),
 ];

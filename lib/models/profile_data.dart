@@ -9,6 +9,22 @@ String displayNameOr(Object? stored, String? fallback) {
   return name.isNotEmpty ? name : (fallback ?? '').trim();
 }
 
+/// Stored with its name: other players can read a profile, but not the putters
+/// someone owns.
+class FavouritePutter {
+  const FavouritePutter({required this.id, required this.name});
+
+  final String id;
+  final String name;
+
+  static FavouritePutter? fromJson(Object? json) =>
+      json is Map && json['id'] is String && json['name'] is String
+      ? FavouritePutter(id: json['id'] as String, name: json['name'] as String)
+      : null;
+
+  Map<String, Object?> toJson() => {'id': id, 'name': name};
+}
+
 /// The signed-in user's profile page, read from `_users/{uid}` and
 /// `_totalStats/user/{uid}`. Anything missing gets a neutral value, so one
 /// absent field never hides the rest.
@@ -22,6 +38,7 @@ class ProfileData {
     required this.totalHits,
     required this.totalRounds,
     required this.jylyRating,
+    this.favouritePutter,
   });
 
   final String displayName;
@@ -34,6 +51,9 @@ class ProfileData {
   final int totalHits;
   final int totalRounds;
   final int jylyRating;
+
+  /// The putter the player shows on their profile.
+  final FavouritePutter? favouritePutter;
 
   double get hitPercentage =>
       totalPutts == 0 ? 0 : totalHits / totalPutts * 100;
@@ -55,6 +75,7 @@ class ProfileData {
           (created is String ? DateTime.tryParse(created) : null) ??
           loginCreated,
       country: country is String ? country : null,
+      favouritePutter: FavouritePutter.fromJson(profile['favouritePutter']),
       routine: <Routine>[
         if (routine is List)
           for (final Object? step in routine)

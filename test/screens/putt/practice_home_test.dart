@@ -115,7 +115,7 @@ void main() {
 
   testWidgets('until it is changed, every game is there', (tester) async {
     await pump(tester);
-    expect(tiles(tester), hasLength(13));
+    expect(tiles(tester), hasLength(14));
     expect(tiles(tester).first, 'stormputt');
     expect(tiles(tester).last, 'garage ladder');
     expect(find.byType(ShortcutCard), findsNothing);
@@ -127,7 +127,7 @@ void main() {
   ) async {
     await pump(tester, home: chosen(['jyly', 'own:g1', 'own:gone', 'twenty']));
     expect(tiles(tester), ['jyly', 'garage ladder', 'twenty']);
-    expect(find.text('10 more, or create your own'), findsOneWidget);
+    expect(find.text('11 more, or create your own'), findsOneWidget);
     expect(find.byIcon(Icons.person), findsOneWidget);
   });
 
@@ -243,6 +243,7 @@ void main() {
       'frøysa',
       'shuffle',
       'aim',
+      'putting lab',
     ]);
     await expectGames('Target score', ['hundred', 'cornhole']);
     await expectGames('Survival', ['survival', 'streak']);
