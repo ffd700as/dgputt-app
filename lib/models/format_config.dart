@@ -35,6 +35,16 @@ class StationDef {
   /// Index into the distance table (>= 0). Use -1 for "Not defined". Null means custom.
   final int? distanceIndex;
 
+  /// Set when the distance is drawn at random each time the station is
+  /// putted at: from [distanceIndex] to this one, both included. Only for
+  /// games played alone; an event has no draw everyone could share.
+  final int? maxDistanceIndex;
+
+  /// The player chooses the distance each time, just before putting at the
+  /// station. [distanceIndex] then only holds the place. Only for games
+  /// played alone.
+  final bool choosesDistance;
+
   /// Optional explicit label; if set, overrides any distance-based label.
   final String? labelOverride;
 
@@ -60,6 +70,8 @@ class StationDef {
     required this.key,
     required this.putts,
     this.distanceIndex,
+    this.maxDistanceIndex,
+    this.choosesDistance = false,
     this.labelOverride,
     this.customDistance,
     this.weight = 1,
@@ -87,6 +99,7 @@ class StationDef {
     final String? rawKey = _coerceString(json['key'])?.trim();
     final int putts = (_coerceInt(json['putts']) ?? 2).clamp(1, maxPutts);
     final int? distanceIndex = _coerceInt(json['distanceIndex']);
+    final int? maxDistanceIndex = _coerceInt(json['maxDistanceIndex']);
     final String? labelOverride = _coerceString(json['labelOverride'])?.trim();
     final String? customDistance = _coerceString(json['customDistance'])
         ?.trim();
@@ -111,6 +124,8 @@ class StationDef {
     return StationDef(
       key: key,
       distanceIndex: distanceIndex,
+      maxDistanceIndex: maxDistanceIndex,
+      choosesDistance: json['choosesDistance'] == true,
       labelOverride: (labelOverride == null || labelOverride.isEmpty)
           ? null
           : labelOverride,
@@ -128,6 +143,8 @@ class StationDef {
   Map<String, dynamic> toJson() => {
     'key': key,
     'distanceIndex': distanceIndex,
+    'maxDistanceIndex': ?maxDistanceIndex,
+    if (choosesDistance) 'choosesDistance': true,
     'labelOverride': labelOverride,
     if (customDistance != null) 'customDistance': customDistance,
     'putts': putts,
@@ -162,10 +179,19 @@ class StationDef {
       distanceIndex! >= 0 &&
       (customDistance == null || customDistance!.trim().isEmpty);
 
+  /// Whether the distance is drawn at random, see [maxDistanceIndex].
+  bool get isRandom =>
+      isStandard && maxDistanceIndex != null && !choosesDistance;
+
+  /// Whether the distance is only known once the station is played.
+  bool get hasOpenDistance => isRandom || choosesDistance;
+
   /// Copy with selective overrides.
   StationDef copyWith({
     String? key,
     Object? distanceIndex = _unset,
+    Object? maxDistanceIndex = _unset,
+    bool? choosesDistance,
     Object? labelOverride = _unset,
     Object? customDistance = _unset,
     Object? tags = _unset,
@@ -179,6 +205,10 @@ class StationDef {
       distanceIndex: identical(distanceIndex, _unset)
           ? this.distanceIndex
           : distanceIndex as int?,
+      maxDistanceIndex: identical(maxDistanceIndex, _unset)
+          ? this.maxDistanceIndex
+          : maxDistanceIndex as int?,
+      choosesDistance: choosesDistance ?? this.choosesDistance,
       labelOverride: identical(labelOverride, _unset)
           ? this.labelOverride
           : (labelOverride as String?),
@@ -799,6 +829,34 @@ class FormatConfig {
   /// putted when it ran out is the last one that counts. Most points wins.
   final int timeLimitSeconds;
 
+  /// Score in order and Time, in a player's own game: times all the
+  /// stations are played through. See [playedRounds] and [unrolled].
+  final int rounds;
+
+  static const int maxRounds = 99;
+
+  /// [rounds] where they count: a time limit repeats the stations by itself,
+  /// and by makes has its attempts.
+  int get playedRounds => hasRounds ? rounds.clamp(1, maxRounds) : 1;
+
+  /// Whether this way to play can have more than one of [rounds].
+  bool get hasRounds =>
+      isTimeRound ||
+      (roundEnd == RoundEnd.allStations && !isByMakes && !isTimeLimit);
+
+  /// The same game with every station of every round written out. That is how
+  /// it is played and scored, so it also shares its statistics with a game
+  /// where the player added all those stations by hand.
+  FormatConfig get unrolled => playedRounds == 1
+      ? this
+      : copyWith(
+          rounds: 1,
+          stations: [
+            for (int i = 0; i < stations.length * playedRounds; i++)
+              stations[i % stations.length].copyWith(key: 'S${i + 1}'),
+          ],
+        );
+
   /// Time limits to choose from, in seconds.
   static const List<int> timeLimitChoices = [
     30,
@@ -869,6 +927,8 @@ class FormatConfig {
     unlimitedLaps,
   ];
 
+  static const int defaultMaxLaps = 3;
+
   /// Saved as [maxLaps] for no lap limit.
   static const int unlimitedLaps = 0;
 
@@ -879,7 +939,7 @@ class FormatConfig {
   /// [maxLaps] read from saved data: no limit, one of the choices, or the
   /// nearest sensible value.
   static int cleanMaxLaps(Object? raw) {
-    final int v = (raw as num?)?.toInt() ?? 3;
+    final int v = (raw as num?)?.toInt() ?? defaultMaxLaps;
     if (v <= unlimitedLaps) return unlimitedLaps;
     if (maxLapChoices.contains(v)) return v;
     return v > 10 ? 20 : v;
@@ -926,7 +986,7 @@ class FormatConfig {
     this.roundEnd = RoundEnd.allStations,
     this.targetScore = 50,
     this.targetExact = false,
-    this.maxLaps = 3,
+    this.maxLaps = defaultMaxLaps,
     this.horseWord = defaultHorseWord,
     this.survivalLives = defaultSurvivalLives,
     this.survivalIncreasing = false,
@@ -943,6 +1003,7 @@ class FormatConfig {
     this.missPenaltySeconds = 5,
     this.scoreTiesOnTime = false,
     this.timeLimitSeconds = 0,
+    this.rounds = 1,
     this.saveToStats = false,
   }) : storedDistanceMode = distanceMode;
 
@@ -1056,6 +1117,52 @@ class FormatConfig {
     }
     return st.putts;
   }
+
+  /// Whether one player can land on [targetScore] exactly within the lap
+  /// limit, by the rules of [exactWalk].
+  bool get canHitExactTarget {
+    // Per station and number of putts: the points it can give.
+    final Map<(int, int), Set<int>> results = {};
+    Set<int> resultsAt(int station, int putts) =>
+        results[(station, putts)] ??= _possiblePoints(stations[station], putts);
+
+    final Set<int> totals = {0};
+    for (int lap = 0; lap < lapLimit; lap++) {
+      final int before = totals.length;
+      for (int i = 0; i < stations.length; i++) {
+        for (final int total in totals.toList()) {
+          final int left = targetScore - total;
+          for (final int points in resultsAt(i, exactPuttsAt(i, left))) {
+            if (points == left) return true;
+            if (points < left) totals.add(total + points);
+          }
+        }
+      }
+      // Another lap can't add anything either.
+      if (totals.length == before) return false;
+    }
+    return false;
+  }
+
+  /// Every score [putts] putts at [st] can give.
+  static Set<int> _possiblePoints(StationDef st, int putts) => {
+    for (int hits = 0; hits <= putts; hits++)
+      for (final int first in const [0, 1])
+        for (final int last in putts == 1 ? [first] : const [0, 1])
+          if (putts == 1
+              ? hits == first
+              : hits >= first + last && hits - first - last <= putts - 2)
+            st.points.stationPoints(
+              hits: hits,
+              putts: putts,
+              weight: st.weight,
+              madeMask: putts == 1
+                  ? first
+                  : first |
+                        last << (putts - 1) |
+                        ((1 << (hits - first - last)) - 1) << 1,
+            ),
+  };
 
   /// Exact target: walks station sequences for a team (one member in
   /// singles) whose points count [factor] times. Before each station the
@@ -1956,6 +2063,8 @@ class FormatConfig {
           switch (mode) {
             StationDistanceMode.none => s.copyWith(
               distanceIndex: -1,
+              maxDistanceIndex: null,
+              choosesDistance: false,
               customDistance: null,
             ),
             StationDistanceMode.standard => s.copyWith(
@@ -1964,6 +2073,8 @@ class FormatConfig {
             ),
             StationDistanceMode.custom => s.copyWith(
               distanceIndex: null,
+              maxDistanceIndex: null,
+              choosesDistance: false,
               customDistance: s.customDistance,
             ),
           },
@@ -2088,6 +2199,7 @@ class FormatConfig {
       }(),
       scoreTiesOnTime: json['scoreTiesOnTime'] == true,
       timeLimitSeconds: cleanTimeLimitSeconds(json['timeLimitSeconds']),
+      rounds: ((json['rounds'] as num?)?.toInt() ?? 1).clamp(1, maxRounds),
       saveToStats: json['saveToStats'] == true,
     );
   }
@@ -2145,6 +2257,7 @@ class FormatConfig {
     'missPenaltySeconds': missPenaltySeconds,
     'scoreTiesOnTime': scoreTiesOnTime,
     'timeLimitSeconds': timeLimitSeconds,
+    'rounds': rounds,
     'saveToStats': saveToStats,
   };
 
@@ -2175,6 +2288,7 @@ class FormatConfig {
     int? missPenaltySeconds,
     bool? scoreTiesOnTime,
     int? timeLimitSeconds,
+    int? rounds,
     bool? saveToStats,
   }) {
     return FormatConfig(
@@ -2205,6 +2319,7 @@ class FormatConfig {
       missPenaltySeconds: missPenaltySeconds ?? this.missPenaltySeconds,
       scoreTiesOnTime: scoreTiesOnTime ?? this.scoreTiesOnTime,
       timeLimitSeconds: timeLimitSeconds ?? this.timeLimitSeconds,
+      rounds: rounds ?? this.rounds,
       saveToStats: saveToStats ?? this.saveToStats,
     );
   }
@@ -2280,6 +2395,11 @@ class FormatConfig {
       //  - distanceIndex < -1  => invalid
       if (s.distanceIndex != null && s.distanceIndex! < -1) {
         return 'Station ${i + 1}: distance index invalid.';
+      }
+      final int? max = s.maxDistanceIndex;
+      if (max != null &&
+          (max < (s.distanceIndex ?? -1) || max >= standardDistanceCount)) {
+        return 'Station ${i + 1}: the max distance is shorter than the min.';
       }
       // No requirement to fill distance when "Not defined" (-1) is used
       // or when customDistance is provided.

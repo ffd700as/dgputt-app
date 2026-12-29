@@ -23,9 +23,16 @@ class SessionSummaryView extends StatelessWidget {
     required this.summary,
     required this.score,
     required this.gameKey,
+    this.gameName,
+    this.gameColor,
     this.highlight,
     this.formatScore,
+    this.showMilestones = true,
   });
+
+  /// False for a round that doesn't count in the totals: it moves neither the
+  /// daily goal nor a level.
+  final bool showMilestones;
 
   final RoundSummary summary;
 
@@ -35,6 +42,13 @@ class SessionSummaryView extends StatelessWidget {
   /// The game this round was. Names the level ladder ("Stormputt level 3") and
   /// tints it, from the one identity the rest of the session reads.
   final String gameKey;
+
+  /// Names the level ladder for a game [gameKey] has no name for: one the
+  /// player made.
+  final String? gameName;
+
+  /// Tints the level ladder for such a game.
+  final Color? gameColor;
 
   /// The session's [SessionHighlightService] badge text, if any. When it
   /// names a personal achievement, the compare row shows that instead of the
@@ -64,11 +78,14 @@ class SessionSummaryView extends StatelessWidget {
           SummaryBoxStrip(boxes: summary.boxes, title: summary.stripTitle),
           const VerticalGap.tiny(),
         ],
-        SummaryMilestonesCard(
-          level: summary.level,
-          dailyGoal: summary.dailyGoal,
-          gameKey: gameKey,
-        ),
+        if (showMilestones)
+          SummaryMilestonesCard(
+            level: summary.level,
+            dailyGoal: summary.dailyGoal,
+            gameKey: gameKey,
+            gameName: gameName,
+            gameColor: gameColor,
+          ),
       ],
     );
   }
@@ -88,6 +105,7 @@ class SessionSummaryHero extends StatelessWidget {
     required this.putts,
     required this.gameKey,
     this.gameColor,
+    this.gameIcon,
     this.outOf,
     this.valueCaption,
     this.distanceLabel,
@@ -143,11 +161,14 @@ class SessionSummaryHero extends StatelessWidget {
   /// colour - survival's rienk, whose app bar the band has to match.
   final Color? gameColor;
 
+  /// Overrides the glyph [gameKey] resolves to, for a game the player made.
+  final IconData? gameIcon;
+
   @override
   Widget build(BuildContext context) {
     final gameColor =
         this.gameColor ?? GameIdentity.colorForKey(context, gameKey);
-    final gameIcon = GameIdentity.iconForKey(gameKey);
+    final gameIcon = this.gameIcon ?? GameIdentity.iconForKey(gameKey);
     final colors = context.appColors;
     final text = context.appText;
     final dimensions = context.appDimensions;

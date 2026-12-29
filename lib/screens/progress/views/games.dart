@@ -2,12 +2,16 @@ import 'package:material_ui/material_ui.dart';
 import 'package:dgputt/components/progress/putts_hits_card.dart';
 import 'package:dgputt/components/progress/variant_stats_card.dart';
 import 'package:dgputt/screens/progress/components/cornhole_opponent_card.dart';
+import 'package:dgputt/screens/progress/components/own_game_progress.dart';
 import 'package:dgputt/services/data/hit_putt_data_filter.dart';
+import 'package:dgputt/models/custom_game.dart';
 import 'package:dgputt/models/game.dart';
+import 'package:dgputt/providers/custom_games_provider.dart';
 import 'package:dgputt/components/progress/variant_labels.dart';
 import 'package:dgputt/components/progress/data_aggregation.dart';
 import 'package:dgputt/components/progress/game_selector.dart';
 import 'package:dgputt/components/progress/period_selector.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:provider/provider.dart';
 import 'package:dgputt/providers/progress_games_provider.dart';
 import 'package:dgputt/providers/setting_provider.dart';
@@ -32,6 +36,8 @@ class GamesState extends State<Games> with AutomaticKeepAliveClientMixin {
     super.initState();
     Future.microtask(() {
       if (!mounted) return;
+      final uid = FirebaseAuth.instance.currentUser?.uid;
+      if (uid != null) context.read<CustomGamesProvider>().load(uid);
       final gamesProvider = Provider.of<ProgressGamesProvider>(
         context,
         listen: false,
@@ -59,6 +65,14 @@ class GamesState extends State<Games> with AutomaticKeepAliveClientMixin {
 
   static const List<GameType> _games = GameType.values;
 
+  /// First day counted in [period], or null for all time. Twelve months are
+  /// this one and the eleven before it.
+  static DateTime? _periodStart(String period) {
+    if (period != '12m') return null;
+    final now = DateTime.now();
+    return DateTime(now.year, now.month - 11);
+  }
+
   // Removed initState and the state fields as per instructions
 
   // This method is used to build the data for the graph or table
@@ -75,8 +89,23 @@ class GamesState extends State<Games> with AutomaticKeepAliveClientMixin {
       return const Center(child: CircularProgressIndicator.adaptive());
     }
 
-    final String selectedGame = gamesProvider.selectedGame;
-    final List<String> gamestrings = gamesProvider.variantSuffixes;
+    final ownGames = context.watch<CustomGamesProvider>().games;
+    CustomGame? ownGame;
+    for (final g in ownGames) {
+      if (GameSelector.ownGameValue(g) == gamesProvider.selectedGame) {
+        ownGame = g;
+      }
+    }
+    // An own game that has been deleted can still be the selected one.
+    final bool known =
+        ownGame != null ||
+        _games.any((g) => g.key == gamesProvider.selectedGame);
+    final String selectedGame = known
+        ? gamesProvider.selectedGame
+        : GameType.stormputt.key;
+    final List<String> gamestrings = known
+        ? gamesProvider.variantSuffixes
+        : getVariantLabels(selectedGame, dst).keys.toList();
     final String selectedPeriod = gamesProvider.selectedPeriod;
     if (selectedGame == 'aim' &&
         !progressProvider.aimPuttsLoaded &&
@@ -134,6 +163,7 @@ class GamesState extends State<Games> with AutomaticKeepAliveClientMixin {
                     child: GameSelector(
                       selectedGame: selectedGame,
                       games: _games,
+                      ownGames: ownGames,
                       dst: dst,
                       onChanged: (value) {
                         if (value != null) {
@@ -163,51 +193,62 @@ class GamesState extends State<Games> with AutomaticKeepAliveClientMixin {
           child: SingleChildScrollView(
             child: Column(
               children: [
-                if (selectedGame == 'jyly') ...[
-                  JylyRatingCard(
-                    userRounds: userRounds,
-                    liveRating: liveRating,
-                    previousLiveRating: previousLiveRating,
-                    // userRounds: userRounds,
-                    color: color,
-                  ),
-                  GlobalJylyTable(
-                    userProfiles: progressProvider.userProfiles,
-                    jylyList: progressProvider.jylyList,
-                    color: color,
-                  ),
-                ],
-                PuttsHitsCard(
-                  data: data,
-                  compareData: compareData,
-                  color: color,
-                ),
-                const VerticalGap.small(),
-                if (selectedGame == 'cornhole')
-                  CornholeOpponentCard(
+                if (ownGame != null)
+                  OwnGameProgress(
+                    key: ValueKey(ownGame.id),
+                    game: ownGame,
                     dst: dst,
-                    color: color,
-                    totalUserData: totalUserData,
-                    selectedPeriod: selectedPeriod,
+                    compareData: compareData,
+                    since: _periodStart(selectedPeriod),
+                    refreshedWith: totalUserData,
                   )
-                else if (selectedGame == 'aim')
-                  AimStatsCard(
-                    aimPutts: progressProvider.aimPutts ?? [],
-                    selectedPeriod: selectedPeriod,
-                    color: color,
-                  )
-                else if (selectedGame != 'sevens')
-                  VariantStatsCard(
-                    statsList: computeVariantStats(
-                      totalUserData: totalUserData,
-                      selectedGame: selectedGame,
-                      variantSuffixes: gamestrings,
-                      selectedPeriod: selectedPeriod,
+                else ...[
+                  if (selectedGame == 'jyly') ...[
+                    JylyRatingCard(
+                      userRounds: userRounds,
+                      liveRating: liveRating,
+                      previousLiveRating: previousLiveRating,
+                      // userRounds: userRounds,
+                      color: color,
                     ),
-                    selectedGame: selectedGame,
-                    dst: dst,
+                    GlobalJylyTable(
+                      userProfiles: progressProvider.userProfiles,
+                      jylyList: progressProvider.jylyList,
+                      color: color,
+                    ),
+                  ],
+                  PuttsHitsCard(
+                    data: data,
+                    compareData: compareData,
                     color: color,
                   ),
+                  const VerticalGap.small(),
+                  if (selectedGame == 'cornhole')
+                    CornholeOpponentCard(
+                      dst: dst,
+                      color: color,
+                      totalUserData: totalUserData,
+                      selectedPeriod: selectedPeriod,
+                    )
+                  else if (selectedGame == 'aim')
+                    AimStatsCard(
+                      aimPutts: progressProvider.aimPutts ?? [],
+                      selectedPeriod: selectedPeriod,
+                      color: color,
+                    )
+                  else if (selectedGame != 'sevens')
+                    VariantStatsCard(
+                      statsList: computeVariantStats(
+                        totalUserData: totalUserData,
+                        selectedGame: selectedGame,
+                        variantSuffixes: gamestrings,
+                        selectedPeriod: selectedPeriod,
+                      ),
+                      selectedGame: selectedGame,
+                      dst: dst,
+                      color: color,
+                    ),
+                ],
               ],
             ),
           ),

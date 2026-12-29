@@ -35,4 +35,15 @@ const globalGameKey = (game) => {
 const countsForGame = (round) =>
   !(Array.isArray(round?.tags) && round.tags.includes("Incomplete"));
 
-module.exports = { isLowestBest, globalGameKey, countsForGame };
+/**
+ * Players choose whether their own games count in their totals. A round of one
+ * that doesn't is kept, but never reaches any statistics.
+ */
+const countsInTotals = (round) => round?.countInTotals !== false;
+
+module.exports = {
+  isLowestBest,
+  globalGameKey,
+  countsForGame,
+  countsInTotals,
+};

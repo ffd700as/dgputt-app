@@ -16,6 +16,12 @@ class GameListTile extends StatelessWidget {
   /// instead of opened, e.g. the format picker in the new match setup.
   final bool selected;
 
+  /// Marks a game the player made.
+  final bool own;
+
+  /// Used instead of the colour of a built-in game.
+  final Color? color;
+
   const GameListTile({
     required this.games,
     required this.index,
@@ -24,12 +30,15 @@ class GameListTile extends StatelessWidget {
     required this.press,
     this.onLockedPress,
     this.selected = false,
+    this.own = false,
+    this.color,
   });
 
   @override
   Widget build(BuildContext context) {
     final game = games[index];
-    final colorBase = context.gameColors.colorForKey(game.dbString);
+    final colorBase =
+        this.color ?? context.gameColors.colorForKey(game.dbString);
     final opacity = locked ? 0.2 : 1.0;
     final color = colorBase.withValues(alpha: opacity);
     final spacing = context.appSpacing;
@@ -70,7 +79,15 @@ class GameListTile extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  if (locked) Icon(Icons.lock, color: color, size: 16),
+                  if (locked)
+                    Icon(Icons.lock, color: color, size: 16)
+                  else if (own)
+                    Icon(
+                      Icons.person,
+                      color: context.appColors.textMuted,
+                      size: 16,
+                      semanticLabel: 'Your game',
+                    ),
                 ],
               ),
               Center(

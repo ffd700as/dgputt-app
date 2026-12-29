@@ -7,15 +7,19 @@ import 'package:material_ui/material_ui.dart';
 const _tabs = ['Leagues', 'Events', 'Matches'];
 
 class CompeteHome extends StatefulWidget {
-  const CompeteHome({super.key});
+  const CompeteHome({super.key, this.initialTab = leaguesTab});
+
+  static const int leaguesTab = 0;
+  static const int matchesTab = 2;
+
+  final int initialTab;
 
   @override
   State<CompeteHome> createState() => _CompeteHomeState();
 }
 
 class _CompeteHomeState extends State<CompeteHome> {
-  // Leagues is the first tab, so it is what opens by default.
-  int _tabIndex = 0;
+  late int _tabIndex = widget.initialTab;
 
   /// Tabs opened at least once during this visit.
   ///
@@ -23,7 +27,7 @@ class _CompeteHomeState extends State<CompeteHome> {
   /// also starts the Events directory download and the Matches listeners.
   /// Once opened, a tab stays in the stack and keeps its state for the rest
   /// of the visit.
-  final Set<int> _openedTabs = <int>{0};
+  late final Set<int> _openedTabs = <int>{widget.initialTab};
 
   Widget _tabView(int index) => switch (index) {
     0 => const Leagues(),
@@ -35,6 +39,7 @@ class _CompeteHomeState extends State<CompeteHome> {
   Widget build(BuildContext context) {
     return DefaultTabController(
       length: _tabs.length,
+      initialIndex: widget.initialTab,
       child: Scaffold(
         bottomNavigationBar: TabBar(
           onTap: (i) {
