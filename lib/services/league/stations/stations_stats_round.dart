@@ -53,6 +53,8 @@ class StationsStatsRound {
   /// played once. [timeMs] is a timed round's time without penalties.
   /// [teamResult] is set when a doubles team shared the result, [cutShort]
   /// when a bracket match ended before the player's own round did.
+  /// [distances] is the distance putted from at each sequence, for a game
+  /// that draws them at random or lets the player choose.
   ///
   /// Null when the format doesn't save to statistics or nothing was putted.
   static StationsStatsRound? from({
@@ -63,7 +65,10 @@ class StationsStatsRound {
     int? timeMs,
     bool teamResult = false,
     bool cutShort = false,
+    List<int>? distances,
   }) {
+    final FormatConfig format = cfg;
+    cfg = cfg.unrolled;
     if (!cfg.savesToStats) return null;
 
     final List<int> allHits = _ints(round.hitsPerSequence);
@@ -93,7 +98,7 @@ class StationsStatsRound {
       puttsAt.add(p);
       hits += h;
       putts += p;
-      final int dst = _distanceAt(cfg, allHits, allPutts, s);
+      final int dst = distances?[s] ?? _distanceAt(cfg, allHits, allPutts, s);
       hitsPerDst[dst] += h;
       puttsPerDst[dst] += p;
     }
@@ -136,12 +141,13 @@ class StationsStatsRound {
       details: <String, Object?>{
         'variantId': StationVariant.idFor(cfg),
         'name': cfg.name,
-        'format': cfg.toJson(),
+        'format': format.toJson(),
         'roundIndex': roundIndex,
         'points': points,
         'stationsPlayed': played,
         'hitsPerSequence': hitsAt,
         'puttsPerSequence': puttsAt,
+        'distancePerSequence': ?distances?.sublist(0, played),
         if (round.madePerSequence != null)
           'madePerSequence': round.madePerSequence,
         'timeMs': ?timeMs,

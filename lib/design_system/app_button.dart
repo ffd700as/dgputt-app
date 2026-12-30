@@ -457,11 +457,17 @@ class _AppButtonContent extends StatelessWidget {
         .toDouble();
 
     children.add(
-      Text(
-        label,
-        style: textStyle,
-        textAlign: TextAlign.center,
-        textScaler: TextScaler.linear(textScale),
+      // A label too long for its button gets smaller instead of running out.
+      Flexible(
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            label,
+            style: textStyle,
+            textAlign: TextAlign.center,
+            textScaler: TextScaler.linear(textScale),
+          ),
+        ),
       ),
     );
 

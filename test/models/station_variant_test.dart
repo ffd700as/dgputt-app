@@ -83,6 +83,23 @@ void main() {
     );
   });
 
+  test('rounds share the id of the same stations written out', () {
+    for (final end in [RoundEnd.allStations, RoundEnd.time]) {
+      final once = _cfg(end: end);
+      final twice = once.copyWith(rounds: 2);
+      final byHand = once.copyWith(
+        stations: [...once.stations, ...once.stations],
+      );
+      expect(StationVariant.idFor(twice), StationVariant.idFor(byHand));
+      expect(StationVariant.idFor(twice), isNot(StationVariant.idFor(once)));
+    }
+    final target = _cfg(end: RoundEnd.targetScore);
+    expect(
+      StationVariant.idFor(target.copyWith(rounds: 2)),
+      StationVariant.idFor(target),
+    );
+  });
+
   test('a word and the same number of lives are one variant', () {
     final lives = _cfg(end: RoundEnd.survival).copyWith(survivalLives: 5);
     expect(
@@ -106,13 +123,15 @@ void main() {
         base.copyWith(stations: [b, a]),
         base.copyWith(stations: [a.copyWith(putts: 4), b]),
         base.copyWith(stations: [a.copyWith(distanceIndex: 2), b]),
+        base.copyWith(stations: [a.copyWith(maxDistanceIndex: 2), b]),
+        base.copyWith(stations: [a.copyWith(maxDistanceIndex: 3), b]),
         base.copyWith(stations: [a.copyWith(weight: 2), b]),
         base.copyWith(timeLimitSeconds: 60),
         base.copyWith(scoreTiesOnTime: true),
       ])
         StationVariant.idFor(c),
     };
-    expect(ids, hasLength(7));
+    expect(ids, hasLength(9));
     expect(
       StationVariant.idFor(time.copyWith(missPenaltySeconds: 10)),
       isNot(StationVariant.idFor(time)),

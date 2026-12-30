@@ -4,11 +4,14 @@ import 'package:dgputt/components/database_reconnector.dart';
 import 'package:dgputt/components/app_version/app_version_gate.dart';
 import 'package:dgputt/components/keyboard_dismiss_scope.dart';
 import 'package:dgputt/providers/league_event_provider.dart';
+import 'package:dgputt/providers/custom_games_provider.dart';
+import 'package:dgputt/providers/practice_home_provider.dart';
 import 'package:dgputt/providers/home_screen_provider.dart';
 import 'package:dgputt/providers/league/active_league/active_league_provider.dart';
 import 'package:dgputt/providers/notification_settings_provider.dart';
 import 'package:dgputt/providers/pdga_provider.dart';
 import 'package:dgputt/providers/profile_provider.dart';
+import 'package:dgputt/providers/putting_lab/putting_lab_provider.dart';
 import 'package:dgputt/providers/round/course_provider.dart';
 import 'package:dgputt/providers/round/course_layout_provider.dart';
 import 'package:dgputt/providers/round/round_provider.dart';
@@ -205,8 +208,17 @@ class DGPuttState extends State<DGPutt> {
         ChangeNotifierProvider<ProfileProvider>(
           create: (BuildContext context) => ProfileProvider(),
         ),
+        ChangeNotifierProvider<PuttingLabProvider>(
+          create: (BuildContext context) => PuttingLabProvider(),
+        ),
         ChangeNotifierProvider<HomeScreenProvider>(
           create: (BuildContext context) => HomeScreenProvider(),
+        ),
+        ChangeNotifierProvider<CustomGamesProvider>(
+          create: (BuildContext context) => CustomGamesProvider(),
+        ),
+        ChangeNotifierProvider<PracticeHomeProvider>(
+          create: (BuildContext context) => PracticeHomeProvider(),
         ),
         ChangeNotifierProvider<WatchConnectivityProvider>(
           create: (_) => WatchConnectivityProvider()..initialize(),

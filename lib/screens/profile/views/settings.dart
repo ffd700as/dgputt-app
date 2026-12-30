@@ -1,5 +1,7 @@
+import 'package:dgputt/providers/profile_provider.dart';
 import 'package:dgputt/providers/setting_provider.dart';
 import 'package:dgputt/screens/more/components/more_tile.dart';
+import 'package:dgputt/screens/profile/views/favourite_putter_screen.dart';
 import 'package:dgputt/screens/profile/components/notification_settings_screen.dart';
 import 'package:dgputt/screens/profile/components/tag_settings.dart.dart';
 import 'package:dgputt/utils/string_extensions.dart';
@@ -29,11 +31,34 @@ class _SettingsState extends State<Settings> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: AppText.heading1('Settings')),
-      body: Column(
+      body: ListView(
         children: [
           SetUnitsTile(settingsProvider: settingsProvider),
           SetVibrationTile(settingsProvider: settingsProvider),
           ThemeModeTile(settingsProvider: settingsProvider),
+          Consumer<ProfileProvider>(
+            builder: (context, profile, _) => MoreTile(
+              leading: Icon(
+                Icons.favorite,
+                color: context.appColors.onSecondary,
+                size: 20,
+              ),
+              color: context.gameColors.jyly,
+              title: 'Favourite putter',
+              subtitle:
+                  profile.favouritePutter?.name ?? 'Shown on your profile',
+              press: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => FavouritePutterScreen(
+                    selectedId: profile.favouritePutter?.id,
+                    onPick: profile.saveFavouritePutter,
+                  ),
+                ),
+              ),
+              trailing: Icons.adaptive.arrow_forward,
+            ),
+          ),
           MoreTile(
             leading: Icon(
               Icons.local_offer,

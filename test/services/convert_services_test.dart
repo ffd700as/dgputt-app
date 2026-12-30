@@ -31,6 +31,14 @@ void main() {
       expect(convertServices.convertDbGameString('charlotte'), 'Cornhole');
     });
 
+    test('names a putter battle, without a distance', () {
+      expect(convertServices.convertDbGameString('puttinglab'), 'Putting Lab');
+      expect(
+        convertServices.convertDstIndexToMeterFeet('puttinglab').trim(),
+        isEmpty,
+      );
+    });
+
     test('returns space for unknown game strings', () {
       expect(convertServices.convertDbGameString('unknown_game'), ' ');
     });

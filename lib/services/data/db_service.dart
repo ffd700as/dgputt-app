@@ -58,6 +58,15 @@ class DbService {
   Future<DataSnapshot> fetchUserRounds(String userId) =>
       FirebaseDatabase.instance.ref('_dgputt2').child(userId).get();
 
+  /// The user's rounds stored as exactly [game], a name with its setup's id.
+  Future<DataSnapshot> fetchUserRoundsOfGame(String userId, String game) =>
+      FirebaseDatabase.instance
+          .ref('_dgputt2')
+          .child(userId)
+          .orderByChild('game')
+          .equalTo(game)
+          .get();
+
   /// The rounds the user has saved since [since], and possibly a few older
   /// ones - callers filter on `dateTime`.
   ///

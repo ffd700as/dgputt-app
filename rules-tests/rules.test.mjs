@@ -363,6 +363,164 @@ describe("RTDB summaries and caches", () => {
   });
 });
 
+describe("RTDB Putting Lab", () => {
+  const putter = { mold: "discraft-luna", plastic: "discraft-jawbreaker", createdAt: 1 };
+  const battle = {
+    finishedAt: 1,
+    distanceIndex: 4,
+    plannedRounds: 20,
+    rounds: 12,
+    putters: { p1: 9, p2: 0, p3: 12 },
+  };
+  it("signed-in users read the catalog, nobody writes it", async () => {
+    await assertSucceeds(db("mallory").ref("_putterCatalog").get());
+    await assertFails(env.unauthenticatedContext().database().ref("_putterCatalog").get());
+    await assertFails(db("alice").ref("_putterCatalog/molds/x").set({ name: "X" }));
+    await assertFails(db("admin").ref("_putterCatalog/molds/x").set({ name: "X" }));
+  });
+  it("only the player reads and writes their putters", async () => {
+    await assertSucceeds(db("alice").ref("_putters/alice/p1").set(putter));
+    await assertSucceeds(db("alice").ref("_putters/alice").get());
+    await assertSucceeds(db("alice").ref("_putters/alice/p1/retiredAt").set(2));
+    await assertSucceeds(db("alice").ref("_putters/alice/p1/retiredAt").remove());
+    await assertFails(db("bob").ref("_putters/alice").get());
+    await assertFails(db("bob").ref("_putters/alice/p2").set(putter));
+    await assertFails(db("alice").ref("_putters").get());
+  });
+  it("a putter needs a mold and a plastic, and nothing else", async () => {
+    await assertFails(db("alice").ref("_putters/alice/p1").set({ ...putter, plastic: null }));
+    await assertFails(db("alice").ref("_putters/alice/p1").set({ ...putter, mold: "" }));
+    await assertFails(db("alice").ref("_putters/alice/p1").set({ ...putter, mold: "x".repeat(101) }));
+    await assertFails(db("alice").ref("_putters/alice/p1").set({ ...putter, note: "x" }));
+  });
+  it("only the player reads and writes their battles", async () => {
+    await assertSucceeds(db("alice").ref("_puttLab/alice/battles/b1").set(battle));
+    // Saving again after a lost connection.
+    await assertSucceeds(db("alice").ref("_puttLab/alice/battles/b1").set(battle));
+    await assertSucceeds(db("alice").ref("_puttLab/alice/battles").get());
+    await assertFails(db("bob").ref("_puttLab/alice/battles").get());
+    await assertFails(db("bob").ref("_puttLab/alice/battles/b2").set(battle));
+  });
+  it("a battle that counts in Progress is saved with its round, once", async () => {
+    const round = { game: "puttinglab", putts: 36, hits: 21, score: 21 };
+    const save = {
+      "_puttLab/alice/battles/b3": battle,
+      "_dgputt2/alice/b3": round,
+      "_dgputt2/_rounds/b3": { ...round, user: "alice" },
+    };
+    await assertSucceeds(db("alice").ref().update(save));
+    await assertFails(db("alice").ref().update(save));
+  });
+  it("a player shows a favourite putter that others can read", async () => {
+    const path = "_users/alice/favouritePutter";
+    const favourite = { id: "p1", name: "Luna Jawbreaker" };
+    await assertSucceeds(db("alice").ref(path).set(favourite));
+    await assertSucceeds(db("bob").ref(path).get());
+    await assertFails(db("bob").ref(path).set(favourite));
+    await assertFails(db("alice").ref(path).set({ id: "p1", name: "" }));
+    await assertFails(db("alice").ref(path).set({ ...favourite, extra: 1 }));
+    await assertSucceeds(db("alice").ref(path).remove());
+  });
+  it("a putter can have a nickname", async () => {
+    await assertSucceeds(db("alice").ref("_putters/alice/p1").set({ ...putter, nickname: "Old faithful" }));
+    await assertFails(db("alice").ref("_putters/alice/p1/nickname").set("x".repeat(41)));
+  });
+  const experiment = {
+    parameter: "putter",
+    options: [{ name: "Luna", putter: "p1" }, { name: "Aviar", putter: "p2" }],
+    distances: [4, 6],
+    puttsPerSet: 5,
+    order: "balancedSets",
+    createdAt: 1,
+    sealed: false,
+    countInProgress: true,
+    run: 1,
+  };
+  const session = {
+    run: 1,
+    startedAt: 1,
+    finishedAt: 2,
+    puttsPerSet: 5,
+    options: "ABBA",
+    distances: [4, 4, 4, 4],
+    hits: [5, 0, 3, 4],
+  };
+  it("only the player reads and writes their experiments", async () => {
+    const lab = db("alice").ref("_puttLab/alice");
+    await assertSucceeds(lab.child("experiments/e1").set(experiment));
+    await assertSucceeds(lab.child("sessions/e1/s1").set(session));
+    await assertSucceeds(lab.get());
+    const bob = db("bob").ref("_puttLab/alice");
+    await assertFails(bob.get());
+    await assertFails(bob.child("experiments/e2").set(experiment));
+    await assertFails(bob.child("sessions/e1/s2").set(session));
+    await assertFails(bob.update({ "experiments/e1": null, "sessions/e1": null }));
+    await assertSucceeds(lab.update({ "experiments/e1": null, "sessions/e1": null }));
+  });
+  it("an experiment and its sessions must make sense", async () => {
+    const e = db("alice").ref("_puttLab/alice/experiments/e1");
+    const spin = { name: "Spin" };
+    await assertSucceeds(e.set({ ...experiment, finished: true, options: Array(10).fill(spin) }));
+    await assertFails(e.set({ ...experiment, options: Array(11).fill(spin) }));
+    await assertFails(e.set({ ...experiment, options: [spin] }));
+    await assertFails(e.set({ ...experiment, options: [spin, { name: "" }] }));
+    await assertFails(e.set({ ...experiment, options: [spin, { ...spin, extra: 1 }] }));
+    await assertFails(e.set({ ...experiment, finished: "yes" }));
+    await assertFails(e.set({ ...experiment, distances: [4, 5, 6, 7] }));
+    await assertFails(e.set({ ...experiment, distances: [12] }));
+    await assertFails(e.set({ ...experiment, puttsPerSet: 11 }));
+    await assertFails(e.set({ ...experiment, extra: 1 }));
+    const s = db("alice").ref("_puttLab/alice/sessions/e1/s1");
+    await assertFails(s.set({ ...session, hits: [6, 0, 3, 4] }));
+    await assertFails(s.set({ ...session, options: "ABCK" }));
+    await assertSucceeds(s.set({ ...session, options: "ABCJ" }));
+    await assertFails(s.set({ ...session, extra: 1 }));
+    // Several at once could skip the checks above.
+    await assertFails(db("alice").ref("_puttLab/alice/sessions/e1").set({ s1: { hits: [99] } }));
+  });
+  it("a session is counted in Progress once", async () => {
+    await assertSucceeds(db("alice").ref("_puttLab/alice/sessions/e1/s1").set(session));
+    const round = { game: "puttinglab", putts: 20, hits: 12, score: 12 };
+    const count = {
+      "_puttLab/alice/sessions/e1/s1/counted": true,
+      "_dgputt2/alice/s1": round,
+      "_dgputt2/_rounds/s1": { ...round, user: "alice" },
+    };
+    await assertSucceeds(db("alice").ref().update(count));
+    await assertFails(db("alice").ref().update(count));
+  });
+  it("a battle cannot have more hits than rounds, or unknown fields", async () => {
+    const ref = db("alice").ref("_puttLab/alice/battles/b1");
+    await assertFails(ref.set({ ...battle, putters: { p1: 13 } }));
+    await assertFails(ref.set({ ...battle, putters: { p1: -1 } }));
+    await assertFails(ref.set({ ...battle, putters: null }));
+    await assertFails(ref.set({ ...battle, rounds: 21 }));
+    await assertFails(ref.set({ ...battle, distanceIndex: 12 }));
+    await assertFails(ref.set({ ...battle, extra: 1 }));
+  });
+  it("a battle can have several putts with each in a round", async () => {
+    const ref = db("alice").ref("_puttLab/alice/battles/b6");
+    await assertSucceeds(ref.set({ ...battle, puttsPerSet: 5, putters: { p1: 60, p2: 13 } }));
+    await assertFails(ref.set({ ...battle, puttsPerSet: 5, putters: { p1: 61 } }));
+    await assertFails(ref.set({ ...battle, puttsPerSet: 0 }));
+    await assertFails(ref.set({ ...battle, puttsPerSet: 11 }));
+  });
+  it("a battle can be between other things than putters", async () => {
+    const ref = db("alice").ref("_puttLab/alice/battles/b5");
+    const stances = {
+      ...battle,
+      parameter: "stance",
+      putters: { A: 9, B: 4 },
+      names: { A: "Straddle", B: "Staggered" },
+    };
+    await assertSucceeds(ref.set(stances));
+    await assertFails(ref.set({ ...stances, names: { A: "", B: "Staggered" } }));
+    await assertFails(ref.set({ ...stances, names: { ...stances.names, C: "Knee" } }));
+    await assertFails(ref.set({ ...stances, names: { A: "x".repeat(101) } }));
+    await assertFails(ref.set({ ...stances, parameter: "x".repeat(41) }));
+  });
+});
+
 describe("RTDB _competeMatches", () => {
   it("nobody can wipe compete matches or a whole section", async () => {
     await assertFails(db("mallory").ref("_competeMatches").remove());

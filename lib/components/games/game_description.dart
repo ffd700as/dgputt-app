@@ -1,4 +1,5 @@
 import 'package:dgputt/components/bottomsheet_scrollcontrolled.dart';
+import 'package:dgputt/components/games/how_to_play_steps.dart';
 import 'package:dgputt/components/games/summary/summary_guide.dart';
 import 'package:dgputt/providers/home_screen_provider.dart';
 import 'package:material_ui/material_ui.dart';
@@ -6,6 +7,7 @@ import 'package:provider/provider.dart';
 
 import 'package:dgputt/design_system/app_text.dart';
 import 'package:dgputt/design_system/app_theme_extension.dart';
+import 'package:dgputt/design_system/vertical_gap.dart';
 
 /// The app bar's info button.
 ///
@@ -14,7 +16,14 @@ import 'package:dgputt/design_system/app_theme_extension.dart';
 /// saying instead. The rules stop being the useful thing to explain the
 /// moment the round is scored.
 class GameDescriptionSheet extends StatefulWidget {
+  /// The built-in game being played, or null with [steps].
   final int? index;
+
+  /// How to play a game the player made, instead of [index].
+  final List<String>? steps;
+
+  /// The player's own words about their game, above [steps].
+  final String? description;
 
   /// Which summary screen is on display, or null while the game is live.
   final SummaryGuideKind? summaryGuide;
@@ -25,6 +34,8 @@ class GameDescriptionSheet extends StatefulWidget {
   const GameDescriptionSheet({
     super.key,
     this.index,
+    this.steps,
+    this.description,
     this.summaryGuide,
     this.gameColor,
   });
@@ -59,47 +70,24 @@ class _GameDescriptionSheetState extends State<GameDescriptionSheet> {
       );
     }
 
+    final own = widget.steps;
+    final description = widget.description ?? '';
     return IconButton(
       icon: const Icon(Icons.info_outline),
       tooltip: 'How to play',
       onPressed: () {
         bottomSheetScrollcontrolled(
           context: context,
-          header: 'How to play ${games[widget.index!].title}',
+          header: own == null
+              ? 'How to play ${games[widget.index!].title}'
+              : 'How to play',
           height: 0.6,
           content: [
-            SizedBox(
-              width: 100,
-              child: ListView.builder(
-                shrinkWrap: true,
-                itemCount: games[widget.index!].description.length,
-                itemBuilder: (context, index) {
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 8.0),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 20,
-                          height: 20,
-                          alignment: Alignment.center,
-                          margin: const EdgeInsets.only(right: 8),
-                          decoration: BoxDecoration(
-                            color: context.appColors.primary,
-                            shape: BoxShape.circle,
-                          ),
-                          child: AppText.bodySmall('${index + 1}'),
-                        ),
-                        Flexible(
-                          child: AppText.bodySmall(
-                            games[widget.index!].description[index],
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              ),
-            ),
+            if (description.isNotEmpty) ...[
+              AppText.body(description),
+              const VerticalGap.medium(),
+            ],
+            HowToPlaySteps(steps: own ?? games[widget.index!].description),
           ],
         );
       },
