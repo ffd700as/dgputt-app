@@ -55,6 +55,7 @@ station templates and a few admin collections.
 | `_users/{uid}` (profile) | signed-in users | the user. `isAdmin`/`isTester` only by admins |
 | `_usersPrivate/{uid}` (e-mail) | the user, app admins | the user |
 | `_displayNames/{key}` → uid | signed-in users | claim a free name, release your own |
+| `_puttChecks/{uid}` (TechDisc putt checks) | the user | the user |
 | `_leagues/{id}` | signed-in users | league admins |
 | `_leagues/{id}/events/{eventId}` | signed-in users | league admins; registered players only scores, matches, groups, pairs and round times, never settings (title, date, admins, PIN, format …) |
 | `.../_players/{uid}` | signed-in users | the player (register, unregister); registered players (group scores) |

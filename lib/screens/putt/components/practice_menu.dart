@@ -5,9 +5,10 @@ import 'package:dgputt/screens/admin/admin.dart';
 import 'package:dgputt/screens/profile/views/settings.dart';
 import 'package:dgputt/screens/putt/components/about_dgputt.dart';
 import 'package:dgputt/screens/putt/edit_practice_screen.dart';
+import 'package:dgputt/screens/putt_check/putt_check_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
-enum _MenuAction { editPractice, settings, about, admin }
+enum _MenuAction { editPractice, settings, about, puttCheck, admin }
 
 /// The menu of the practice page.
 class PracticeMenuButton extends StatelessWidget {
@@ -38,6 +39,13 @@ class PracticeMenuButton extends StatelessWidget {
       ),
     ];
     if (showAdmin) {
+      // Only for us until TechDisc has agreed to commercial use of its API.
+      entries.add(
+        const PopupMenuItem(
+          value: _MenuAction.puttCheck,
+          child: _MenuRow(icon: Icons.sensors, label: 'Putt check'),
+        ),
+      );
       entries.add(
         const PopupMenuItem(
           value: _MenuAction.admin,
@@ -67,6 +75,12 @@ class PracticeMenuButton extends StatelessWidget {
             break;
           case _MenuAction.about:
             AboutDgputt.show(context);
+            break;
+          case _MenuAction.puttCheck:
+            Navigator.push(
+              context,
+              MaterialPageRoute<void>(builder: (_) => const PuttCheckScreen()),
+            );
             break;
           case _MenuAction.admin:
             Navigator.push(

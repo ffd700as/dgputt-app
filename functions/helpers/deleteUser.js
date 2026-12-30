@@ -73,7 +73,15 @@ async function deleteUser(data, context) {
     throw new functions.https.HttpsError("internal", error.message);
   }
 
-  // 5b) Delete Putting Lab data: putters and battles
+  // 5b) Delete saved TechDisc putt checks
+  try {
+    await admin.database().ref(`/_puttChecks/${uid}`).remove();
+  } catch (error) {
+    console.error(`Error deleting /_puttChecks data: ${error}`);
+    throw new functions.https.HttpsError("internal", error.message);
+  }
+
+  // 5c) Delete Putting Lab data: putters and battles
   try {
     await admin
       .database()

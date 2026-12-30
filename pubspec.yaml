@@ -104,6 +104,8 @@ dependencies:
   gal: ^3.0.2
   audioplayers: ^6.1.0
   google_maps_flutter_ios_sdk9: ^2.19.1
+  # Keeps the player's TechDisc token in the Keychain / Keystore.
+  flutter_secure_storage: ^11.2.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
